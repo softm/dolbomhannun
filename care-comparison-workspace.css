@@ -53,3 +53,14 @@
 
 .care-compare-report-actions{display:flex;justify-content:flex-end;margin-bottom:12px}.care-compare-report-actions button,[data-route-report]{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 16px;border:1px solid #bcd6cc;border-radius:10px;background:#176c58;color:white;cursor:pointer}.care-compare-report-actions svg,[data-route-report] svg{width:20px;height:20px}.care-saved-footer>[data-route-report]{display:flex;margin:0 0 10px auto}
 .care-report-dialog{width:min(480px,calc(100% - 32px));box-sizing:border-box;border:1px solid #cfe2da;border-radius:18px;padding:24px;color:#203e35}.care-report-dialog::backdrop{background:#102b2666}.care-report-dialog>div{display:flex;gap:8px;flex-wrap:wrap}.care-report-dialog button{display:inline-flex;align-items:center;gap:6px;padding:12px;min-height:44px;border:1px solid #bcd6cc;border-radius:10px;background:#176c58;color:white;cursor:pointer}.care-report-dialog svg{width:20px;height:20px}.care-report-dialog>[data-close]{display:flex;margin:16px auto 0}
+
+.compare-head{position:relative;padding-right:64px}
+.compare-head>#compareClose{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border:1px solid #ffffff70;border-radius:10px;background:#ffffff18;color:white;font-size:26px;cursor:pointer}
+.compare-actions [data-compare-report]{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.compare-actions [data-compare-report] svg{width:18px;height:18px}
+@media(max-width:640px){
+ .compare-head{display:block;padding:12px!important}
+ .compare-head h2{padding-right:48px;margin-bottom:12px}
+ .compare-head .compare-actions{display:flex;flex-wrap:wrap;gap:6px;padding:0}
+ .compare-head .compare-actions button{flex:0 0 auto}
+}

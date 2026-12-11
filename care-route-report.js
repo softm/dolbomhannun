@@ -41,7 +41,30 @@ async function routeMap(result,options={}){
  try{canvas.toDataURL('image/png');}catch{throw new Error('지도 이미지 저장이 제한되었습니다. 다시 시도해 주세요.');}
  return canvas;
 }
+// Capture the rendered comparison grid, including its current responsive layout.
+async function comparisonCanvas(node,title){
+ if(!node?.isConnected)throw new Error('비교표를 다시 연 뒤 보고서를 만들어 주세요.');
+ if(!root.htmlToImage)await import('./assets/vendor/html-to-image-1.11.13.js');
+ await document.fonts.ready;
+ const image=await root.htmlToImage.toCanvas(node,{backgroundColor:'#ffffff',pixelRatio:2,width:node.scrollWidth,height:node.scrollHeight,preferredFontFormat:'woff2'});
+ const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height+132;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#164d45';ctx.fillRect(0,0,canvas.width,132);ctx.fillStyle='#fff';ctx.font='bold 32px Pretendard, sans-serif';ctx.fillText(title,24,56);ctx.font='20px Pretendard, sans-serif';ctx.fillText(new Date().toLocaleString('ko-KR'),24,95);ctx.drawImage(image,0,132);
+ return canvas;
+}
+function comparisonPages(canvas,node){
+ const output=[],width=1120,height=1584,padding=40,scale=(width-padding*2)/canvas.width,available=(height-padding*2)/scale;
+ const bounds=node.getBoundingClientRect(),ratio=(canvas.width/node.scrollWidth);
+ const breaks=[...node.querySelectorAll('.care-compare-matrix')].map(row=>132+(row.getBoundingClientRect().bottom-bounds.top)*ratio);
+ let top=0;
+ while(top<canvas.height){
+  let bottom=Math.min(canvas.height,top+available);
+  if(bottom<canvas.height){const boundary=breaks.filter(y=>y>top+available*.25&&y<=bottom).at(-1);if(boundary)bottom=boundary;}
+  const page=document.createElement('canvas');page.width=width;page.height=height;const ctx=page.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);ctx.drawImage(canvas,0,top,canvas.width,bottom-top,padding,padding,width-padding*2,(bottom-top)*scale);output.push(page);top=bottom;
+ }
+ return output;
+}
 async function pages(result,rows,options={}){
+ if(options.capture)return comparisonPages(await comparisonCanvas(options.capture,options.title),options.capture);
  await document.fonts.ready;
  const output=[];let c,ctx,y;
  function page(){c=document.createElement('canvas');c.width=1120;c.height=1584;ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#176c58';ctx.fillRect(0,0,c.width,12);y=82;output.push(c);}
@@ -71,7 +94,12 @@ function pdf(images){
  images.forEach((canvas,i)=>{const id=3+i*3;object(id,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im ${id+1} 0 R >> >> /Contents ${id+2} 0 R >>`);const raw=atob(canvas.toDataURL('image/jpeg',.94).split(',')[1]),bytes=Uint8Array.from(raw,ch=>ch.charCodeAt(0));offsets[id+1]=length;add(`${id+1} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`);add(bytes);add('\nendstream\nendobj\n');const stream='q 595.28 0 0 841.89 0 0 cm /Im Do Q';object(id+2,`<< /Length ${enc.encode(stream).length} >>\nstream\n${stream}\nendstream`);});
  const start=length;add(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);for(const offset of offsets.slice(1))add(`${String(offset).padStart(10,'0')} 00000 n \n`);add(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF`);return new Blob(parts,{type:'application/pdf'});
 }
-async function download(result,rows,format,options){const sheets=await pages(result,rows,options);let blob;if(format==='pdf')blob=pdf(sheets);else{const c=document.createElement('canvas');c.width=1120;c.height=1584*sheets.length;const ctx=c.getContext('2d');sheets.forEach((page,i)=>ctx.drawImage(page,0,i*1584));blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));}if(!blob)throw new Error('파일을 만들지 못했습니다.');const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`돌봄한눈_방문보고서_${new Date().toISOString().slice(0,10)}.${format}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+async function download(result,rows,format,options){
+ let blob;
+ if(options.capture&&format==='png'){const canvas=await comparisonCanvas(options.capture,options.title);blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));}
+ else{const sheets=await pages(result,rows,options);if(format==='pdf')blob=pdf(sheets);else{const c=document.createElement('canvas');c.width=1120;c.height=1584*sheets.length;const ctx=c.getContext('2d');sheets.forEach((page,i)=>ctx.drawImage(page,0,i*1584));blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));}}
+ if(!blob)throw new Error('파일을 만들지 못했습니다.');const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`돌봄한눈_${options.capture?'비교보고서':'방문보고서'}_${new Date().toISOString().slice(0,10)}.${format}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
 // SOFTM-REPORT-MAP 날짜:20261210 : 로드된 지도 타일을 복사해 실제 지도와 경로를 브라우저 PDF에 유지
 function printReport(result,rows){
  const map=document.getElementById('naverMap');if(!map||!map.clientWidth)throw new Error('지도를 표시한 뒤 보고서를 열어 주세요.');
@@ -87,6 +115,6 @@ function printReport(result,rows){
  const list=doc.createElement('ol');result.stops.forEach(stop=>{const item=doc.createElement('li');item.textContent=stop.name;list.append(item);});doc.body.append(list);
  const credit=doc.createElement('p');credit.textContent='지도: NAVER · 현재 탐색 경로 · '+new Date().toLocaleString('ko-KR');doc.body.append(credit);doc.close();
 }
-function open(result,rows,options={}){const dialog=document.createElement('dialog');dialog.className='care-report-dialog';dialog.innerHTML=`<h2>${options.title||(result?'방문 경로 보고서':'담은기관 보고서')}</h2><p>${options.lines?'선택한 기관의 비교 정보를 저장합니다.':result?'경로 지도·출발지·방문 순서·예상 거리와 시간을 저장합니다.':'담은 기관 정보를 저장합니다.'}</p><div><button data-format="png">${icon('image')}이미지 다운로드</button><button data-format="pdf">${icon('pdf')}PDF 다운로드</button></div><p role="status"></p><button data-close>닫기</button>`;document.body.append(dialog);dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.querySelectorAll('[data-format]').forEach(button=>button.onclick=async()=>{if(dialog.dataset.busy)return;dialog.dataset.busy='true';const status=dialog.querySelector('[role="status"]');status.textContent='보고서를 만들고 있습니다…';try{await download(result,rows,button.dataset.format,options);status.textContent='다운로드 파일을 만들었습니다.';}catch(error){status.textContent=error.message;}finally{delete dialog.dataset.busy;}});dialog.showModal();}
+function open(result,rows,options={}){const dialog=document.createElement('dialog');dialog.className='care-report-dialog';dialog.innerHTML=`<h2>${options.title||(result?'방문 경로 보고서':'담은기관 보고서')}</h2><p>${options.capture?'현재 비교표의 배치와 색상을 유지하여 저장합니다.':options.lines?'선택한 기관의 비교 정보를 저장합니다.':result?'경로 지도·출발지·방문 순서·예상 거리와 시간을 저장합니다.':'담은 기관 정보를 저장합니다.'}</p><div><button data-format="png">${icon('image')}이미지 다운로드</button><button data-format="pdf">${icon('pdf')}PDF 다운로드</button></div><p role="status"></p><button data-close>닫기</button>`;document.body.append(dialog);dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.querySelectorAll('[data-format]').forEach(button=>button.onclick=async()=>{if(dialog.dataset.busy)return;dialog.dataset.busy='true';const status=dialog.querySelector('[role="status"]');status.textContent='보고서를 만들고 있습니다…';try{await download(result,rows,button.dataset.format,options);status.textContent='다운로드 파일을 만들었습니다.';}catch(error){status.textContent=error.message;}finally{delete dialog.dataset.busy;}});dialog.showModal();}
 root.CareRouteReport={open,pages,pdf,icon,routeMap,printReport};
 })(globalThis);
