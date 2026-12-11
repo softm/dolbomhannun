@@ -1,0 +1,116 @@
+/** SOFTM-TYPE-ENTRY START 날짜:20260911 : 지도를 남겨 둔 목록 패널에서 유형을 선택하고 모바일 첫 진입·확대 높이를 구분 */
+.care-type-enabled .category-nav{display:none!important}
+.care-type-header{position:fixed;top:0;left:68px;right:0;height:52px;z-index:181;background:#fff;border-bottom:1px solid #dbe5ef;display:flex;align-items:center;padding:5px 14px}
+.care-type-toggle{border:1px solid #bed1e5;border-radius:12px;background:#edf5fe;color:#194e85;min-height:40px;padding:7px 16px;font-weight:800;cursor:pointer}
+.care-type-open .results > *{display:none!important} /* SOFTM-TYPE-GRID 날짜:20261129 : 공용 대화상자는 결과 목록 밖에 배치 */
+.care-type-neutral .stats,.care-type-neutral .source-note,.care-type-neutral .ad-zone,.care-type-neutral .filter-lines,.care-type-neutral #advancedSearch,.care-type-neutral .filter-grid select,.care-type-neutral .map-head-actions,.care-type-neutral .select-tools,.care-type-neutral .list-head,.care-type-neutral .route-note,.care-type-neutral .care-search-disclosure{display:none!important}
+.care-type-neutral #mapHeading{font-size:18px}
+.care-type-neutral .filters{top:52px!important}
+.care-type-neutral .results{padding:0!important}
+@media(max-width:1000px) and (orientation:portrait){
+ .care-type-enabled .care-type-header{left:0;height:44px;padding:3px 10px}
+ .care-type-enabled .care-type-toggle{min-height:36px;font-size:13px;padding:5px 12px}
+ .care-type-enabled[data-care-workspace="search"] .filters{top:44px!important}
+ .care-type-enabled[data-care-workspace="search"] .layout{top:108px!important}
+ .care-type-neutral[data-care-workspace="search"] .layout{bottom:0!important}
+ .care-type-neutral .filters{height:64px!important;display:block!important}
+ .care-type-neutral .filter-grid{display:grid!important;grid-template-columns:minmax(0,1fr) 64px!important}
+}
+@media(max-width:1000px) and (orientation:landscape){
+ .care-type-header{left:0;right:auto;width:var(--care-landscape-panel);height:44px;padding:3px 8px}
+ .care-type-enabled[data-care-workspace="search"] .filters{top:44px!important}
+ .care-type-enabled[data-care-workspace="search"] .results{padding-top:92px!important}
+ .care-type-open .results{padding-top:92px!important}
+}
+/** SOFTM-TYPE-ENTRY END */
+/** SOFTM-TYPE-ENTRY-FIT START 날짜:20260911 : 확대 조작을 패널 첫 줄에 두고 기존 목록용 상단 여백을 중복 적용하지 않음 */
+@media(min-width:1001px){.care-type-neutral .layout>.results{top:68px!important;height:calc(100% - 68px)!important}.care-type-neutral .filter-grid{grid-template-columns:minmax(0,1fr) 64px}}
+@media(max-width:1000px) and (orientation:landscape){.care-type-enabled[data-care-workspace="search"] .layout>.results{top:108px!important;padding-top:0!important;height:calc(100% - 160px - env(safe-area-inset-bottom))!important}.care-type-neutral[data-care-workspace="search"] .layout>.results{height:calc(100% - 108px)!important}}
+/** SOFTM-TYPE-ENTRY-FIT END */
+
+/** SOFTM-TYPE-MENU-TEXT START 날짜:20260911 : 기존 상단 메뉴의 왼쪽 정렬과 글자·여백 크기를 그대로 유지 */
+.care-type-header{gap:6px;padding:4px 8px 4px 12px}
+.care-type-menu{display:flex;align-items:center;justify-content:flex-start;gap:6px;flex:1;min-width:0;height:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.care-type-menu::-webkit-scrollbar{display:none}
+.care-type-menu-item{display:flex;align-items:center;justify-content:center;flex:none;white-space:nowrap;min-height:0;padding:8px 12px;border:0;border-radius:999px;background:#fff;color:#52657b;font-size:14px;font-weight:900;cursor:pointer}
+.care-type-menu-item:hover{background:#edf5ff;color:#173f6b}
+.care-type-menu-item[aria-current="true"]{background:#173f6b;color:#fff;box-shadow:0 5px 15px #173f6b40}
+.care-type-menu-item:focus-visible{outline:3px solid #e6a32a;outline-offset:-2px}
+.care-type-header .care-type-toggle{flex:none;white-space:nowrap;font-size:12px;padding:5px 10px;min-height:36px;background:#fff}
+@media(max-width:1000px){.care-type-header{gap:5px}.care-type-menu-item{font-size:13px;min-height:0;padding:9px 12px}.care-type-enabled .care-type-header .care-type-toggle{font-size:11px;padding:4px 7px;min-height:32px}}
+/** SOFTM-TYPE-MENU-TEXT END */
+
+/** SOFTM-CATEGORY-BACK START 날짜:20260911 : 이전 버튼은 카테고리 왼쪽에 고정하고 하단 작업 탭의 빈 복귀 칸을 제거 */
+.care-type-back-top .care-type-header{left:0;padding-left:6px}
+.care-type-back-top .care-type-header .care-workspace-back{display:flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:8px;border:1px solid #c6d6e6;border-radius:10px;background:#fff;color:#214b78;cursor:pointer;box-sizing:border-box}
+.care-type-back-top .care-type-header .care-workspace-back:hover{background:#edf5ff;border-color:#719aca}
+.care-type-back-top .care-type-header .care-workspace-back:focus-visible{outline:3px solid #175cb5;outline-offset:-3px}
+.care-map-page.care-type-back-top .care-workspace-tabs{grid-template-columns:minmax(0,1fr) auto}
+.care-map-page.care-type-back-top .care-workspace-tabs::before{display:none}
+@media(min-width:1001px){.care-map-page.care-type-back-top .care-workspace-tabs{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1000px){.care-type-enabled.care-type-back-top .care-type-header{padding-top:0;padding-bottom:0}.care-type-back-top .care-type-header .care-workspace-back{align-self:flex-start}}
+/** SOFTM-CATEGORY-BACK END */
+
+/** SOFTM-MOBILE-CATEGORY-FONT START 날짜:20260911 : 모바일 상단 유형명과 안내 카드의 공식 유형명을 축소하지 않고 바로 읽을 수 있는 크기로 표시 */
+@media(max-width:1000px){
+ .care-type-menu-item{font-size:17px;padding-inline:14px}
+ .care-type-enabled .care-type-header .care-type-toggle{font-size:15px}
+}
+/** SOFTM-MOBILE-CATEGORY-FONT END */
+
+/** SOFTM-TYPE-OVERLAY START 날짜:20261007 : 유형 선택이 지도를 아래로 밀지 않도록 지도 중앙의 독립 스크롤 오버레이로 표시 */
+body.stitch-desktop.care-map-page.care-type-open[data-care-mode="map"][data-care-workspace="search"] .layout { grid-template-rows:minmax(0,1fr)!important; }
+body.stitch-desktop.care-map-page.care-type-open[data-care-mode="map"][data-care-workspace="search"] .layout>.results { display:none!important; }
+@media(max-width:1000px) {
+ body.stitch-desktop.care-map-page[data-care-mode="map"][data-care-workspace="search"] { --care-mobile-tab-space:0px; }
+}
+/** SOFTM-TYPE-OVERLAY END */
+
+/** SOFTM-TYPE-SPACE START 날짜:20261007 : 유형 선택 중 사용하지 않는 탐색 도구를 숨겨 모든 선택 항목에 화면을 반환 */
+body.stitch-desktop.care-map-page.care-type-open[data-care-mode="map"] :is(.stitch-app-header,.care-type-header,.care-menu-trigger,.filters,.care-mode-toggle,.care-view-switch,.care-workspace-tabs,.care-mobile-focus,.care-location-state) { display:none!important; }
+body.stitch-desktop.care-map-page.care-type-open[data-care-mode="map"][data-care-workspace="search"] .layout>.map-card.card { position:fixed!important; inset:0 0 var(--care-list-ad-space,0px)!important; width:100%!important; height:calc(100dvh - var(--care-list-ad-space,0px))!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; }
+body.stitch-desktop.care-map-page.care-type-open[data-care-mode="map"] .map-card>.map-head { display:none!important; }
+body.stitch-desktop.care-map-page.care-type-open[data-care-mode="map"] .map-wrap { position:absolute!important; inset:0!important; height:100%!important; border-radius:0!important; }
+body.stitch-desktop.care-map-page.care-type-open[data-care-mode="map"] #naverMap { height:100%!important; }
+/** SOFTM-TYPE-SPACE END */
+
+/* SOFTM-TYPE-GRID START 날짜:20261129 : 기존 지도 유형창의 크기·아이콘·두 열 배치를 첫 방문·지도·목록에서 공용 사용 */
+dialog.care-focus-types {
+ --type-top:max(8px,env(safe-area-inset-top));
+ --type-bottom:max(8px,env(safe-area-inset-bottom),calc(var(--care-list-ad-space,0px) + 8px));
+ position:fixed; inset:var(--type-top) 0 var(--type-bottom); margin:auto;
+ box-sizing:border-box; width:min(440px,calc(100vw - 32px)); height:fit-content;
+ max-height:min(80dvh,calc(100dvh - var(--type-top) - var(--type-bottom)));
+ border:0; border-radius:22px; padding:20px; color:#123c36; background:#fff; overflow:hidden;
+}
+.care-focus-types[open] { display:flex; flex-direction:column; }
+.care-focus-types::backdrop { background:#102c3755; }
+.care-focus-types header { display:flex; flex:none; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
+.care-focus-types h2 { margin:0; font-size:1.125rem; line-height:1.35; }
+.care-focus-types h2:focus { outline:none; }
+.care-focus-types [data-close] { flex:none; border:0; background:#f1f6f4; color:#234c40; width:44px; height:44px; border-radius:50%; font-size:28px; cursor:pointer; }
+.care-focus-types .care-type-scroll { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+.care-focus-types [data-type] {
+ display:flex; align-items:center; gap:8px; min-height:48px; box-sizing:border-box; min-width:0;
+ padding:10px; border:1px solid #dce7e3; border-radius:12px; background:#f4f8f6; color:#284d43;
+ text-decoration:none; text-align:left; font-size:1rem; line-height:1.35; word-break:keep-all; overflow-wrap:anywhere;
+}
+.care-focus-types [aria-current="true"] { background:#004541; color:#fff; }
+.care-focus-types [data-type] svg { box-sizing:content-box; flex:none; width:22px; height:22px; padding:5px; border-radius:10px; background:#dff5ed; color:#0b886a; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.care-focus-types [data-type]:nth-child(3n+2) svg { background:#e8e4ff; color:#7751c4; }
+.care-focus-types [data-type]:nth-child(3n) svg { background:#fff0dc; color:#c57c20; }
+.care-focus-types :is(a,button):focus-visible,.care-type-toggle:focus-visible { outline:3px solid #08795d; outline-offset:-3px; }
+@media(max-width:360px) {
+ dialog.care-focus-types { padding:12px; }
+ .care-focus-types [data-type] { gap:5px; padding:8px 6px; }
+}
+@media (max-width: 420px) {
+ body.stitch-desktop.hc-integrated.care-map-page:not(.care-map-focus)[data-care-mode="map"] .care-type-header {
+  left: 120px;
+  right: 76px;
+  width: auto;
+  max-width: none;
+  padding-inline: 0;
+ }
+}
+/* SOFTM-TYPE-GRID END */

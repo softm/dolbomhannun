@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="돌봄한눈">
+  <!-- SOFTM-PWA-BRAND 날짜:20261122 : 설치 앱과 같은 위치핀·집·하트 로고를 작은 파비콘에서도 선명하게 표시 -->
+  <rect width="256" height="256" rx="48" fill="#fff"/>
+  <path d="M128 22c-55 0-96 40-96 91 0 53 47 99 96 126 49-27 96-73 96-126 0-51-41-91-96-91Z" fill="none" stroke="#087b5c" stroke-width="17" stroke-linejoin="round"/>
+  <path d="m73 119 55-47 55 47v58H73Z" fill="#fff" stroke="#087b5c" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M128 158c-9-8-29-20-29-37 0-11 8-19 19-19 6 0 10 3 14 8 4-5 8-8 14-8 11 0 19 8 19 19 0 17-20 29-37 37Z" fill="#ff6957"/>
+</svg>

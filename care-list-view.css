@@ -1,0 +1,122 @@
+/** SOFTM-LIST-VIEW START 날짜:20260930 : 같은 기관과 조작을 유지하며 사진 카드·가로 목록·간단 목록의 밀도만 구분 */
+#careListViewToolbar { display:flex; align-items:center; gap:3px; padding:3px; border:1px solid #d4e3dc; border-radius:10px; background:#fff; }
+#careListViewToolbar[hidden] { display:none; }
+#careListViewToolbar button { display:flex; align-items:center; justify-content:center; gap:5px; min-height:36px; padding:5px 10px; border:0; border-radius:7px; background:transparent; color:#4a6259; font:inherit; font-size:12px; font-weight:650; white-space:nowrap; cursor:pointer; }
+#careListViewToolbar button[aria-pressed="true"] { color:#fff; background:#004541; }
+#careListViewToolbar button:focus-visible { outline:3px solid #4a9584; outline-offset:2px; }
+#careListViewToolbar svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.7; }
+body[data-care-mode="list"] .list-head h2 { margin-right:auto; }
+body[data-care-mode="list"] .list-head #careListViewToolbar { order:1; }
+body.stitch-desktop.care-map-page[data-care-mode="list"] .layout { bottom:var(--care-list-ad-space,0px)!important; }
+body.stitch-desktop.care-map-page[data-care-mode="list"] .layout > .results:not([hidden]) { overflow-y:auto; }
+body.stitch-desktop.care-map-page[data-care-mode="list"] .layout :is(#list,#careSavedItems) { min-height:200px; }
+/** SOFTM-LIST-INFOGRAPHIC START 날짜:20261120 : 지도 분할 목록과 전체 목록에서 평가·정원·인력 근거를 같은 시각 카드로 읽도록 통일 */
+.care-list-evidence { display:block; margin-top:7px; }
+.care-list-evidence .care-decision-summary { margin:0; }
+.care-list-evidence .care-decision-grid { gap:4px; }
+.care-list-evidence .care-decision-cell { padding:6px 7px; border-color:#dde8e3; border-radius:8px; background:#f8fbfa; }
+.care-list-evidence .care-decision-cell:first-child { background:#eaf6f1; }
+.care-list-evidence .care-decision-cell dt { font-size:11px; }
+.care-list-evidence .care-decision-cell dd { margin-top:1px; font-size:15px; }
+.care-list-evidence .care-decision-context { display:none; }
+.care-list-evaluation-score { display:none; } /* SOFTM-LIST-SCORE 날짜:20261129 : 기존 점수 행이 보이는 모드에서 총점을 반복하지 않음 */
+.care-list-evidence .care-decision-note,
+.care-list-evidence .care-list-evidence-meta,
+.care-list-evidence .care-list-verification { display:none; }
+/** SOFTM-LIST-INFOGRAPHIC END */
+body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] .layout :is(#list,#careSavedItems),
+body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="compact"] .layout :is(#list,#careSavedItems) { grid-template-columns:minmax(0,1fr); }
+body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row { grid-template-columns:100px minmax(0,1fr); padding:18px; gap:6px 18px; }
+body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row > :is(.care-result-heading,.care-result-evaluation) { grid-column:2; }
+body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row > .care-result-photo { grid-column:1; grid-row:1/4; width:100px; height:100px; }
+body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row > .stitch-card-address { grid-column:2; grid-row:3; }
+body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row:not(:has(.care-result-photo)) > :is(.care-result-heading,.care-result-evaluation,.stitch-card-address) { grid-column:1/-1; }
+body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="compact"] :is(#list,#careSavedItems) { gap:6px; }
+body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="compact"] :is(#list,#careSavedItems) .row { grid-template-columns:minmax(0,1fr); gap:4px; padding:10px 14px; border-radius:8px; }
+body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="compact"] :is(#list,#careSavedItems) .row > .care-result-photo { display:none!important; }
+body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="compact"] :is(#list,#careSavedItems) .row h3 { font-size:15px; }
+body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="compact"] :is(#list,#careSavedItems) .care-result-summary { padding:0; background:transparent; }
+body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="compact"] :is(#list,#careSavedItems) .care-result-summary > span:first-child { display:none; }
+@media (min-width:1001px) {
+    /** SOFTM-COMPETITIVE-EVIDENCE START 날짜:20261118 : 사진·공개 판단근거·행동을 한 행에서 비교하고 출처와 기관 확인 항목을 분리 */
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) { gap:10px; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row { grid-template-columns:136px minmax(360px,1fr) 236px; gap:6px 18px; min-height:170px; padding:16px 18px; border-radius:12px; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row > .care-result-heading { grid-column:2; grid-row:1; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row > .care-result-evaluation,
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row > .care-result-summary { display:none; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row > .care-result-photo { grid-column:1; grid-row:1/4; width:136px; height:136px; border-radius:12px; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row > .stitch-card-address { grid-column:2; grid-row:2; color:#60706b; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row > .care-list-evidence { display:block; grid-column:2; grid-row:3; min-width:0; margin-top:3px; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .care-decision-summary { margin:0; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .care-decision-grid { gap:5px; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .care-decision-cell { padding:6px 8px; border-color:#e0ebe6; border-radius:8px; background:#f8fbf9; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .care-decision-cell:first-child { background:#e9f6f1; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .care-decision-cell dt { font-size:11px; line-height:1.3; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .care-decision-cell dd { margin-top:1px; font-size:15px; line-height:1.35; }
+    body[data-care-mode="list"][data-care-list-view="rows"] .care-list-evaluation-score { display:inline; white-space:nowrap; font-variant-numeric:tabular-nums; } /* SOFTM-LIST-SCORE 날짜:20261129 : 점수 행을 접는 넓은 목록형에서는 등급 옆에 총점을 표시 */
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .care-decision-context { font-size:10px; line-height:1.3; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .care-decision-note { display:none; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .care-list-evidence-meta { display:flex; align-items:center; flex-wrap:wrap; gap:5px 8px; margin-top:6px; color:#5c6f67; font-size:11px; line-height:1.4; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .care-list-service { display:inline-flex; align-items:center; min-height:26px; padding:4px 9px; border:1px solid #c9daf1; border-radius:999px; background:#eef4ff; color:#234d77; font-size:12px; line-height:1.35; font-weight:750; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .care-list-source b { color:#315b50; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .care-list-verification { margin-top:4px; color:#6f6554; font-size:11px; line-height:1.45; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .care-list-verification b { display:inline-block; margin-right:4px; padding:1px 6px; border-radius:999px; background:#fff5df; color:#765817; font-size:10px; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row > .care-row-actions { display:grid; grid-column:3; grid-row:1/4; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; align-self:stretch; align-content:center; margin:0; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row .care-row-actions > .care-row-save-group { grid-column:1/-1; grid-row:1; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row .care-row-actions > .stitch-phone { grid-column:1; grid-row:2; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row .care-row-actions > .stitch-detail { grid-column:2; grid-row:2; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row .care-row-actions:not(:has(.stitch-phone)) > .stitch-detail { grid-column:1/-1; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row .care-row-actions > .care-map-display,
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row .care-row-actions > .care-map-display:has(input:checked) { grid-column:1/-1; grid-row:3; justify-content:center; width:100%; min-height:44px; padding:6px 8px; border:1px solid #d2e3de; border-radius:8px; background:#f8fbfa; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="rows"] :is(#list,#careSavedItems) .row:not(:has(.care-result-photo)) > :is(.care-result-heading,.stitch-card-address,.care-list-evidence) { grid-column:1/3; }
+    /** SOFTM-COMPETITIVE-EVIDENCE END */
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="compact"] :is(#list,#careSavedItems) .row { grid-template-columns:minmax(220px,1fr) minmax(220px,1fr) 290px; gap:4px 16px; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="compact"] :is(#list,#careSavedItems) .row > :is(.care-result-heading,.care-result-evaluation) { grid-column:1; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="compact"] :is(#list,#careSavedItems) .row > .stitch-card-address { grid-column:2; grid-row:1; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="compact"] :is(#list,#careSavedItems) .row > .care-result-summary { grid-column:2; grid-row:2; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="compact"] :is(#list,#careSavedItems) .row > .care-row-actions { grid-column:3; grid-row:1/3; align-self:center; margin:0; }
+}
+@media (max-width:1000px) {
+    body.stitch-desktop.care-map-page[data-care-mode="list"] .results .list-head { flex-wrap:wrap; gap:8px; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"] .results .list-head h2 { flex:1 1 auto; white-space:nowrap; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"] .layout { bottom:calc(var(--care-mobile-tab-space,calc(58px + env(safe-area-inset-bottom))) + var(--care-list-ad-space,0px))!important; }
+    #careListViewToolbar { flex-basis:100%; justify-content:stretch; }
+    #careListViewToolbar button { flex:1; min-height:40px; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"] .layout > .results:not([hidden]) { overscroll-behavior:contain; }
+}
+@media (max-height:700px) {
+    body.stitch-desktop.care-map-page[data-care-mode="list"] .wrap { position:fixed; inset:var(--care-list-controls-top,120px) 0 var(--care-list-ad-space,0px); padding:0; overflow-y:auto; overscroll-behavior:contain; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"]:not(.care-mobile-filters-open) .filters { position:relative; inset:auto!important; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"] .layout,
+    body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-workspace="saved"] .layout { position:relative!important; inset:auto!important; overflow:visible; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"] .layout > :is(.results,.care-saved-panel) { height:auto!important; overflow:visible; }
+    body.stitch-desktop.care-map-page[data-care-mode="list"] .layout :is(#list,#careSavedItems) { flex:none; height:65dvh!important; min-height:240px; }
+}
+@media (max-width:1000px) and (max-height:700px) {
+    body.stitch-desktop.care-map-page[data-care-mode="list"] .wrap { bottom:calc(var(--care-mobile-tab-space,58px) + var(--care-list-ad-space,0px)); }
+}
+/** SOFTM-LIST-VIEW END */
+
+/* SOFTM-SAVED-LIST 날짜:20261211 : 검색과 담은 목록의 동일한 카드·목록·간단형 표시 */
+body[data-care-mode="list"] #careSavedItems{list-style:none;margin:0;overflow:visible!important;display:grid;padding:0 0 24px;gap:12px}
+body #careSavedItems .care-saved-shared-card{position:relative;display:block;min-width:0;margin:0;padding:0;border:0;background:none;box-shadow:none}
+body #careSavedItems .row{height:100%;box-sizing:border-box}
+body #careSavedItems .care-drag-handle{position:absolute;right:8px;top:8px;z-index:1;width:28px;min-width:28px;min-height:28px;padding:0;background:#eef5f2;border-radius:8px}
+body #careSavedItems .row .care-result-heading{padding-right:28px}
+body #careSavedItems .care-result-photo{display:grid;place-items:center;overflow:hidden;background:#eef2f0;font-size:11px}
+body #careSavedItems .care-result-photo img{width:100%;height:100%;object-fit:cover}
+body[data-care-mode="list"] .care-saved-heading{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+body[data-care-mode="list"] .care-saved-heading #careListViewToolbar{margin-left:auto}
+body #careSavedItems .care-row-actions button{min-height:40px;border:0;border-radius:8px;padding:8px 12px;color:#154d45;background:#e7efff;font:inherit;cursor:pointer}
+
+body.stitch-desktop.care-map-page[data-care-mode="list"] .care-basket .care-saved-heading{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+body.stitch-desktop.care-map-page[data-care-mode="list"] .care-basket .care-saved-heading > div:not(#careListViewToolbar){flex:1;min-width:160px}
+
+body[data-care-mode="map"] #careSavedItems .care-result-photo{float:right;width:64px;height:64px;margin:0 0 8px 10px;border-radius:10px}
+body[data-care-mode="map"] #careSavedItems .care-saved-shared-card .row{margin:0}
+@media(max-width:1000px){
+ body[data-care-mode="map"][data-care-workspace="saved"] #careSavedItems{padding-top:60px}
+ body[data-care-mode="map"] #careSavedItems .care-decision-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body[data-care-mode="map"] #careSavedItems .care-decision-cell{min-width:0}
+ body[data-care-mode="map"] #careSavedItems .row{border-radius:12px;border:1px solid #dce5ef;padding:12px}
+}

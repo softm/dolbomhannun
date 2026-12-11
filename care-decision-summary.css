@@ -1,0 +1,110 @@
+/** SOFTM-DECISION-SUMMARY START 날짜:20260924 : 좁은 상세에서도 평가 근거와 유형별 이용 현황을 같은 눈높이로 비교 */
+.care-decision-summary{margin:8px 0 10px;color:#203c35}
+.care-decision-grid{display:grid;grid-template-columns:repeat(var(--care-decision-columns,3),minmax(0,1fr));gap:6px;margin:0}
+.care-decision-cell{min-width:0;padding:8px 9px;border:1px solid #e2eae5;border-radius:9px;background:#fff}
+.care-decision-cell:first-child{background:#f0f7f3}
+.care-decision-cell dt{margin:0;color:#52665c;font-size:13px;line-height:1.4;font-weight:500}
+.care-decision-cell dd{margin:3px 0 0;color:#234d40;font-size:18px;line-height:1.4;font-weight:750;overflow-wrap:anywhere}
+.care-decision-cell dd.care-decision-capacity{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.care-decision-vacancy{display:inline-flex;align-items:center;gap:4px;min-height:26px;padding:4px 9px;border:1px solid #b9ddcf;border-radius:999px;background:#edf8f3;color:#35695b;font-size:12px;line-height:1.35;font-weight:750;white-space:nowrap}
+.care-decision-vacancy b{color:#08745b;font-size:12px;font-weight:850}
+.care-decision-cell .care-decision-context{display:block;margin-top:2px;color:#52665c;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.care-decision-note{margin:5px 0 0;color:#607168;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+@media(max-width:380px){.care-decision-cell{padding:7px 6px}.care-decision-grid{gap:4px}.care-decision-cell dd{font-size:17px}}
+/** SOFTM-POPUP-REFERENCE-CARD START 날짜:20261206 : 참고 화면처럼 예상 빈자리와 공단 평가를 같은 높이의 2열 카드로 강조 */
+#detailDecision .care-decision-highlight-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 8px;
+    margin: 0;
+}
+#detailDecision .care-decision-highlight-grid.care-decision-highlight-single { grid-template-columns: minmax(0,1fr); }
+#detailDecision .care-decision-highlight {
+    display: grid;
+    min-width: 0;
+    align-content: center;
+    min-height: 76px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #f4f1eb;
+}
+#detailDecision .care-decision-highlight-vacancy { background: #fce8da; }
+#detailDecision .care-decision-highlight dt,
+#detailDecision .care-decision-highlight-meta {
+    color: #766f67;
+    font-size: 11px;
+    line-height: 1.35;
+}
+#detailDecision .care-decision-highlight dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 4px;
+    margin: 3px 0 0;
+    color: #194d40;
+    font-size: 13px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+#detailDecision .care-decision-highlight dd b { font-size: 26px; line-height: 1.05; font-weight: 850; }
+#detailDecision .care-decision-highlight-vacancy dd b { color: #b8431d; }
+#detailDecision .care-decision-highlight-vacancy dd span { color: #4f4842; font-size: 17px; font-weight: 700; }
+#detailDecision .care-decision-score-value { color: #4f4842; font-size: 19px; font-weight: 850; letter-spacing: -.02em; }
+#detailDecision .care-decision-highlight-meta { margin-top: 4px; }
+#detailDecision .care-decision-highlight-grid + .care-decision-grid { margin-top: 6px; }
+#detailDecision .care-decision-highlight-grid + .care-decision-grid .care-decision-cell {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 6px;
+    padding: 4px 2px;
+    border: 0;
+    background: none;
+}
+#detailDecision .care-decision-highlight-grid + .care-decision-grid dd { margin: 0; font-size: 14px; }
+#detailDecision .care-decision-highlight-grid + .care-decision-grid .care-decision-context { margin: 0; font-size: 11px; }
+@media(max-width:360px){#detailDecision .care-decision-highlight{padding:9px 10px}#detailDecision .care-decision-highlight dd b{font-size:23px}#detailDecision .care-decision-highlight-vacancy dd span{font-size:16px}}
+/** SOFTM-POPUP-REFERENCE-CARD END */
+/** SOFTM-DETAIL-SPECIALTIES START 날짜:20261204 : 제공기관 등록 정보는 넓은 펼침 영역 대신 확인된 서비스 배지만 표시 */
+#detailDecision .care-detail-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0 10px;
+}
+/** SOFTM-POPUP-DOMAIN-SCORES START 날짜:20261206 : 영역별 평가를 짧은 막대와 우측 원점수로 표시 */
+#detailDecision .care-evaluation-domains { margin: 12px 0 0; padding: 12px 2px 0; border-top: 1px solid #e7e0d6; color: #292a27; }
+#detailDecision .care-evaluation-domains header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+#detailDecision .care-evaluation-domains header b { font-size: 13px; line-height: 1.4; }
+#detailDecision .care-evaluation-domains header span { color: #77736d; font-size: 11px; }
+#detailDecision .care-evaluation-domains > div { display: grid; gap: 7px; }
+#detailDecision .care-evaluation-domain-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 30px; align-items: center; gap: 7px; font-size: 12px; line-height: 1.25; }
+#detailDecision .care-evaluation-domain-row > span:first-child { white-space: nowrap; }
+#detailDecision .care-evaluation-domain-row > b { text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+#detailDecision .care-evaluation-domain-track { display: block; height: 7px; overflow: hidden; border-radius: 999px; background: #ece7dd; }
+#detailDecision .care-evaluation-domain-track i { display: block; width: var(--care-evaluation-score); max-width: 100%; height: 100%; border-radius: inherit; background: #246e5b; }
+/** SOFTM-POPUP-DOMAIN-SCORES END */
+/** SOFTM-DETAIL-SPECIALTIES END */
+/** SOFTM-DETAIL-ESSENTIALS START 날짜:20261121 : 반복 상태 카드 대신 필요한 추가 정보와 접힌 상담 질문으로 본문 공간 확보 */
+#detailDecision .care-decision-review{margin:8px 0 12px;color:#203c35}
+#detailDecision .care-review-staff,#detailDecision .care-review-missing{display:flex;flex-wrap:wrap;gap:3px 8px;margin:8px 0;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+#detailDecision .care-review-staff b,#detailDecision .care-review-missing b{flex:none;font-weight:700}
+#detailDecision .care-review-staff span{color:#53675f}
+#detailDecision .care-review-missing{padding:7px 10px;border-left:3px solid #b77920;background:#fff8e9;color:#765817}
+#detailDecision .care-review-questions{border:1px solid #dce7e2;border-radius:10px;background:#f7faf8}
+#detailDecision .care-review-questions>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 12px;box-sizing:border-box;list-style:none;cursor:pointer;font-size:14px;line-height:1.5;font-weight:700}
+#detailDecision .care-review-questions>summary::-webkit-details-marker{display:none}
+#detailDecision .care-review-questions>summary>span:first-child{flex:1;min-width:0}
+#detailDecision .care-review-count{flex:none;color:#607168;font-size:12px;font-weight:500}
+#detailDecision .care-review-questions>summary::after{content:'';flex:none;width:7px;height:7px;margin:0 3px 4px;border:solid #42665a;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#detailDecision .care-review-questions[open]>summary::after{transform:rotate(225deg);margin-bottom:-3px}
+#detailDecision .care-review-questions>summary:focus-visible{outline:2px solid #087f6b;outline-offset:2px;border-radius:10px}
+#detailDecision .care-review-questions ul{display:grid;gap:8px;margin:0;padding:10px 12px;border-top:1px solid #dce7e2;list-style:none}
+#detailDecision .care-review-questions li{display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+#detailDecision .care-review-questions li b{font-weight:700;color:#36594e}
+#detailDecision .care-review-questions li span{color:#53675f}
+#detailDecision .care-review-note{margin:0;padding:0 12px 12px;color:#607168;font-size:12px;line-height:1.6}
+#detailDecision .care-review-source{display:flex;flex-wrap:wrap;gap:0 7px;margin:6px 1px 0;color:#607168;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+#detailDecision .care-review-source span{white-space:nowrap}
+/** SOFTM-DETAIL-ESSENTIALS END */
+/** SOFTM-DECISION-SUMMARY END */
