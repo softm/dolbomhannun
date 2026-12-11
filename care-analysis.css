@@ -247,3 +247,18 @@ body.analysis-page .analysis-card-actions>button:first-child[aria-pressed=true] 
 .analysis-embedded :is(.analysis-top,.hc-nav,.hc-header,.hc-footer,.analysis-footer,.hannun-pwa-install){display:none!important}
 .analysis-embedded .analysis-main{padding:18px;max-width:none}
 .analysis-embedded .analysis-intro{margin-bottom:18px}
+#analysisRecipient{display:none!important}
+.analysis-embedded softm-site-account,.analysis-embedded softm-account-popover,.analysis-embedded #hcCommonAccountSlot,.analysis-embedded [data-hc-account]{display:none!important}
+.analysis-type-choices{gap:8px!important}
+.analysis-type-choice{position:relative;min-height:64px!important;padding:10px!important;gap:10px!important;align-items:center!important}
+.analysis-type-choice input{position:absolute;opacity:0;width:1px;height:1px}
+.analysis-type-choice:focus-within{outline:3px solid #4a9584}
+.analysis-type-choice small{display:none}
+.analysis-type-icon{display:grid!important;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:12px;background:#e1f5ed;color:#00866a}
+.analysis-type-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.analysis-type-icon:is([data-type="daycare"],[data-type="home-bath"],[data-type="dementia"]){background:#ece5ff;color:#7954cc}
+.analysis-type-icon:is([data-type="home-care"],[data-type="short-stay"]){background:#fff1da;color:#c78020}
+.analysis-region-selects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.analysis-region-selects label{display:grid;gap:6px;font-weight:700}
+.analysis-region-selects select{width:100%;min-width:0;min-height:44px;border:1px solid #c9dcd5;border-radius:10px;padding:8px;background:white;font:inherit}
+@media(max-width:600px){.analysis-type-choices{grid-template-columns:repeat(2,minmax(0,1fr))!important}.analysis-type-choice strong{font-size:13px}.analysis-region-selects{grid-template-columns:1fr}}

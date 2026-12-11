@@ -61,7 +61,7 @@ export function analyzeInstitutions(rows, options = {}) {
     for (const row of selected) {
         const distance = distanceKm(origin, readSafely(options.coordFor, row));
         if (distance === null) { unknownLocation.push(row); continue; }
-        if (distance > radiusKm + 1e-9) continue;
+        if (!options.withinRegion && distance > radiusKm + 1e-9) continue;
         const conditions = criteria.map(criterion => assess(row, criterion, options));
         nearby.push({ row, distance, conditions, confirmed: conditions.filter(condition => condition.status === 'confirmed').length, unknown: conditions.filter(condition => condition.status === 'unknown').length });
     }

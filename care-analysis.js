@@ -24,8 +24,19 @@ const typeDescriptions = {daycare:'낮 동안 센터에서 돌봄',facility:'시
 function syncTypeChoices() {
     $('analysisTypeChoices').querySelectorAll('input').forEach(input => { input.checked = input.value === $('analysisType').value; });
 }
+ const typeIcons={
+  type: '<path d="M12 20s-8-5-8-11a4 4 0 0 1 8-2 4 4 0 0 1 8 2c0 6-8 11-8 11Z"/><path d="M9 11h6M12 8v6"/>',
+  facility: '<path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/>',
+  daycare: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+  bath: '<path d="M12 2s-7 8-7 13a7 7 0 0 0 14 0c0-5-7-13-7-13Z"/>',
+  bed: '<path d="M3 5v16M3 16h18v5M3 9h6v7M9 10h10a2 2 0 0 1 2 2v4"/>',
+  equipment: '<circle cx="10" cy="4" r="2"/><path d="M10 7v7h7l3 6M10 10h6M7 10a6 6 0 1 0 7 9"/>',
+  medical: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/>',
+ };
+ const iconForType={facility:'facility',daycare:'daycare','home-care':'type','home-nursing':'medical','home-bath':'bath','short-stay':'bed','welfare-equipment':'equipment',dementia:'type','nursing-hospital':'medical'};
+
 function renderTypeChoices() {
-    $('analysisTypeChoices').innerHTML = Object.entries(labels).map(([type,label]) => `<label class="analysis-type-choice"><input type="radio" name="careTypeChoice" value="${type}" aria-describedby="analysis-type-${type}"><span><strong>${label}</strong><small id="analysis-type-${type}">${typeDescriptions[type]}</small></span></label>`).join('');
+    $('analysisTypeChoices').innerHTML = Object.entries(labels).map(([type,label]) => `<label class="analysis-type-choice"><input type="radio" name="careTypeChoice" value="${type}" aria-describedby="analysis-type-${type}"><span class="analysis-type-icon" data-type="${type}"><svg viewBox="0 0 24 24" aria-hidden="true">${typeIcons[iconForType[type]]}</svg></span><span><strong>${label}</strong><small id="analysis-type-${type}">${typeDescriptions[type]}</small></span></label>`).join('');
     syncTypeChoices();
     $('analysisTypeChoices').addEventListener('input', event => {
         const input = event.target.closest('input[name="careTypeChoice"]'); if (!input) return;
@@ -109,7 +120,7 @@ function updateConditionSummary() {
     if(recipientApplied)selected.push(...criteriaFor(type).filter(item=>recipientMatching(recipientProfile,type).criteria.includes(item.id)).map(item=>`${item.label} (대상자)`)); // SOFTM-GUARDIAN 날짜:20261120 : 자동 연결된 조건도 요약에서 숨기지 않음
     $('analysisSummaryRegion').textContent = $('analysisAddress').value.trim() || '주소 확인 전';
     $('analysisSummaryType').textContent = labels[type] || '시설 유형 확인 전';
-    $('analysisSummaryRadius').textContent = $('analysisRadius').selectedOptions[0]?.textContent || '거리 확인 전';
+    $('analysisSummaryRadius').textContent = regionSelection().province ? '선택 지역 전체' : ($('analysisRadius').selectedOptions[0]?.textContent || '거리 확인 전');
     $('analysisSummaryCriteria').textContent = selected.length ? selected.join(' · ') : '선택 안 함';
     $('analysisSummaryCandidates').textContent = current?.input.type === type ? `${current.report.nearby.length.toLocaleString()}곳` : '분석 전';
 }
@@ -223,7 +234,7 @@ function draft() {
     const manualSelected = new Set([...$('analysisCriteria').querySelectorAll('input:checked')].map(input => input.value));
     const matching=recipientApplied?recipientMatching(recipientProfile,type):{criteria:[],questions:[]},criteria=criteriaFor(type);
     const selected=new Set([...manualSelected,...matching.criteria.filter(id=>criteria.some(item=>item.id===id))]);
-    return { type, radiusKm: Number($('analysisRadius').value), address: $('analysisAddress').value.trim(), criteria, selected,manualSelected,recipientQuestions:matching.questions };
+    return { type, region:typeof regionSelection==='function'?regionSelection():null, radiusKm: Number($('analysisRadius').value), address: $('analysisAddress').value.trim(), criteria, selected,manualSelected,recipientQuestions:matching.questions };
     /** SOFTM-GUARDIAN END */
 }
 /** SOFTM-EMPTY-CONDITIONS START 날짜:20261121 : 유효한 검색 입력에서 조건이 비어 있을 때만 확인하고 취소하면 선택 위치로 복귀 */
@@ -260,6 +271,7 @@ async function submit(event) {
     invalidate('기준 주소를 확인하고 있습니다.'); const token = generation; setBusy(true);
     try {
         await loadSdk(); if (token !== generation) return;
+        if(input.region?.province){const rows=await CareData.category(input.type),point=rows.filter(row=>inSelectedRegion(row,input.region)).map(row=>cachedCoord(row,input.type)).find(Boolean);if(point){await run(input,{point,label:input.address},token);return;}}
         /** SOFTM-ANALYSIS-ORIGIN START 날짜:20260911 : 자동 연결한 좌표는 주소를 다시 검색하지 않고 그대로 분석 */
         const bound = originController.state();
         if (bound.point && input.address === bound.label) { await run(input, { point: bound.point, label: bound.label }, token); return; }
@@ -283,7 +295,7 @@ async function run(input, address, token) {
     try {
         const [manifest, rows] = await bounded(Promise.all([CareData.manifest(), CareData.category(input.type)]));
         if (token !== generation) return;
-        const candidates = MapViewportSearch.select(rows, radiusBounds(address.point, input.radiusKm), row => cachedCoord(row, input.type)).candidates;
+        const candidates = input.region?.province?rows.filter(row=>inSelectedRegion(row,input.region)):MapViewportSearch.select(rows, radiusBounds(address.point, input.radiusKm), row => cachedCoord(row, input.type)).candidates;
         const auxiliary = Promise.allSettled([input.type === 'nursing-hospital' ? Promise.resolve(null) : bounded(CareAdvancedSearch.loadIndex()), bounded(photoSummaries(input.type, rows))]);
         const coordinates = await resolveCoordinates(candidates, {
             cachedCoord: row => cachedCoord(row, input.type), geocode: geocodeInstitution,
@@ -293,7 +305,7 @@ async function run(input, address, token) {
         const [features, photos] = await auxiliary; if (token !== generation) return;
         const index = features.status === 'fulfilled' ? features.value : null;
         const summaries = photos.status === 'fulfilled' ? photos.value : null;
-        const options = { type: input.type, origin: address.point, radiusKm: input.radiusKm, coordFor: row => coordinates.get(String(row.i)), sourceDate: manifest[input.type]?.sourceDate, featureDate: index?.sourceDate, hasFeature: index ? CareAdvancedSearch.createMatcher(index, input.type).hasFeature : null, photoFor: row => summaries?.[row.i]?.count ?? null };
+        const options = { withinRegion:!!input.region?.province, type: input.type, origin: address.point, radiusKm: input.radiusKm, coordFor: row => coordinates.get(String(row.i)), sourceDate: manifest[input.type]?.sourceDate, featureDate: index?.sourceDate, hasFeature: index ? CareAdvancedSearch.createMatcher(index, input.type).hasFeature : null, photoFor: row => summaries?.[row.i]?.count ?? null };
         const report = analyzeInstitutions(candidates, { ...options, criteria: input.criteria });
         const chosen = analyzeInstitutions(candidates, { ...options, criteria: input.criteria.filter(item => input.selected.has(item.id)) });
         const basket = CareMapExperience.createBasket(storage, input.type); basket.retain(new Set(rows.map(row => String(row.i))));
@@ -335,7 +347,7 @@ function render() {
     const { report, chosen, input, address, featureError, photoError } = current;
     const size = report.nearby.length, selectedLabels = input.criteria.filter(item => input.selected.has(item.id)).map(item => item.label);
     $('analysisResults').innerHTML = `<section class="analysis-stage-panel" data-analysis-panel="candidates"><header class="analysis-stage-heading"><div><h2 tabindex="-1">조건에 맞춰 살펴볼 후보입니다</h2></div><button type="button" data-analysis-go="conditions">조건 수정</button></header>
-        <section class="analysis-summary"><div class="analysis-summary-main"><h2>이 주소에서 시작하는 기관 선택</h2><p>${esc(address.label)} · ${esc(labels[input.type])} · 직선 ${input.radiusKm}km</p><p>${selectedLabels.length ? `확인 조건: ${selectedLabels.map(esc).join(' · ')}` : '별도 희망조건 없이 거리와 공개정보를 함께 확인합니다.'}</p></div><div class="analysis-summary-stat"><span>위치 확인 후보</span><strong>${size.toLocaleString()}곳</strong><small>선택 반경 안</small></div><div class="analysis-summary-stat"><span>${input.selected.size ? '모든 조건 확인' : '표시 기준'}</span><strong>${input.selected.size ? `${chosen.allConfirmed.length.toLocaleString()}곳` : '거리순'}</strong><small>${input.selected.size ? '공개정보 기준' : '가까운 곳부터'}</small></div><div class="analysis-summary-stat"><span>위치 추가 확인</span><strong>${report.unknownLocation.length.toLocaleString()}곳</strong><small>반경 포함 여부 미확인</small></div></section>
+        <section class="analysis-summary"><div class="analysis-summary-main"><h2>이 주소에서 시작하는 기관 선택</h2><p>${esc(address.label)} · ${esc(labels[input.type])} · ${input.region?.province?'선택 지역 전체':`직선 ${input.radiusKm}km`}</p><p>${selectedLabels.length ? `확인 조건: ${selectedLabels.map(esc).join(' · ')}` : '별도 희망조건 없이 거리와 공개정보를 함께 확인합니다.'}</p></div><div class="analysis-summary-stat"><span>위치 확인 후보</span><strong>${size.toLocaleString()}곳</strong><small>선택 반경 안</small></div><div class="analysis-summary-stat"><span>${input.selected.size ? '모든 조건 확인' : '표시 기준'}</span><strong>${input.selected.size ? `${chosen.allConfirmed.length.toLocaleString()}곳` : '거리순'}</strong><small>${input.selected.size ? '공개정보 기준' : '가까운 곳부터'}</small></div><div class="analysis-summary-stat"><span>위치 추가 확인</span><strong>${report.unknownLocation.length.toLocaleString()}곳</strong><small>반경 포함 여부 미확인</small></div></section>
         ${featureError || photoError ? `<div class="analysis-warning" role="status">${featureError ? '특화서비스' : ''}${featureError && photoError ? '·' : ''}${photoError ? '사진' : ''} 자료를 불러오지 못해 해당 항목을 미확인으로 표시했습니다. <button type="button" data-analysis-retry>자료 다시 확인</button></div>` : ''}
         ${!size ? '<p class="analysis-empty">확인된 위치 중 선택한 범위 안의 기관이 없습니다. 조건 수정에서 범위를 넓히거나 아래 위치 미확인 기관을 살펴보세요.</p>' : ''}
         ${size && report.counts.length ? `<details class="analysis-full-data"><summary>주변 기관의 공개정보 확인 현황</summary><div><p>미확인은 서비스 미제공을 뜻하지 않으며 같은 기관이 여러 항목에 포함될 수 있습니다.</p><div class="analysis-bars">${report.counts.map(count => `<article class="analysis-bar"><header><strong>${esc(count.label)}</strong><span>${count.confirmed} / ${size}곳</span></header><meter min="0" max="${size}" value="${count.confirmed}" aria-label="${esc(count.label)} 확인 ${count.confirmed}곳, 전체 ${size}곳"></meter><p>확인 ${count.confirmed}곳 · 조건과 다름 ${count.different}곳 · 미확인 ${count.unknown}곳</p></article>`).join('')}</div></div></details>` : ''}
@@ -524,7 +536,7 @@ originController = createOriginBinding({
     }
 });
 $('analysisAddress').addEventListener('input', () => { originController.clear(); updateConditionSummary(); });
-$('analysisLocate').onclick = () => { invalidate('현재 위치를 기준으로 분석할 준비를 합니다.'); $('analysisAddress').value = ''; void originController.locate(); };
+$('analysisLocate').onclick = () => { clearRegionSelection(); invalidate('현재 위치를 기준으로 분석할 준비를 합니다.'); $('analysisAddress').value = ''; void originController.locate(); };
 const savedPoint = readOrigin(storage, new URLSearchParams(location.search).get('origin'), $('analysisType').value);
 if (savedPoint) void originController.bind(savedPoint);
 else if (!$('analysisAddress').value.trim()) void originController.locate();
@@ -590,3 +602,19 @@ window.addEventListener('pageshow',event=>{if(event.persisted)void loadRecipient
 
 // SOFTM-MATCH-UNIFIED 날짜:20261211 : 상세·상담 이동은 중첩 화면 없이 상위 창으로 연결
 if(new URLSearchParams(location.search).get('embedded')==='1')document.addEventListener('click',event=>{const link=event.target.closest('a[href]');if(link&&new URL(link.href).origin===location.origin&&new URL(link.href).pathname!==location.pathname)link.target='_top';});
+
+// Region choices are derived from the selected category's published addresses.
+let regionRows=[],regionRevision=0;
+const townOf=row=>String(row.a||'').match(/(?:^|[\s(,])([가-힣0-9·]+(?:읍|면|동))(?:[\s),]|$)/)?.[1]||'';
+function regionSelection(){return {province:$('analysisProvince').value,city:$('analysisCity').value,town:$('analysisTown').value};}
+const inSelectedRegion=(row,region)=>!region||(!region.province||row.p===region.province)&&(!region.city||row.c===region.city)&&(!region.town||townOf(row)===region.town);
+function fillRegion(select,values,label){select.innerHTML='<option value="">'+label+'</option>'+[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')).map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');}
+async function loadRegionChoices(){const revision=++regionRevision;try{const rows=await CareData.category($('analysisType').value);if(revision!==regionRevision)return;regionRows=rows;fillRegion($('analysisProvince'),rows.map(r=>r.p),'전체 시·도');fillRegion($('analysisCity'),[],'전체 시·군·구');fillRegion($('analysisTown'),[],'전체 읍·면·동');$('analysisCity').disabled=true;$('analysisTown').disabled=true;$('analysisRadius').disabled=false;updateConditionSummary();}catch{$('analysisStatus').textContent='지역 목록을 불러오지 못했습니다. 주소로 검색해 주세요.';}}
+for(const id of ['analysisProvince','analysisCity','analysisTown'])$(id).addEventListener('change',()=>{
+ const region=regionSelection();if(id==='analysisProvince'){fillRegion($('analysisCity'),regionRows.filter(r=>r.p===region.province).map(r=>r.c),'전체 시·군·구');$('analysisCity').disabled=!region.province;fillRegion($('analysisTown'),[],'전체 읍·면·동');$('analysisTown').disabled=true;}
+ if(id==='analysisCity'){fillRegion($('analysisTown'),regionRows.filter(r=>r.p===region.province&&r.c===region.city).map(townOf),'전체 읍·면·동');$('analysisTown').disabled=!region.city;}
+ const selected=regionSelection();$('analysisAddress').value=[selected.province,selected.city,selected.town].filter(Boolean).join(' ');$('analysisRadius').disabled=!!selected.province;invalidate();updateConditionSummary();
+});
+function clearRegionSelection(){$('analysisProvince').value='';$('analysisCity').value='';$('analysisTown').value='';$('analysisCity').disabled=true;$('analysisTown').disabled=true;$('analysisRadius').disabled=false;}
+$('analysisAddress').addEventListener('input',()=>{clearRegionSelection();updateConditionSummary();});
+$('analysisType').addEventListener('change',loadRegionChoices);void loadRegionChoices();
