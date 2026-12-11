@@ -82,3 +82,16 @@
  body.care-compact-ready[data-care-mode="list"][data-care-workspace="search"] .list-head .care-sort-trigger,
  body.care-compact-ready[data-care-mode="list"][data-care-workspace="search"] .list-head #sort{display:none!important}
 }
+
+/* Keep actions visible while only the choices scroll on short mobile screens. */
+@media(max-width:1000px){
+ dialog.care-search-sheet[open]{display:flex!important;flex-direction:column;overflow:hidden!important}
+ dialog.care-search-sheet::before,.care-search-sheet header,.care-search-sheet footer{flex-shrink:0}
+ .care-search-sheet .care-search-sheet-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;flex:1 1 auto}
+ .care-search-sheet footer{position:relative;background:#fff;padding-top:12px;margin-top:8px;border-top:1px solid #e0ebe8}
+}
+
+@media(max-width:1000px){
+ .care-compact-search button[data-sheet="type"]{font-size:12px;gap:5px;padding-inline:10px}
+ .care-compact-search button[data-sheet="type"] .care-condition-badge{font-size:10px;line-height:16px;padding:2px 5px}
+}

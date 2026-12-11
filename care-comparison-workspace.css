@@ -74,5 +74,5 @@
 .care-full-compare .compare-table :is(th,td){padding:12px;border:1px solid #dce7e3;text-align:left}
 .care-full-compare .compare-table th{background:#edf5f1;white-space:nowrap}
 @media(max-width:1000px){
- body.compare-open #compareFoot,body.compare-open #hcCommonAccountSlot,body.compare-open [data-hc-account]{display:none!important}
+ body.compare-open softm-site-account,body.compare-open softm-account-popover,body.compare-open #compareFoot,body.compare-open #hcCommonAccountSlot,body.compare-open [data-hc-account]{display:none!important}
 }

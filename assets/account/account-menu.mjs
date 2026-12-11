@@ -163,6 +163,8 @@ export function mountSiteAccount({siteId, name = '이 서비스', target = 'head
     // An empty, explicitly reserved account slot has zero dimensions before
     // mounting; it must still win over broad fallbacks such as .topbar.
     if(siteId==='weatherhannun')anchor=document.getElementById('siteAccountSlot');
+    // A hidden Dolbom slot deliberately suppresses account UI in embedded/compare views.
+    if(siteId==='homecare')anchor=document.getElementById('hcCommonAccountSlot');
     if(!anchor)for (const selector of selectors) {anchor=[...document.querySelectorAll(selector)].find(visible);if(anchor)break;}
     if (!anchor) anchor=[...document.querySelectorAll('header .header-actions,header .topbar-actions,header')].find(visible);
     host.dataset.floating=String(!anchor); anchor ||= document.body;

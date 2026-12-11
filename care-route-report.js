@@ -5,12 +5,19 @@ const icons={report:'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7',compare:'M4 4h6
 function icon(name){return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]||icons.report}"/></svg>`;}
 // SOFTM-REPORT-TILES 날짜:20261211 : 실제 표시한 네이버 지도 타일과 동일한 경계에 경로를 투영해 PNG·PDF에 함께 저장.
 async function routeMap(result,options={}){
- const map=options.map,host=document.getElementById('naverMap');
- if(!map||!host?.clientWidth)throw new Error('지도를 표시한 뒤 보고서를 다시 만들어 주세요.');
+ const sourceMap=options.map,maps=root.naver?.maps;
+ if(!sourceMap||!maps?.Map)throw new Error('지도를 표시한 뒤 보고서를 다시 만들어 주세요.');
  const valid=p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]);
  const path=(result.path||[]).filter(valid);if(path.length<2)throw new Error('경로를 다시 탐색해 주세요.');
  const markers=[{point:result.origin.point,label:'출발'},...result.stops.map((stop,i)=>({point:stop.point,label:String(i+1)}))];
- options.fit?.([...path.map(([lng,lat])=>({lng,lat})),...markers.map(m=>m.point)]);
+ // Render a separate landscape map so exports never inherit a phone viewport.
+ const host=document.createElement('div');host.dataset.reportMap='';host.setAttribute('aria-hidden','true');
+ host.style.cssText='position:fixed;left:-20000px;top:0;width:976px;height:590px;min-width:976px;max-width:none;pointer-events:none';document.body.append(host);
+ let map;
+ try{
+ map=new maps.Map(host,{center:sourceMap.getCenter(),zoom:sourceMap.getZoom(),mapTypeId:sourceMap.getMapTypeId(),zoomControl:false,mapTypeControl:false,scaleControl:false});
+ const reportBounds=new maps.LatLngBounds();[...path.map(([lng,lat])=>({lng,lat})),...markers.map(m=>m.point)].forEach(p=>reportBounds.extend(new maps.LatLng(p.lat,p.lng)));
+ map.fitBounds(reportBounds,{top:55,right:55,bottom:55,left:55});
  const visibleTiles=()=>{const box=host.getBoundingClientRect();return [...host.querySelectorAll('img')].filter(img=>{const r=img.getBoundingClientRect();return img.naturalWidth>=128&&img.naturalHeight>=128&&r.width>=128&&r.height>=128&&r.right>box.left&&r.left<box.right&&r.bottom>box.top&&r.top<box.bottom&&getComputedStyle(img).visibility!=='hidden'&&getComputedStyle(img).display!=='none';});};
  let previous='',stable=0,tiles=[];
  for(let attempt=0;attempt<80;attempt++){
@@ -40,6 +47,7 @@ async function routeMap(result,options={}){
  g.textAlign='left';g.textBaseline='alphabetic';g.font='16px sans-serif';g.fillStyle='#24493b';g.fillText('© NAVER Corp. · 실제 탐색 경로 · 번호는 방문 순서',16,height-9);
  try{canvas.toDataURL('image/png');}catch{throw new Error('지도 이미지 저장이 제한되었습니다. 다시 시도해 주세요.');}
  return canvas;
+ }finally{try{map?.destroy();}finally{host.remove();}}
 }
 // Keep the current comparison layout, with a more compact download size.
 const COMPARISON_REPORT_SCALE=.8;
