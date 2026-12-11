@@ -195,6 +195,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-service-facts.css?v=20261121-facts1">
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-basket-tray.css?v=20261211-shared-cards1">
 <script defer src="care-mobile-search-sheet.js?v=20261211-1"></script>
+<link rel="stylesheet" href="care-detail-content.css">
 </head>
 <body class="stitch-desktop care-map-page care-region-pending" data-care-workspace="search" data-care-view="list">
   <div class="hannun-startup" id="hannunStartup" role="status" aria-live="polite" aria-label="돌봄한눈 시작 화면"><div class="hannun-startup__card"><span class="hannun-startup__mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="m6 13 14-7 14 7-14 7Z"/><path d="m6 20 14 7 14-7M6 27l14 7 14-7"/></svg></span><strong>돌봄한눈</strong><p>서비스를 준비하고 있어요</p><span class="hannun-startup__track" aria-hidden="true"><i></i></span></div></div><script>(()=>{const e=document.getElementById('hannunStartup'),s=performance.now();let d=false;const r=()=>[...document.querySelectorAll('link[data-hannun-style]')].every(l=>l.rel==='stylesheet'&&l.sheet);const f=(force=false)=>{if(d)return;if(!force&&!r()){setTimeout(f,50);return}d=true;setTimeout(()=>{e.classList.add('is-ready');setTimeout(()=>e.remove(),320)},Math.max(0,360-(performance.now()-s)))};if(document.readyState==='complete')f();else addEventListener('load',()=>f(),{once:true});setTimeout(()=>f(true),8000)})();</script> <!-- SOFTM-REGION-ENTRY 날짜:20260913 : 자료 로딩 중에도 임의 전국 지도를 노출하지 않고 지역 진입 화면을 준비 -->
@@ -1404,7 +1405,7 @@ function mountInstitutionContent(c){
 }
 /** SOFTM-INSTITUTION-CONTENT END */
 /** SOFTM-MOBILE-DETAIL START 날짜:20261205 : 확장 팝업에서 전체 상세와 같은 7개 묶음·급여 상태·부분 재시도를 제공 */
-const POPUP_FAMILY_SECTIONS=[['summary-content','요약'],['care','이용/인력'],['facility','시설'],['program-cost','프로그램/비용'],['location','위치'],['public','공단자료'],['photos','사진']];
+const POPUP_FAMILY_SECTIONS=[['summary-content','요약'],['care','이용/인력'],['facility','시설'],['program-cost','프로그램/비용'],['location','위치'],['public','기관정보'],['photos','사진']];
 function popupFamilyHtml(c,basic){
  const nav=POPUP_FAMILY_SECTIONS.map(([id,label],index)=>`<button type="button" data-popup-family-tab="${id}" aria-current="${index===0?'true':'false'}">${label}</button>`).join('');
  const loading=label=>`<div class="official-loading" role="status">${label}을 불러오고 있습니다.</div>`;
@@ -1414,14 +1415,23 @@ function popupFamilyHtml(c,basic){
  <section class="care-popup-family-section" data-popup-family-section="facility"><div class="care-popup-family-heading"><span>시설</span><h3>생활·돌봄 공간</h3></div><div data-popup-section-host="facility">${loading('시설 정보')}</div></section>
  <section class="care-popup-family-section" data-popup-family-section="program-cost"><div class="care-popup-family-heading"><span>프로그램/비용</span><h3>돌봄 프로그램과 예상 비용</h3></div><div data-popup-section-host="program-cost">${loading('프로그램·비용 정보')}</div>${CareMapExperience.costCard(c,TYPE)}</section>
  <section class="care-popup-family-section" data-popup-family-section="location"><div class="care-popup-family-heading"><span>위치</span><h3>위치와 방문 경로</h3></div><div class="care-popup-location"><strong>${esc(c.a||'주소 정보 미확인')}</strong><p>교통·주차 정보는 기관 제공정보와 공단자료에서 함께 확인할 수 있습니다.</p><button type="button" data-popup-map-view>지도에서 보기</button></div></section>
- <section class="care-popup-family-section" data-popup-family-section="public"><div class="care-popup-family-heading"><span>공단자료</span><h3>공공 상세자료</h3></div><div data-popup-section-host="public">${loading('공단 자료')}</div></section>
+ <section class="care-popup-family-section" data-popup-family-section="public"><div class="care-popup-family-heading"><span>기관정보</span><h3>운영·등록 정보</h3></div><div data-popup-section-host="public">${loading('기관정보')}</div></section>
  <section class="care-popup-family-section" data-popup-family-section="photos"><div class="care-popup-family-heading"><span>사진</span><h3>공단 등록사진 전체</h3></div><div data-popup-section-host="photos">${loading('사진')}</div></section>`;
 }
 async function loadPopupFamilySection(c,section){
  if(CONFIG.source!=='nhis'||['summary-content','location'].includes(section))return;
  const host=document.querySelector(`[data-popup-section-host="${section}"]`);if(!host||host.dataset.loaded==='true'||host.dataset.loading==='true')return;
  const generation=popupSectionToken,tabs={care:[12,14],facility:[15],'program-cost':[16,17],public:[11],photos:[18]}[section]||[];host.dataset.loading='true';host.setAttribute('aria-busy','true');
- try{const results=await Promise.all(tabs.map(tab=>tab===18?fetchNhisPhotos(c):fetchOfficialTab(c,tab)));if(generation!==popupSectionToken||activeDetail?.i!==c.i||!host.isConnected)return;host.innerHTML=results.map(data=>officialPanelHtml(data,c)).join('')||'<div class="official-empty">공개된 정보가 없습니다.</div>';host.dataset.loaded='true';}
+ try{
+ const module=await import('./care-detail-content.mjs');
+ const payload=section==='photos'?await fetchNhisPhotos(c):await NhisStaticData.detail(c.i,officialType(c));
+ if(generation!==popupSectionToken||activeDetail?.i!==c.i||!host.isConnected)return;
+ if(section==='photos')host.innerHTML=officialPanelHtml(payload,c);
+ else{const parts=module.facilityDetailHtml(c,payload,{serviceCode:officialType(c),type:TYPE,sourceDate:CONFIG.sourceDate}),card=module.detailSection;
+ const sections={care:card('capacity','정원·현원','',parts.capacityBody)+card('staff','인력 현황','',parts.staffBody),facility:card('facility','시설 현황','',parts.facilityBody),'program-cost':card('programs','프로그램','',parts.programBody)+card('fees','비급여','',parts.nonCoveredBody),public:parts.contact};
+ host.innerHTML=sections[section]||'<p>공개된 정보가 없습니다.</p>';}
+ host.dataset.loaded='true';}
+
  catch(error){if(generation!==popupSectionToken||activeDetail?.i!==c.i||!host.isConnected)return;host.innerHTML=`<div class="care-popup-section-error"><b>연결 후 확인할 수 있어요</b><p>이미 확인한 정보는 그대로 유지됩니다.</p><button type="button" data-popup-section-retry="${section}">다시 시도</button></div>`;host.querySelector('[data-popup-section-retry]').onclick=()=>{delete host.dataset.loading;loadPopupFamilySection(c,section);};}
  finally{if(host.isConnected){delete host.dataset.loading;host.removeAttribute('aria-busy');}}
 }
@@ -1463,6 +1473,12 @@ function openDetail(c,reveal=true){
  syncDetailOverlayChrome(true); // SOFTM-DETAIL-EXPANDED 날짜:20261010 : 팝업 호출 즉시 모바일 상세를 확장 지도 조작 상태로 동기화
  $('detailName').textContent=c.n;$('detailName').title=c.n;renderDetailService(c);$('detailLocation').textContent=[c.a||'주소 확인 필요',carePopupDistance(c._distance)].filter(Boolean).join(' · ');const fullPage=$('detailFullPage');fullPage.href=fullDetailUrl(c);fullPage.setAttribute('aria-label',`${c.n} 전체 상세 보기`); // SOFTM-POPUP-REFERENCE-CARD 날짜:20261206 : 주소와 기준지 거리를 기관명 바로 아래에서 확인
  $('detailDecision').innerHTML=CareDecisionSummary.renderReview(c,TYPE,{source:CONFIG.source==='hira'?'건강보험심사평가원 요양기관 개설현황':'국민건강보험공단 공개 수집 자료',sourceDate:CONFIG.sourceDate,features:advancedSearch?.confirmedFeatures?.(c),vacancy:careListVacancyValue(c),hideReview:true}); // SOFTM-POPUP-VACANCY 날짜:20261206 : 팝업 핵심 정보에도 목록과 같은 공석 값을 전달
+ if(CONFIG.source==='nhis'){
+  const container=$('detailDecision'),old=container.querySelector('.care-evaluation-domains'),evaluationHost=document.createElement('div');evaluationHost.dataset.popupEvaluation='';if(old)old.replaceWith(evaluationHost);else container.append(evaluationHost);
+  const generation=popupSectionToken;
+  void import('./care-evaluation-history.mjs').then(async module=>{module.mountEvaluation(evaluationHost,c,TYPE,c.ev?[c.ev]:[]);try{const history=await NhisStaticData.evaluations(c.i);if(generation===popupSectionToken&&evaluationHost.isConnected)module.mountEvaluation(evaluationHost,c,TYPE,history);}catch{if(evaluationHost.isConnected)evaluationHost.insertAdjacentHTML('beforeend','<p>과거 평가이력을 불러오지 못했습니다.</p>');}});
+ }
+
  // SOFTM-KEY 날짜:20261121 : 기관 전환 시 새 호스트로 최신 정보 조회 결과의 뒤섞임 방지
  /** SOFTM-DETAIL-PRIORITY START 날짜:20261129 : 상단의 평가등급·총점 다음에 기관 현황을 두고 위치·연락처를 방문용 정보로 모음 */
  const hospital=CONFIG.source==='hira', hasStaff=!hospital&&TYPE!=='welfare-equipment';
