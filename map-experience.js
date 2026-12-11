@@ -1165,7 +1165,7 @@
         routeOutput.innerHTML = '<p role="status"></p><div class="care-route-summary"></div><div class="care-route-order-change" role="status" aria-live="polite" aria-atomic="true" hidden></div><details class="care-route-itinerary" hidden></details>';
         bar.querySelector('.care-basket-items').after(routeOutput);
         bar.querySelector('[data-route-report]').innerHTML=root.CareRouteReport.icon('report')+'보고서';
-        bar.querySelector('[data-route-report]').onclick=()=>{root.CareRouteReport.open(routeState.phase==='success'?routeState.result:null,rows(),{map:options.basketMap.simulationMap(),fit:points=>options.basketMap.fit(points)});};
+        bar.querySelector('[data-route-report]').onclick=()=>{root.CareRouteReport.open(routeState.phase==='success'?routeState.result:null,rows(),{type:options.type,map:options.basketMap.simulationMap(),fit:points=>options.basketMap.fit(points)});};
         const mapTools = document.createElement('div'); mapTools.className = 'care-saved-map-tools'; mapTools.innerHTML = '<strong>담은 기관</strong><button type="button" data-saved-fit>전체 위치</button><button type="button" data-care-view="list">목록 보기</button>'; document.querySelector('.map-card .map-wrap').before(mapTools);
         routeSimulation = root.CareRouteSimulation.mount(document.querySelector('.map-card .map-wrap'), options.basketMap.simulationMap, options.basketMap.simulationMarker); // SOFTM-ROUTE-SIMULATION 날짜:20260910 : 두 지도의 경로 재생 조작을 공용 지도 영역에 연결
         basketMap = root.CareBasketMap.create({ ...options.basketMap, state: renderRoute });

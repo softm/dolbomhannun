@@ -189,7 +189,7 @@
             return `<div class="care-decision-cell"><dt>${escape(label)}</dt><dd${vacancyHtml?' class="care-decision-capacity"':''}>${escape(value)}${score}${vacancyHtml}</dd>${detail ? `<span class="care-decision-context">${escape(detail)}</span>` : ''}</div>`;
         }).join('');
         /** SOFTM-LIST-SCORE END */
-        const costHtml = cost?.amount ? `<div class="care-decision-cell care-list-cost" aria-label="월 예상 본인부담금 약 ${escape(cost.amount)}"><dt>월 예상금액</dt><dd><span>약</span> <b>${escape(cost.amount)}</b></dd></div>` : '';
+        const costHtml = cost?.amount ? globalThis.CareCostPreview.renderCell(cost) : '';
         const facts = cells.length || costHtml ? `<dl class="care-decision-grid" style="--care-decision-columns:${cells.length + (costHtml ? 1 : 0)}">${html}${costHtml}</dl>` : '';
         return `<section class="care-decision-summary" aria-label="기관 판단 요약">${evaluation}${facts}${showNote && note ? `<p class="care-decision-note">${escape(note)}</p>` : ''}</section>`;
     }

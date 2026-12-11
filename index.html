@@ -119,6 +119,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <!-- SOFTM-MAP-EXPERIENCE END -->
 <!-- SOFTM-PHOTO-MAP START 날짜:20260910 : 기존 비교함과 사진 탐색을 같은 기관 순서로 연결 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-photos.css?v=20260911-entry-compact1"> <!-- SOFTM-PHOTO-ENTRY-COMPACT 날짜:20260911 : 줄인 사진 탐색 버튼을 이전 캐시 없이 적용 -->
+<script type="module" src="care-photo-pagination.mjs"></script>
 <script type="module" src="care-photos-map.js?v=20261206-compare-toggle1"></script> <!-- SOFTM-PHOTO-DIRECT 날짜:20260930 : 목록 검색 결과에서도 사진 탐색을 바로 연결 -->
 <!-- SOFTM-CARE-ANALYSIS START 날짜:20260911 : 지도 탐색에서 집 주변의 공개정보 일괄 분석으로 연결 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-analysis.css?v=20261211-error-report1">
@@ -1265,7 +1266,7 @@ function officialPhotosHtml(data){
  }).filter(Boolean);
  if(images.length&&!cards.length)return'<div class="official-empty">사진 주소 확인 실패</div>';
  if(!cards.length)return'';
- return `<p class="official-photo-note">기관이 공단에 공개한 사진입니다. 사진을 누르면 크게 보고 앞뒤로 이동할 수 있습니다.</p><div class="official-photo-grid" data-photo-gallery>${cards.join('')}</div>`
+ return `<p class="official-photo-note">기관이 공단에 공개한 사진입니다. 사진을 누르면 크게 보고 앞뒤로 이동할 수 있습니다.</p><div class="official-photo-grid" data-photo-gallery data-photo-pagination><template>${cards.join('')}</template></div>`
 }
 /** SOFTM-PHOTO-VIEWER END */
 function officialPanelHtml(data,c){const isPhoto=data.tab===18,fields=data.tab===11?officialFieldsHtml(data.fields):'',tables=data.tab===11||isPhoto?'':(data.tables||[]).map(officialTableHtml).join(''),photos=isPhoto?officialPhotosHtml(data.photos||data):'',empty=data.message||'공단에 공개된 상세 항목이 없습니다.',body=photos||fields||tables||`<div class="official-empty">${esc(empty)}</div>`,notice=data.partial?'<div class="basic-live-message"><b>공단 기준자료 우선 표시</b><br>시설별 상세조회 OpenAPI 스냅샷이 수집되기 전까지 시설별 현황·평가 자료를 표시합니다.</div>':'',source=data.sourceLabel||(data.fetchedAt?`정적 수집 ${new Date(data.fetchedAt).toLocaleString('ko-KR')}`:'수집 시각 미확인');return `${notice}${body}<div class="official-source"><span>${esc(source)}</span><a href="${officialUrl(c)}" target="_blank" rel="noopener">공단 원문</a></div>`}

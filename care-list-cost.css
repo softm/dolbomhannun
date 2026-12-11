@@ -33,3 +33,5 @@ body.stitch-desktop.care-map-page:not([data-care-mode="list"]) #list .row .stitc
   #list .care-list-cost > dd { white-space:normal; }
   #list .care-list-cost > dd b { display:inline-block; max-width:100%; overflow-wrap:anywhere; }
 }
+
+.care-cost-details{font-size:12px;line-height:1.5;white-space:normal;margin-top:6px;overflow-wrap:anywhere}.care-cost-details summary{cursor:pointer;color:#166052}.care-cost-details p{margin:6px 0}.care-list-cost:has(.care-cost-details[open]){grid-column:1/-1}

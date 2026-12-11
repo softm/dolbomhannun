@@ -4,7 +4,7 @@
     const overlaps = (a,b) => a.left < b.right+6 && a.right+6 > b.left && a.top < b.bottom+6 && a.bottom+6 > b.top;
     const inside = (rect,bounds) => rect.width > 0 && rect.height > 0 && rect.left >= bounds.left+8 && rect.right <= bounds.right-8 && rect.top >= bounds.top+8 && rect.bottom <= bounds.bottom-8;
     const detailLevel = zoom => zoom >= 18 ? 2 : zoom >= 16 ? 1 : 0;
-    const markerScale = zoom => zoom < 14 ? 'dot' : zoom < 16 ? 'pin' : zoom < 18 ? 'name' : 'detail'; // SOFTM-MARKER-SCALE 날짜:20261005 : 위치점·핀의 크기 단계와 상세 현황 단계를 구분하며 이름은 모든 배율에서 배치
+    const markerScale = zoom => zoom < 13 ? 'dot' : zoom < 16 ? 'pin' : zoom < 18 ? 'name' : 'detail'; // SOFTM-MARKER-SCALE 날짜:20261005 : 위치점·핀의 크기 단계와 상세 현황 단계를 구분하며 이름은 모든 배율에서 배치
     /** SOFTM-SAVED-MARKER START 날짜:20261121 : 마커 재생성·선택 복원 때도 현재 비교함 기준으로 담기 배지만 갱신 */
     function refreshSaved(host) {
         for (const marker of host?.querySelectorAll('.care-named-marker') || []) {

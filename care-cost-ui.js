@@ -19,6 +19,7 @@
     const initialService = services[options.service] ? options.service : 'facility';
     let service = initialService;
     let state = { ...defaults(service), ...readSession(`careCost:v1:${service}`), ...root.CareGuestStorage?.readCost(), service };
+    let foodModule=null,foodData=null,autoFood=true;
     let rows = [], loading = false, failed = false, loaded = false, serviceCode = '', requestVersion = 0;
     const context = root.CareCostEngine.resolveInstitutionContext({ service, facilityKind: state.facilityKind, serviceCodes: institution?.serviceCodes });
     const availableCodes = context.availableCodes;
@@ -61,7 +62,7 @@
       const selector = availableCodes.length > 1 ? `<label class="cost-field">비급여를 확인할 급여<select name="serviceCode">${availableCodes.map(code => option(code, code === 'A04' ? '공동생활가정 (A04)' : `${services[service]} (${code})`, serviceCode)).join('')}</select></label>` : '';
       if (loading) { extras.innerHTML = selector + '<p role="status">선택한 급여의 공개 비급여를 확인하고 있어요.</p>'; return; }
       if (failed || !loaded || !rows.length) { extras.innerHTML = selector + '<p>기관 확인 필요 · 이 급여의 비급여 금액을 확인할 수 없습니다. 미공개는 무료를 뜻하지 않으며, 식비 등은 아래 예상 합계에 포함되지 않습니다.</p>'; return; }
-      extras.innerHTML = selector + '<p>공개 금액의 적용 단위와 월 횟수를 확인한 항목만 선택하세요. 다른 가격대의 방 등 서로 대체하는 요금은 함께 선택하지 마세요.</p>' + rows.map((row, index) => {
+      extras.innerHTML = selector + '<label class="cost-check"><input type="checkbox" name="autoFood"'+(autoFood?' checked':'')+'>공개자료에서 단위·횟수가 확인되는 식비·간식비 자동 포함</label><p>공개 금액의 적용 단위와 월 횟수를 확인한 항목만 선택하세요. 다른 가격대의 방 등 서로 대체하는 요금은 함께 선택하지 마세요.</p>' + rows.map((row, index) => {
         const selected = selections[row.key] || {};
         return `<fieldset class="cost-extra-row" data-row="${index}"><legend>${esc(kinds[row.kind] || '공개 비급여')}</legend><p>${esc(row.basis || '산출 근거 미공개')}</p><strong>${row.amount === null ? '금액 기관 확인 필요' : money(row.amount)}</strong><small>자료 수정일 ${esc(row.updatedDate || '미확인')}</small>${row.amount === null ? '' : `<div class="cost-fields"><label class="cost-field">공개 금액의 단위<select name="extraUnit:${index}">${option('', '단위 확인 필요', selected.unit)}${Object.entries({ meal: '1식당', day: '1일당', month: '1개월당', visit: '1회당' }).map(([value, label]) => option(value, label, selected.unit)).join('')}</select></label><label class="cost-field">한 달 적용 횟수<input name="extraQuantity:${index}" type="number" min="1" max="999" step="1" value="${esc(selected.quantity ?? 1)}"></label></div><label class="cost-check"><input name="extraSelected:${index}" type="checkbox"${selected.selected ? ' checked' : ''}>단위·횟수를 확인했고 이 항목을 포함할게요</label>`}</fieldset>`;
       }).join('') + `<label class="cost-check"><input name="alternativesConfirmed" type="checkbox"${alternativesConfirmed ? ' checked' : ''}>같은 종류를 여러 개 선택했다면 서로 중복되는 요금이 아님을 확인했어요</label>`;
@@ -69,7 +70,7 @@
     async function loadExtras() {
       if (!institution) { drawExtras(); return; }
       const version = ++requestVersion;
-      rows = []; loaded = false; failed = false;
+      rows = []; foodData=null; loaded = false; failed = false;
       if (!serviceCode || !root.NhisStaticData) { failed = true; drawExtras(); updateResult(); return; }
       loading = true; drawExtras();
       try {
@@ -78,6 +79,9 @@
         const detail = response.document?.serviceDetails?.[serviceCode];
         loaded = !!detail && detail.availableSections?.includes('nonCovered');
         rows = root.CareCostEngine.normalizeNonCovered(detail?.sections?.nonCovered);
+        foodModule=await import('./care-meal-costs.mjs');
+        const data=await foodModule.loadFoodCosts(institution.id,service,[serviceCode]);
+        if(version!==requestVersion)return;foodData=data;
       } catch { if (version !== requestVersion) return; failed = true; }
       if (version !== requestVersion) return;
       loading = false; drawExtras(); updateResult();
@@ -87,7 +91,10 @@
         result.innerHTML = '<h3>이 급여는 기관별 비용 확인이 필요해요</h3><p>치매전담형 등 별도 수가는 이 일반 계산에 적용하지 않습니다.</p><a href="care-cost.html">일반 급여 비용 안내 보기</a>';
         return;
       }
-      const nonCovered = institution ? rows.map(row => ({ ...row, ...selections[row.key], confirmed: selections[row.key]?.selected === true })) : selections.manual?.selected ? [{ kind: 'manual', basis: '직접 확인한 월 추가 비용', unit: 'month', quantity: 1, confirmed: true, ...selections.manual }] : [];
+      let nonCovered = institution ? rows.map(row => ({ ...row, ...selections[row.key], confirmed: selections[row.key]?.selected === true })) : selections.manual?.selected ? [{ kind: 'manual', basis: '직접 확인한 월 추가 비용', unit: 'month', quantity: 1, confirmed: true, ...selections.manual }] : [];
+      const food=foodModule?.foodCosts(foodData,Number(state.quantity));
+      const useFood=autoFood&&institution&&food&&food.total!==null&&!nonCovered.some(item=>item.selected&&(item.kind==='1'||/간식|식비|식재료|식사/.test(item.basis)));
+      if(useFood)nonCovered=nonCovered.filter(item=>item.selected).concat(food.items.map((item,index)=>({kind:'food-'+index,basis:item.label,amount:item.amount,quantity:1,unit:'month',selected:true,confirmed:true})));
       const calculated = root.CareCostEngine.calculate({ ...state, nonCovered, alternativesConfirmed });
       if (calculated.status === 'grade-required') {
         result.innerHTML = '<h3>장기요양등급을 아직 모르시나요?</h3><p>공단에 장기요양인정을 신청하거나 인정서의 등급을 확인해 주세요. 장애 정도로 장기요양등급을 추정하지 않습니다.</p><div class="cost-help-actions"><button type="button" data-cost-example>3등급 예시로 계산해 보기</button><a href="https://www.longtermcare.or.kr/" target="_blank" rel="noopener">공단 신청·등급 확인 안내</a><a href="tel:15771000">공단 1577-1000</a></div>';
@@ -95,10 +102,11 @@
       }
       if (!calculated.low) { result.innerHTML = `<h3>이용 조건을 확인해 주세요</h3>${calculated.issues.map(issue => `<p>${esc(issue)}</p>`).join('')}`; return; }
       const range = key => calculated.isRange && calculated.low[key] !== calculated.high[key] ? `${money(calculated.low[key])} ~ ${money(calculated.high[key])}` : money(calculated.low[key]);
-      const unknown = calculated.unknown.length || (institution && (loading || !loaded || !rows.length || rows.some(row => row.amount === null || !selections[row.key]?.selected))) || !nonCovered.some(row => row.selected);
-      result.innerHTML = `<p class="cost-eyebrow">${state.example ? '직접 선택한 3등급 예시 · ' : ''}월 예상 ${calculated.status === 'needs-confirmation' ? '확인된 항목 소계' : '본인부담'}</p><p class="cost-total">${range('total')}</p>
+      const unknown = useFood?(!food.complete||calculated.unknown.length>0):calculated.unknown.length || (institution && (loading || !loaded || !rows.length || rows.some(row => row.amount === null || !selections[row.key]?.selected))) || !nonCovered.some(row => row.selected);
+      result.innerHTML = `<p class="cost-eyebrow">${state.example ? '직접 선택한 3등급 예시 · ' : ''}월 예상 ${unknown || calculated.status === 'needs-confirmation' ? '확인된 비용 소계' : '총액'}</p><p class="cost-total">${range('total')}</p>
         <p class="cost-conditions">2026년 · ${esc(service === 'facility' ? state.facilityKind === 'group' ? '노인요양공동생활가정' : '노인요양시설(요양원)' : services[service])} · ${gradeName(state.grade)} · ${state.quantity}${service === 'home-care' ? `회 × ${state.minutes}분` : `일${service === 'daycare' ? ` × ${bands[state.daycareBand]}` : ''}`} · 급여 본인부담 ${calculated.percent}%${state.example && service === 'facility' ? ' · 시설급여 인정 가정' : ''}</p>
-        <dl class="cost-breakdown"><div><dt>급여 본인부담</dt><dd>${range('copay')}</dd></div><div><dt>월 한도 초과분 <small>전액 본인부담</small></dt><dd>${range('excess')}</dd></div><div><dt>선택한 비급여</dt><dd>${range('nonCovered')}</dd></div></dl>
+        <dl class="cost-breakdown"><div><dt>급여 본인부담</dt><dd>${range('copay')}</dd></div><div><dt>월 한도 초과분 <small>전액 본인부담</small></dt><dd>${range('excess')}</dd></div><div><dt>비급여 합계</dt><dd>${range('nonCovered')}</dd></div></dl>
+        ${useFood?`<p class="cost-note">${esc(foodModule.foodDescription(food))}</p>`:''}
         ${calculated.cap !== null ? `<p>적용 월 한도 <strong>${money(calculated.cap)}</strong>${calculated.extensionPercent ? ` · 주야간보호 월 15일 이상, 하루 8시간 이상 이용으로 ${calculated.extensionPercent}% 추가 적용(기본 ${money(calculated.baseCap)})` : ''}</p>` : ''}
         <details class="cost-formula"><summary>계산 근거 보기</summary><p>공식 1일/회 수가 ${range('unitRate')} × ${state.quantity} = 급여 총액 ${range('benefitTotal')}</p><p>한도 내 급여액 × ${calculated.percent}% + 한도 초과 전액 + 선택한 비급여. 예산 비교를 위해 원 단위로 반올림합니다. 실제 청구의 단수 처리·개인별 가감액에 따라 달라질 수 있습니다.</p></details>
         ${calculated.notes.map(note => `<p class="cost-note">${esc(note)}</p>`).join('')}
@@ -108,7 +116,8 @@
     form.addEventListener('submit', event => { event.preventDefault(); save(); updateResult(); result.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
     function updateInput(event) {
       const field = event.target, name = field.name;
-      if (name === 'service') {
+      if(name==='autoFood'){autoFood=field.checked;}
+      else if (name === 'service') {
         save(); service = field.value; state = { ...defaults(service), ...readSession(`careCost:v1:${service}`), ...root.CareGuestStorage?.readCost(), service };
         form.elements.grade.value = state.grade; form.elements.burden.value = state.burden; restoreExtras(); drawUsage(); drawExtras();
       } else if (name === 'serviceCode') { serviceCode = field.value; if (service === 'facility') state.facilityKind = serviceCode === 'A04' ? 'group' : 'nursing'; restoreExtras(); drawUsage(); loadExtras(); }
