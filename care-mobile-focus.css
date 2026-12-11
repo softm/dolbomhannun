@@ -323,3 +323,7 @@ body.care-map-page.care-initial-location-loading #mapLoading small { display:blo
  }
 }
 /** SOFTM-DETAIL-EXPANDED END */
+
+@media(max-width:1000px){
+ body.care-mobile-focus-active .care-sheet-handle .care-sheet-action{display:none!important}
+}

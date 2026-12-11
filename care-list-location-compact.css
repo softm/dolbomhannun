@@ -114,3 +114,8 @@ body.stitch-desktop.care-map-page[data-care-mode="list"] #careListLocation[data-
 @media (max-width:1000px) { body[data-care-mode="list"] .care-location-result { padding:8px 10px; font-size:13px; } body[data-care-mode="list"] .care-location-result strong { font-size:14px; } }
 @media (max-height:560px) and (min-width:600px) { body.stitch-desktop.care-map-page[data-care-mode="list"] .results .list-head:has(.care-location-result:not([hidden])) { flex-wrap:wrap; } }
 /** SOFTM-LOCATION-RESULT END */
+
+/* The result count remains in the heading; location is a compact source badge. */
+.care-location-badge{display:inline-flex;align-items:center;flex:none;padding:3px 7px;border-radius:12px;background:#e4f3ed;color:#17634e;font-size:11px;font-weight:650;line-height:1.4;white-space:nowrap}
+.care-location-badge[hidden],.care-location-result[hidden]{display:none!important}
+body.stitch-desktop.care-map-page[data-care-mode="list"] .list-head:has(.care-location-badge:not([hidden])) h2{flex:0 1 auto;margin-right:0}

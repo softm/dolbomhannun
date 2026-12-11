@@ -1,0 +1,22 @@
+// Shared Hannun menu, using Dolbom's existing cookie session and member routes.
+import {mountSiteAccount} from './assets/account/account-menu.mjs';
+import {currentSession,refreshSession,logout} from './care-member-api.mjs';
+export function memberIdentity(session){
+ const user=session?.user;if(!user?.id)return null;
+ return {uid:String(user.id),displayName:user.name||user.username||'회원',photoURL:user.photoURL||user.photoUrl||'',isAnonymous:false};
+}
+export function mountCareAccountMenu(){
+ const previous=document.querySelector('[data-hc-account]');if(!previous||document.getElementById('hcCommonAccountSlot'))return;
+ const slot=document.createElement('span');slot.id='hcCommonAccountSlot';slot.className=previous.className;
+ slot.style.cssText='padding:0;border:0;width:44px;min-width:44px;height:44px;--softm-account-accent:#087f69;--softm-account-border:#a8e7d8';previous.replaceWith(slot);
+ const account={
+  externalBrowser:true,
+  accountPageUrl:new URL('care-account.html',location.href).href,
+  get currentUser(){return memberIdentity(currentSession())},
+  ready:refreshSession,
+  subscribe(callback){const listener=event=>callback(memberIdentity(event.detail));addEventListener('care:session',listener);callback(this.currentUser);return()=>removeEventListener('care:session',listener)},
+  login(){const url=new URL('care-account.html',location.href);url.searchParams.set('return',location.pathname+location.search);location.assign(url.href);return new Promise(()=>{})},
+  logout
+ };
+ return mountSiteAccount({siteId:'homecare',name:'돌봄한눈',accountTarget:'#hcCommonAccountSlot',account});
+}

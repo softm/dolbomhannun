@@ -248,7 +248,7 @@
                 config.openType(button); // SOFTM-TYPE-GRID 날짜:20261129 : 첫 실행·목록과 동일한 원래 지도 유형창을 열고 닫으면 이 버튼으로 복귀
             }
         });
-        // 목록의 기존 단계 전환은 유지하고 드래그 중인 높이만 실제 하단 시트에 반영한다.
+        // 아래로 끌어내리면 지도에 목록 헤더를 남기지 않고 완전히 닫는다.
         const handle = document.querySelector('.care-sheet-handle');
         handle.addEventListener('pointerdown', event => { if (enabled && event.button === 0) drag = { id:event.pointerId, y:event.clientY, height:results.getBoundingClientRect().height }; });
         handle.addEventListener('pointermove', event => {
@@ -256,7 +256,11 @@
             const bottom = parseFloat(getComputedStyle(results).bottom) || 0;
             results.style.setProperty('--care-focus-drag-size', `${Math.max(64, Math.min(root.innerHeight - bottom - 130, drag.height - event.clientY + drag.y))}px`);
         });
-        for (const name of ['pointerup','pointercancel','lostpointercapture']) handle.addEventListener(name, () => { drag = null; results.style.removeProperty('--care-focus-drag-size'); });
+        handle.addEventListener('pointerup', event => {
+            const current = drag; drag = null; results.style.removeProperty('--care-focus-drag-size');
+            if (current && current.id === event.pointerId && event.clientY - current.y >= 45) closeSheet();
+        });
+        for (const name of ['pointercancel','lostpointercapture']) handle.addEventListener(name, () => { drag = null; results.style.removeProperty('--care-focus-drag-size'); });
         new MutationObserver(update).observe(body, { attributes:true, attributeFilter:['data-care-workspace','data-care-view','data-care-panel','class','data-care-sheet'] });
         for (const node of [document.querySelector('#areaCount,#filteredCount'), document.querySelector('#careSavedTab [data-saved-count]'), document.querySelector('.care-filter-state-badge')]) {
             if (node) new MutationObserver(update).observe(node, { childList:true, characterData:true, subtree:true, attributes:true });

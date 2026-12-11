@@ -1,4 +1,5 @@
 /** SOFTM-MEMBERS START 날짜:20261120 : 지도·맞춤·담기·상담에 같은 메뉴와 계정 진입점 제공 */
+import { mountCareAccountMenu } from './care-account-menu.mjs';
 import { refreshSession, currentSession, api } from './care-member-api.mjs';
 import { TYPES, snapshot, applySnapshot, mergeSnapshots, switchOwner } from './care-workspace.mjs';
 import { escapeHtml as esc } from './care-photos-common.js';
@@ -81,6 +82,7 @@ export async function storageDialog(){
 }
 if(typeof document!=='undefined'){
  if(!document.querySelector('.hc-nav'))renderShell();
+ mountCareAccountMenu();
  refreshSession().catch(()=>{});
  document.addEventListener('click',event=>{const button=event.target.closest('[data-storage-open]');if(button)void task(button,storageDialog);});
  if(new URLSearchParams(location.search).get('workspace')==='saved'){

@@ -81,6 +81,10 @@
         feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite'); feedback.setAttribute('aria-atomic', 'true');
         feedback.innerHTML = '<strong data-location-result-title></strong><span data-location-result-detail></span>';
         root.document.querySelector('.results .list-head')?.append(feedback);
+        const locationBadge = root.document.createElement('span');
+        locationBadge.className = 'care-location-badge'; locationBadge.hidden = true;
+        locationBadge.textContent = '내 위치 기준';
+        root.document.querySelector('.results .list-head h2')?.after(locationBadge);
         /** SOFTM-LOCATION-RESULT END */
         const searchHere = () => { root.CareLocation.hideNotice(); void controller.locate(true); };
         let detailDialog;
@@ -113,10 +117,13 @@
                 /** SOFTM-LOCATION-RESULT START 날짜:20260930 : 주소 확인만으로 완료를 표시하지 않고 실제 조회 결과와 적용 지역을 강조 */
                 const applied = Boolean(state.result), busy = ['loading', 'searching'].includes(state.phase);
                 host.dataset.applied = String(applied);
-                feedback.hidden = !applied && !state.requested;
+                feedback.hidden = applied || !state.requested;
+                locationBadge.hidden = !applied;
+                locationBadge.title = applied ? state.result.scope : '';
+                locationBadge.setAttribute('aria-label', applied ? `내 위치 기준 검색 · ${state.result.scope}` : '내 위치 기준');
                 feedback.dataset.state = applied ? 'success' : busy ? 'pending' : 'error';
-                feedback.querySelector('[data-location-result-title]').textContent = applied ? '✓ 내 위치 기준 조회 완료' : busy ? '내 위치로 조회 중…' : state.phase === 'error' ? '내 위치 조회 실패' : '내 위치 조회 취소';
-                feedback.querySelector('[data-location-result-detail]').textContent = applied ? `${state.result.scope} · ${state.result.count.toLocaleString('ko-KR')}곳${state.result.count === 0 ? ' · 현재 조건에 맞는 기관이 없습니다.' : ''}` : busy ? state.phase === 'loading' ? '현재 위치를 확인하고 있습니다.' : '확인한 시·군·구의 기관을 검색하고 있습니다.' : state.message;
+                feedback.querySelector('[data-location-result-title]').textContent = applied ? '' : busy ? '내 위치로 조회 중…' : state.phase === 'error' ? '내 위치 조회 실패' : '내 위치 조회 취소';
+                feedback.querySelector('[data-location-result-detail]').textContent = applied ? '' : busy ? state.phase === 'loading' ? '현재 위치를 확인하고 있습니다.' : '확인한 시·군·구의 기관을 검색하고 있습니다.' : state.message;
                 button.setAttribute('aria-label', applied ? '내 위치 기준 조회 적용됨, 다시 찾기' : '현재 위치에서 기관 찾기');
                 /** SOFTM-LOCATION-RESULT END */
                 const label = host.querySelector('[data-location-label]');
