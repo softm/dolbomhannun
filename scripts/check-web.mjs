@@ -1,0 +1,5 @@
+import {readdirSync,readFileSync,existsSync} from 'node:fs';
+import {resolve,dirname,extname} from 'node:path';
+const root=process.cwd();let count=0;const errors=[];
+function walk(dir){for(const entry of readdirSync(dir,{withFileTypes:true})){if(entry.name.startsWith('.')||['node_modules','tests','scripts'].includes(entry.name))continue;const file=resolve(dir,entry.name);if(entry.isDirectory()){walk(file);continue;}if(extname(file)!=='.html')continue;count++;const text=readFileSync(file,'utf8');if(/<head[\s>]/i.test(text)&&!text.includes('care-web-config.js'))errors.push(file+': missing data config');for(const m of text.matchAll(/(?:src|href)=["']([^"']+)["']/g)){const value=m[1];if(/^(?:https?:|data:|mailto:|tel:|#|javascript:|\$)/i.test(value))continue;const path=value.split(/[?#]/)[0];if(!/\.(?:js|mjs|css|svg|png|ico|webmanifest)$/.test(path))continue;const target=resolve(path.startsWith('/')?root:dirname(file),path.replace(/^\//,''));if(!existsSync(target))errors.push(file+': '+value);}}}
+walk(root);if(errors.length)throw new Error(errors.join('\n'));console.log(`${count} HTML pages: config and static assets verified`);
