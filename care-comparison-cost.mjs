@@ -10,7 +10,7 @@ const won=value=>`${value.toLocaleString('ko-KR')}원`;
 const supported=new Set(['facility','daycare','home-care']);
 const states=new Map(),mounted=new Set();
 let owner,epoch=0;
-const initial=type=>({grade:'',burden:'',quantity:type==='facility'?30:22,daycareBand:'8-10',minutes:180,facilityEligible:false,exception:false,extras:{},touched:false,profileLoaded:false});
+const initial=type=>({grade:'',burden:'',...globalThis.CareGuestStorage?.readCost(),quantity:type==='facility'?30:22,daycareBand:'8-10',minutes:180,facilityEligible:false,exception:false,extras:{},touched:false,profileLoaded:false});
 const choices=(values,current)=>Object.entries(values).map(([key,label])=>`<option value="${key}" ${String(current)===key?'selected':''}>${esc(label)}</option>`).join('');
 const bands={'3-6':'3시간 이상 ~ 6시간 미만','6-8':'6시간 이상 ~ 8시간 미만','8-10':'8시간 이상 ~ 10시간 미만','10-13':'10시간 이상 ~ 13시간 이하','13-plus':'13시간 초과'};
 
@@ -42,7 +42,7 @@ export async function mount(host,{type,rows}){
     const workspace=host.querySelector('.care-compare-workspace');
     if(!workspace||!rows.length)return;
     for(const item of mounted)if(!item.workspace.isConnected||item.workspace===workspace)mounted.delete(item);
-    let state=states.get(type)||initial(type);states.set(type,state);
+    let state=states.get(type)||initial(type);Object.assign(state,globalThis.CareGuestStorage?.readCost());states.set(type,state);
     workspace.querySelector('[data-cost-controls]')?.remove();
     const container=document.createElement('div');container.dataset.costControls='';workspace.querySelector('.care-compare-layout').after(container); // SOFTM-COMPARE-CORE-FIRST 날짜:20261122 : 핵심 비교 내용을 먼저 읽은 뒤 개인 비용 조건을 입력
     const cells=[...workspace.querySelectorAll('[data-cost-index]')];
@@ -71,11 +71,12 @@ export async function mount(host,{type,rows}){
     const onInput=event=>{
         const input=event.target;if(!['grade','burden','quantity','minutes','daycareBand','facilityEligible','exception'].includes(input.name))return;
         state[input.name]=input.type==='checkbox'?input.checked:input.value;state.touched=true;
+        if(['grade','burden'].includes(input.name))globalThis.CareGuestStorage?.saveCost(state);
         status='이 화면에서 조정한 조건입니다. 회원정보는 변경하지 않습니다.';update();announce();
     };
     const controller=new AbortController();
     const reset=()=>{state=initial(type);states.set(type,state);status='계정이 변경되어 이전 계산 조건을 지웠어요. 등급을 선택해 주세요.';draw();};
-    const item={workspace,reset};mounted.add(item);draw();
+    const item={workspace,reset,syncGuest(){if(!supported.has(type))return;Object.assign(state,globalThis.CareGuestStorage?.readCost());container.querySelector('[name=grade]').value=state.grade;container.querySelector('[name=burden]').value=state.burden;update();}};mounted.add(item);draw();
     // SOFTM-KEY 날짜:20261121 : 비급여 조회 실패는 급여 계산과 기존 수동 입력을 막지 않음
     if(type==='daycare'){const currentEpoch=epoch;void Promise.all(rows.map(row=>loadFacts(row.i))).then(data=>{if(!workspace.isConnected||currentEpoch!==epoch)return;state.serviceFacts=Object.fromEntries(rows.map((row,i)=>[row.i,data[i]]));update();});}
     if(!supported.has(type))return;
@@ -96,3 +97,5 @@ globalThis.addEventListener?.('care:session',event=>{
 globalThis.addEventListener?.('pageshow',event=>{if(event.persisted){epoch++;states.clear();for(const item of mounted)if(item.workspace.isConnected)item.reset();}});
 globalThis.addEventListener?.('care:recipient-changed',()=>{epoch++;states.clear();for(const item of mounted)if(item.workspace.isConnected)item.reset();});
 /** SOFTM-PERSONAL-COST END */
+
+globalThis.addEventListener?.('care:guest-cost',()=>{for(const item of mounted)if(item.workspace.isConnected)item.syncGuest();});

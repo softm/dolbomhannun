@@ -327,3 +327,10 @@ body.care-map-page.care-initial-location-loading #mapLoading small { display:blo
 @media(max-width:1000px){
  body.care-mobile-focus-active .care-sheet-handle .care-sheet-action{display:none!important}
 }
+/* Route editor: return to saved institutions on the left, route map on the right. */
+@media(max-width:1000px){
+ body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active.care-focus-saved[data-care-mode="map"][data-care-panel="route"] .care-focus-saved-close{left:auto;right:8px;width:100px;display:flex;align-items:center;justify-content:center;gap:6px}
+ body.care-mobile-focus-active.care-focus-saved[data-care-panel="route"] .care-focus-saved-close svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+ body.care-mobile-focus-active.care-focus-saved[data-care-panel="route"] [data-route-back]{position:fixed;top:4px;left:8px;z-index:7;min-height:48px;margin:0;padding:6px;border:0;background:white;font-size:13px}
+ body.care-mobile-focus-active.care-focus-saved[data-care-panel="route"] .care-saved-heading h2{display:none}
+}

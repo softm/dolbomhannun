@@ -18,7 +18,7 @@
     const institution = options.institution;
     const initialService = services[options.service] ? options.service : 'facility';
     let service = initialService;
-    let state = { ...defaults(service), ...readSession(`careCost:v1:${service}`), service };
+    let state = { ...defaults(service), ...readSession(`careCost:v1:${service}`), ...root.CareGuestStorage?.readCost(), service };
     let rows = [], loading = false, failed = false, loaded = false, serviceCode = '', requestVersion = 0;
     const context = root.CareCostEngine.resolveInstitutionContext({ service, facilityKind: state.facilityKind, serviceCodes: institution?.serviceCodes });
     const availableCodes = context.availableCodes;
@@ -32,7 +32,7 @@
       <div class="cost-form-head"><span class="cost-eyebrow">2026년 공식 수가 기준</span><h2>한 달 돌봄비, 미리 가늠해 보세요</h2><p>${institution ? `${esc(institution.name)}의 일반 급여 기준으로 계산합니다.` : '장기요양등급과 이용량을 입력하면 예상 본인부담금을 확인할 수 있어요.'}</p></div>
       ${institution ? '' : `<label class="cost-field">이용할 돌봄<select name="service">${Object.entries(services).map(([value, label]) => option(value, label, service)).join('')}</select></label>`}
       <div class="cost-fields"><label class="cost-field">이용자의 장기요양등급<select name="grade">${option('', '모름 · 아직 확인하지 않았어요', state.grade)}${['1', '2', '3', '4', '5', 'cognitive'].map(value => option(value, gradeName(value), state.grade)).join('')}</select><small>기관 평가등급 A~E와 다른, 이용자 본인의 등급입니다.</small></label>
-      <label class="cost-field">본인부담 유형<select name="burden">${Object.entries({ general: '일반', reduced40: '40% 감경', reduced60: '60% 감경', exempt: '면제' }).map(([value, label]) => option(value, label, state.burden)).join('')}</select><small>공단에서 확인된 감경·면제 자격을 선택해 주세요.</small></label></div>
+      <label class="cost-field">본인부담 유형<select name="burden">${Object.entries({ '': '아직 확인하지 않았어요', general: '일반', reduced40: '40% 감경', reduced60: '60% 감경', exempt: '면제' }).map(([value, label]) => option(value, label, state.burden)).join('')}</select><small>공단에서 확인된 감경·면제 자격을 선택해 주세요.</small></label></div>
       <div class="cost-usage"></div>
       <details class="cost-extras"><summary>식비 등 추가 비용 확인 <span>선택 항목만 합산</span></summary><div class="cost-extras-body"></div></details>
       <p class="cost-assumption">일반적인 단일 서비스, 방문요양은 1일 1회 기준입니다. 야간·휴일 가산, 가족요양, 치매전담 수가와 다른 서비스 병용은 별도 상담이 필요합니다.</p>
@@ -109,7 +109,7 @@
     function updateInput(event) {
       const field = event.target, name = field.name;
       if (name === 'service') {
-        save(); service = field.value; state = { ...defaults(service), ...readSession(`careCost:v1:${service}`), service };
+        save(); service = field.value; state = { ...defaults(service), ...readSession(`careCost:v1:${service}`), ...root.CareGuestStorage?.readCost(), service };
         form.elements.grade.value = state.grade; form.elements.burden.value = state.burden; restoreExtras(); drawUsage(); drawExtras();
       } else if (name === 'serviceCode') { serviceCode = field.value; if (service === 'facility') state.facilityKind = serviceCode === 'A04' ? 'group' : 'nursing'; restoreExtras(); drawUsage(); loadExtras(); }
       else if (name?.startsWith('extra')) {
@@ -129,6 +129,7 @@
         if (name === 'grade') { state.example = false; state.facilityEligible = false; drawUsage(); }
         if (name === 'facilityKind' && institution) { serviceCode = availableCodes.find(code => (code === 'A04') === (state.facilityKind === 'group')) || ''; restoreExtras(); loadExtras(); }
       }
+      if (['grade','burden'].includes(name)) root.CareGuestStorage?.saveCost(state);
       save(); updateResult();
     }
     form.addEventListener('change', updateInput);
@@ -138,6 +139,7 @@
       state = { ...defaults(service), grade: '3', example: true, facilityEligible: service === 'facility', facilityKind: state.facilityKind };
       form.elements.grade.value = '3'; form.elements.burden.value = 'general'; drawUsage(); save(); updateResult();
     });
+    root.addEventListener('care:guest-cost',()=>{if(!host.isConnected)return;Object.assign(state,root.CareGuestStorage.readCost());form.elements.grade.value=state.grade;form.elements.burden.value=state.burden;state.example=false;drawUsage();updateResult();});
     drawUsage(); drawExtras(); updateResult(); loadExtras();
     return { refresh: updateResult };
   }

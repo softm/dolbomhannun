@@ -55,7 +55,7 @@
         toolbar.setAttribute('role', 'group');
         toolbar.setAttribute('aria-label', '목록 보기 방식');
         const icons = ['<rect x="3" y="3" width="6" height="6"/><rect x="13" y="3" width="6" height="6"/><rect x="3" y="13" width="6" height="6"/><rect x="13" y="13" width="6" height="6"/>', '<rect x="3" y="4" width="5" height="5"/><path d="M11 5h9M11 8h6"/><rect x="3" y="13" width="5" height="5"/><path d="M11 14h9M11 17h6"/>', '<path d="M3 5h17M3 11h17M3 17h17"/>'];
-        toolbar.innerHTML = views.map((value, index) => `<button type="button" data-list-view="${value}" aria-controls="list" aria-pressed="${value === view}"><svg aria-hidden="true" viewBox="0 0 24 24">${icons[index]}</svg><span>${['카드형', '목록형', '간단형'][index]}</span></button>`).join('');
+        toolbar.innerHTML = views.map((value, index) => `<button type="button" data-list-view="${value}" aria-label="${['카드형', '목록형', '간단형'][index]}" title="${['카드형', '목록형', '간단형'][index]}" aria-controls="list" aria-pressed="${value === view}"><svg aria-hidden="true" viewBox="0 0 24 24">${icons[index]}</svg><span>${['카드형', '목록형', '간단형'][index]}</span></button>`).join('');
         toolbar.addEventListener('click', event => {
             const button = event.target.closest('[data-list-view]');
             if (button) setView(button.dataset.listView);

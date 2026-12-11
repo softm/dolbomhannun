@@ -64,3 +64,15 @@
  .compare-head .compare-actions{display:flex;flex-wrap:wrap;gap:6px;padding:0}
  .compare-head .compare-actions button{flex:0 0 auto}
 }
+/* Keep detail actions aligned even when institution names have different lengths. */
+.care-compare-facility{display:flex;flex-direction:column;align-items:flex-start}
+.care-compare-facility p{flex:1;margin-bottom:12px}
+.care-compare-facility [data-comparison-detail]{margin-top:auto}
+.care-full-compare{margin-top:20px;border:1px solid #c7ded6;border-radius:14px;padding:16px;background:#f2faf7}
+.care-full-compare-scroll{overflow:auto;margin-top:12px}
+.care-full-compare .compare-table{border-collapse:collapse;min-width:1500px;width:100%;background:white;font-size:13px}
+.care-full-compare .compare-table :is(th,td){padding:12px;border:1px solid #dce7e3;text-align:left}
+.care-full-compare .compare-table th{background:#edf5f1;white-space:nowrap}
+@media(max-width:1000px){
+ body.compare-open #compareFoot,body.compare-open #hcCommonAccountSlot,body.compare-open [data-hc-account]{display:none!important}
+}

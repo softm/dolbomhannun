@@ -1099,7 +1099,7 @@
             void connect();
         }
         /** SOFTM-CARE-MATCH END */
-        let storage; try { storage = root.sessionStorage; } catch {}
+        let storage; try { storage = root.CareGuestStorage?.storage || root.sessionStorage; } catch {}
         basket = createBasket(storage, options.type); basket.retain(new Set(rowById.keys()));
         document.body.classList.add('care-map-page'); installPageNavigation(); prepareFilters();
         media = root.matchMedia('(max-width: 1000px)');
@@ -1131,9 +1131,9 @@
         /** SOFTM-SAVED-RETURN END */
         layout.before(switcher);
         bar = document.createElement('section'); bar.className = 'card care-basket care-saved-panel'; bar.id = 'careSavedPanel'; bar.setAttribute('role', 'tabpanel'); bar.setAttribute('aria-labelledby', 'careSavedTab');
-        bar.innerHTML = `<div class="care-saved-heading"><div><h2 tabindex="-1">담은 기관 <span class="care-basket-count">0곳</span></h2>${root.matchMedia('(max-width:1000px)').matches?'<p>관심 있는 기관을 비교하고 방문을 준비하세요.</p>':''}</div><span class="care-saved-heading-actions"><button type="button" class="care-text-button care-basket-clear" data-basket-clear aria-label="담은 기관 비우기" title="담은 기관 비우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span>비우기</span></button></span></div>
+        bar.innerHTML = `<div class="care-saved-heading"><div><h2 tabindex="-1">담은기관 <span class="care-basket-count">0곳</span></h2><button type="button" class="care-saved-type" aria-label="돌봄유형 선택" aria-haspopup="dialog"></button></div><span class="care-saved-heading-actions"><button type="button" class="care-text-button care-basket-clear" data-basket-clear aria-label="담은 기관 비우기" title="담은 기관 비우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span>비우기</span></button></span></div>
         <!-- SOFTM-ORIGIN-COMPACT START 날짜:20260911 : 출발지 제목과 현재 위치 행동을 같은 줄에 놓아 목록 공간 확보 -->
-        <div class="care-route-editor" hidden><button type="button" class="care-text-button" data-route-back>← 담은 기관으로 돌아가기</button><h2 tabindex="-1">방문 경로</h2><p>최적경로 찾기가 기본 적용됩니다. 체크를 해제하면 담은 순서대로 탐색합니다.</p><!-- SOFTM-ROUTE-DEFAULT 날짜:20261007 : 기본 최적화와 해제 시 방문 순서를 정확히 안내 --><fieldset class="care-origin"><legend class="care-origin-sr">출발지</legend><div class="care-origin-head"><strong aria-hidden="true">출발지</strong><button type="button" data-origin-locate>현재 위치 사용</button></div><form class="care-origin-form"><label class="care-origin-sr" for="careOriginAddress">출발지 주소 입력</label><div><input id="careOriginAddress" name="origin" type="search" placeholder="도로명과 건물번호" autocomplete="street-address"><button type="submit" data-origin-search>주소 검색</button></div></form><p class="care-origin-status" role="status"></p><ul class="care-origin-candidates"></ul><p class="care-origin-selection">출발지를 선택해 주세요.</p></fieldset><!-- SOFTM-ROUTE-OPTIMIZE START 날짜:20261007 : 첫 경로 계산부터 최적화를 적용하고 사용자가 해제할 수 있도록 기본 선택 --><label class="care-route-optimize"><input type="checkbox" data-route-optimize checked><span><b>최적경로 찾기</b><small>선택하면 예상 이동거리가 짧은 순서로 방문 배열이 바뀔 수 있습니다.</small></span></label><!-- SOFTM-ROUTE-OPTIMIZE END --></div>
+        <div class="care-route-editor" hidden><button type="button" class="care-text-button" data-route-back>← 담은기관으로 돌아가기</button><h2 tabindex="-1">방문 경로</h2><p>최적경로 찾기가 기본 적용됩니다. 체크를 해제하면 담은 순서대로 탐색합니다.</p><!-- SOFTM-ROUTE-DEFAULT 날짜:20261007 : 기본 최적화와 해제 시 방문 순서를 정확히 안내 --><fieldset class="care-origin"><legend class="care-origin-sr">출발지</legend><div class="care-origin-head"><strong aria-hidden="true">출발지</strong><button type="button" data-origin-locate>현재 위치 사용</button></div><form class="care-origin-form"><label class="care-origin-sr" for="careOriginAddress">출발지 주소 입력</label><div><input id="careOriginAddress" name="origin" type="search" placeholder="도로명과 건물번호" autocomplete="street-address"><button type="submit" data-origin-search>주소 검색</button></div></form><p class="care-origin-status" role="status"></p><ul class="care-origin-candidates"></ul><p class="care-origin-selection">출발지를 선택해 주세요.</p></fieldset><!-- SOFTM-ROUTE-OPTIMIZE START 날짜:20261007 : 첫 경로 계산부터 최적화를 적용하고 사용자가 해제할 수 있도록 기본 선택 --><label class="care-route-optimize"><input type="checkbox" data-route-optimize checked><span><b>최적경로 찾기</b><small>선택하면 예상 이동거리가 짧은 순서로 방문 배열이 바뀔 수 있습니다.</small></span></label><!-- SOFTM-ROUTE-OPTIMIZE END --></div>
         <!-- SOFTM-ORIGIN-COMPACT END -->
         <div class="care-saved-empty"><span aria-hidden="true">♡</span><h3>관심 있는 기관을 먼저 담아 주세요</h3><p>기관 찾기에서 ‘비교에 담기’를 누르면 여기에 모입니다.</p><button type="button" data-workspace="search">기관 찾기</button></div>
         <span class="care-drag-help" id="careBasketDragHelp">손잡이를 끌거나 방향키로 순서를 바꿉니다. Esc를 누르면 이동을 취소합니다.</span><ol id="careSavedItems" class="care-basket-items" aria-label="담은 기관 방문 순서"></ol><p class="care-order-status" role="status"></p>
@@ -1146,6 +1146,12 @@
         bar.querySelector('.care-saved-footer').before(insightsPanel); // SOFTM-BRIEF-BOTTOM 날짜:20261210 : 기관 목록을 먼저 보고 비교 브리핑은 아래에서 확인
         /** SOFTM-CARE-INSIGHTS END */
         layout.prepend(bar); layout.prepend(results);
+        const savedType=bar.querySelector('.care-saved-type');
+        savedType.onclick=()=>document.querySelector('.care-type-toggle')?.click();
+        const syncSavedType=()=>{savedType.textContent=(document.querySelector('.care-type-value')?.textContent.trim()||'돌봄유형')+' ⌄';};
+        syncSavedType();
+        const watchSavedType=()=>{const typeLabel=document.querySelector('.care-type-value');if(!typeLabel)return false;syncSavedType();new MutationObserver(syncSavedType).observe(typeLabel,{childList:true,subtree:true,characterData:true});return true;};
+        if(!watchSavedType()){const timer=setInterval(()=>{if(watchSavedType())clearInterval(timer);},100);setTimeout(()=>clearInterval(timer),30000);}
         dock = document.createElement('button'); dock.type = 'button'; dock.className = 'care-saved-dock'; dock.dataset.workspace = 'saved'; document.body.append(dock);
         dock.innerHTML = '담은 기관 <span class="care-count-wrap"><span data-saved-count>0</span><span class="care-count-feedback" aria-hidden="true" hidden>+1</span></span>곳 보기 <span aria-hidden="true">→</span>'; // SOFTM-TAB-FEEDBACK 날짜:20260905 : 상단 탭이 보이지 않을 때도 담긴 개수의 변화를 즉시 전달
         /** SOFTM-WORKSPACE-BACK-ICON START 날짜:20260910 : 시각 문구는 빼고 화살표와 접근성 이름으로 복귀 조작을 유지 */

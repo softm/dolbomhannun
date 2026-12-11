@@ -120,7 +120,7 @@
             let values;
             if(metric.key==='distance')values=rows.map(item=>numeric(item._distance));
             else if(metric.key==='evaluation'&&policy?.canRankEvaluation)values=rows.map(item=>({A:5,B:4,C:3,D:2,E:1}[item.g||item.ev?.grade]??null));
-            else if(metric.key.startsWith('domain:')&&policy?.canRankEvaluation&&new Set(rows.map(item=>item.ev?.criteriaVersion||'legacy')).size===1)values=rows.map(item=>root.CareDecisionSummary?.evaluationDomainItems(item.ev||{}).find(value=>value.label===metric.key.slice(7))?.value??null);
+            else if(metric.key.startsWith('domain:')&&source==='nhis'&&new Set(rows.map(item=>item.ev?.criteriaVersion||'legacy')).size===1)values=rows.map(item=>numeric(root.CareDecisionSummary?.evaluationDomainItems(item.ev||{}).find(value=>value.label===metric.key.slice(7))?.value));
             else return false;
             if(values.some(value=>value===null)||new Set(values).size<2)return false;
             return values[rows.indexOf(row)]===(metric.key==='distance'?Math.min(...values):Math.max(...values));
@@ -136,6 +136,16 @@
     }
 
     /** SOFTM-PERSONAL-COST START 날짜:20261121 : 기존 지도·맞춤·회원 비교표가 같은 계산 모듈을 사용 */
+    function renderFull(options={}) {
+        const rows=options.rows||[], type=options.type||'daycare';
+        const columns=[['name','기관명'],['type','기관유형'],['region','지역'],['grade','기관 평가'],['score','공단 총점'],['year','평가연도'],['confidence','공개 평가 확인'],['capacity','정원'],['social','사회복지사'],['nursing','간호인력'],['rehab','재활인력'],['caregiver','요양보호사'],['distance','기준지 거리'],['date','지정·개설일'],['address','주소'],['id','기관기호']].filter(([key])=>!(type==='welfare-equipment'&&['capacity','social','nursing','rehab','caregiver'].includes(key))&&!(type==='nursing-hospital'&&['grade','score','year','confidence'].includes(key)));
+        const value=(row,key)=>{
+            const grade=row.g||row.ev?.grade,year=row.ey||row.ev?.year,score=numeric(row.es??row.ev?.score);
+            const staff=['social','nursing','rehab','caregiver'];if(staff.includes(key)&&row.staffMissing)return '일부 미확인';
+            const values={name:row.n,type:row.tn||options.typeLabel||({'daycare':'주야간보호','facility':'요양원','home-care':'방문요양','home-nursing':'방문간호','home-bath':'방문목욕','short-stay':'단기보호','dementia':'치매전담형','welfare-equipment':'복지용구','nursing-hospital':'요양병원'}[type]||type),region:[row.p,row.c].filter(Boolean).join(' '),grade:grade?grade+'등급':'미확인',score:score===null?'—':score.toFixed(2),year:year?year+'년':'—',confidence:grade?'평가 확인':row.d&&row.d>='2023-06-10'?'신설·미평가':'평가 미확인',capacity:row.z==null?'—':row.z+'명',social:(Number(row.s)||0)+'명',nursing:((Number(row.rn)||0)+(Number(row.na)||0))+'명',rehab:((Number(row.pt)||0)+(Number(row.ot)||0))+'명',caregiver:(Number(row.cw)||0)+'명',distance:Number.isFinite(row._distance)?row._distance.toFixed(1)+'km':'—',date:row.d,address:row.a,id:row.i};return values[key]??'—';
+        };
+        return rows.length<2?'':`<details class="care-full-compare" open><summary>전체비교표</summary><div class="care-full-compare-scroll"><table class="compare-table"><thead><tr>${columns.map(([,label])=>`<th scope="col">${escape(label)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${columns.map(([key])=>`<td>${escape(value(row,key))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+    }
     async function mountCosts(host, options) {
         const workspace=host.querySelector('.care-compare-workspace');
         // SOFTM-COMPARE-REPORT 날짜:20261210 : 현재 비교값을 그대로 읽을 수 있는 인쇄·PDF 보고서
@@ -161,7 +171,7 @@
         try { const costs = await import('./care-comparison-cost.mjs?v=20261122-core-first1'); if(workspace?.isConnected&&host.querySelector('.care-compare-workspace')===workspace)await costs.mount(host, options); } // SOFTM-COMPARE-CORE-FIRST 날짜:20261122 : 비용 입력 위치 변경 모듈 캐시 갱신
         catch { host.querySelectorAll('[data-cost-index]').forEach(cell => { cell.querySelector('strong').textContent='계산기 연결 필요'; cell.querySelector('span').innerHTML='<a href="care-cost.html">월 예상 비용 계산기로 이동 →</a>'; }); }
     }
-    root.CareComparisonWorkspace = Object.freeze({ createSelection, metricsFor, metricValue, render, mountCosts });
+    root.CareComparisonWorkspace = Object.freeze({ createSelection, metricsFor, metricValue, render, renderFull, mountCosts });
     /** SOFTM-PERSONAL-COST END */
 })(typeof window === 'undefined' ? globalThis : window);
 /** SOFTM-GUIDED-COMPARE END */

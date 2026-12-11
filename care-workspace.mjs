@@ -1,7 +1,7 @@
 /** SOFTM-MEMBERS START 날짜:20261120 : 기존 지도 담기 키와 신규 상담 기록을 같은 작업공간으로 연결 */
 export const LABELS={daycare:'주·야간보호센터',facility:'요양원·공동생활가정','home-care':'방문요양센터','home-nursing':'방문간호센터','home-bath':'방문목욕기관','short-stay':'단기보호센터','welfare-equipment':'복지용구사업소',dementia:'치매전담형 기관','nursing-hospital':'요양병원'};
 export const TYPES=Object.keys(LABELS);
-const store=()=>{try{return globalThis.sessionStorage;}catch{return null;}};
+const store=()=>{try{return globalThis.CareGuestStorage?.storage||globalThis.sessionStorage;}catch{return null;}};
 export function read(key,fallback){try{return JSON.parse(store()?.getItem(key)||'null')??fallback;}catch{return fallback;}}
 export function write(key,value){const s=store();if(!s)throw new Error('브라우저 저장소를 사용할 수 없습니다.');s.setItem(key,JSON.stringify(value));globalThis.dispatchEvent?.(new CustomEvent('care:workspace-change'));}
 /** SOFTM-SAVED-FLAGS 날짜:20261210 : 기관별 상태와 기존 지도 저장 키 호환 */
@@ -94,5 +94,5 @@ export function mergeSnapshots(remote,local){
  return projectStates({...local,conditions:local.conditions||remote?.conditions||null,consultations:[...map.values()]},states);
 }
 export function clearWorkspace(){const s=store();if(!s)return;for(let i=s.length-1;i>=0;i--){const key=s.key(i);if(/^(careSavedState:|careCompare:|careCompareRemoved:|careCompareActive:|careConsultation:|careMember|careUnifiedConditions:|careMatch:|careAnalysisDraft:|careInstitutionDraft:|careOAuthProof$)/.test(key))s.removeItem(key);}globalThis.dispatchEvent?.(new CustomEvent('care:workspace-change'));}
-export function switchOwner(userId){const s=store();if(!s)return;const previous=s.getItem('careWorkspaceOwner');if(previous&&previous!==userId)clearWorkspace();if(userId)s.setItem('careWorkspaceOwner',userId);else s.removeItem('careWorkspaceOwner');}
+export function switchOwner(userId){const s=store();if(!s)return;const previous=s.getItem('careWorkspaceOwner');if(previous&&previous!==userId)clearWorkspace();if(userId){if(!previous)for(const type of TYPES)for(const prefix of ['careSavedState:v2:','careCompare:v1:','careCompareRemoved:v1:','careCompareActive:v1:']){const key=prefix+type,value=s.getItem(key);if(value!==null)s.setItem(key,value);}s.setItem('careWorkspaceOwner',userId);}else s.removeItem('careWorkspaceOwner');}
 /** SOFTM-MEMBERS END */

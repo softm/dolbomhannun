@@ -41,7 +41,8 @@ async function routeMap(result,options={}){
  try{canvas.toDataURL('image/png');}catch{throw new Error('지도 이미지 저장이 제한되었습니다. 다시 시도해 주세요.');}
  return canvas;
 }
-// Capture the rendered comparison grid, including its current responsive layout.
+// Keep the current comparison layout, with a more compact download size.
+const COMPARISON_REPORT_SCALE=.8;
 async function comparisonCanvas(node,title){
  if(!node?.isConnected)throw new Error('비교표를 다시 연 뒤 보고서를 만들어 주세요.');
  if(!root.htmlToImage)await import('./assets/vendor/html-to-image-1.11.13.js');
@@ -49,17 +50,19 @@ async function comparisonCanvas(node,title){
  const image=await root.htmlToImage.toCanvas(node,{backgroundColor:'#ffffff',pixelRatio:2,width:node.scrollWidth,height:node.scrollHeight,preferredFontFormat:'woff2'});
  const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height+132;
  const ctx=canvas.getContext('2d');ctx.fillStyle='#164d45';ctx.fillRect(0,0,canvas.width,132);ctx.fillStyle='#fff';ctx.font='bold 32px Pretendard, sans-serif';ctx.fillText(title,24,56);ctx.font='20px Pretendard, sans-serif';ctx.fillText(new Date().toLocaleString('ko-KR'),24,95);ctx.drawImage(image,0,132);
- return canvas;
+ const compact=document.createElement('canvas');compact.width=Math.round(canvas.width*COMPARISON_REPORT_SCALE);compact.height=Math.round(canvas.height*COMPARISON_REPORT_SCALE);
+ const compactContext=compact.getContext('2d');compactContext.imageSmoothingQuality='high';compactContext.drawImage(canvas,0,0,compact.width,compact.height);
+ return compact;
 }
 function comparisonPages(canvas,node){
- const output=[],width=1120,height=1584,padding=40,scale=(width-padding*2)/canvas.width,available=(height-padding*2)/scale;
+ const output=[],width=1120,height=1584,padding=40,scale=(width-padding*2)*COMPARISON_REPORT_SCALE/canvas.width,available=(height-padding*2)/scale;
  const bounds=node.getBoundingClientRect(),ratio=(canvas.width/node.scrollWidth);
- const breaks=[...node.querySelectorAll('.care-compare-matrix')].map(row=>132+(row.getBoundingClientRect().bottom-bounds.top)*ratio);
+ const breaks=[...node.querySelectorAll('.care-compare-matrix')].map(row=>132*COMPARISON_REPORT_SCALE+(row.getBoundingClientRect().bottom-bounds.top)*ratio);
  let top=0;
  while(top<canvas.height){
   let bottom=Math.min(canvas.height,top+available);
   if(bottom<canvas.height){const boundary=breaks.filter(y=>y>top+available*.25&&y<=bottom).at(-1);if(boundary)bottom=boundary;}
-  const page=document.createElement('canvas');page.width=width;page.height=height;const ctx=page.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);ctx.drawImage(canvas,0,top,canvas.width,bottom-top,padding,padding,width-padding*2,(bottom-top)*scale);output.push(page);top=bottom;
+  const page=document.createElement('canvas');page.width=width;page.height=height;const ctx=page.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);ctx.drawImage(canvas,0,top,canvas.width,bottom-top,(width-canvas.width*scale)/2,padding,canvas.width*scale,(bottom-top)*scale);output.push(page);top=bottom;
  }
  return output;
 }

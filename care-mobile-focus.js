@@ -1,4 +1,4 @@
-/** SOFTM-MOBILE-FOCUS START 날짜:20261003 : 전체 지도에서 검색·목록·담은 기관을 재생성하지 않고 떠 있는 조작부로 연결 */
+/** SOFTM-MOBILE-FOCUS START 날짜:20261003 : 전체 지도에서 검색·목록·담은기관을 재생성하지 않고 떠 있는 조작부로 연결 */
 (function (root) {
     'use strict';
     function mount({ card, config, enter: enterFocus, leave }) {
@@ -40,7 +40,7 @@
         </div>
         <button type="button" class="care-mobile-focus-menu" data-mobile-focus="menu" aria-label="지도 메뉴 열기" title="지도 메뉴 열기" hidden>${svg('menu')}</button>
         <button type="button" class="care-mobile-focus-query-status" data-mobile-focus="query-status" aria-controls="careMobileFocusSearch" hidden>${svg('search')}<span data-focus-query-status></span></button>
-        <div class="care-mobile-focus-side"><button type="button" data-mobile-focus="layers" aria-label="기본지도로 전환" aria-pressed="true">${svg('layers')}</button><!-- SOFTM-MOBILE-IMMERSIVE 날짜:20261010 : 지도변경 바로 아래에 확장·축소를 두어 카카오맵식 조작 흐름을 맞춤 --><button type="button" data-mobile-focus="fullscreen" aria-label="지도만 크게 보기" aria-pressed="false" title="지도만 크게 보기">${svg('fullscreen')}</button><button type="button" data-mobile-focus="share" aria-label="현재 지도 공유" title="현재 지도 공유">${svg('share')}</button></div><nav class="care-mobile-focus-dock" aria-label="전체 지도 도구"><button type="button" data-mobile-focus="list" aria-expanded="false">${svg('list')}<span>목록 <b data-focus-count>0</b></span></button><button type="button" data-mobile-focus="saved" aria-expanded="false">${svg('saved')}<span>담은 기관 <b data-focus-saved>0</b></span></button><button type="button" data-mobile-focus="more" aria-haspopup="dialog">${svg('more')}<span>더보기</span></button></nav>`;
+        <div class="care-mobile-focus-side"><button type="button" data-mobile-focus="layers" aria-label="기본지도로 전환" aria-pressed="true">${svg('layers')}</button><!-- SOFTM-MOBILE-IMMERSIVE 날짜:20261010 : 지도변경 바로 아래에 확장·축소를 두어 카카오맵식 조작 흐름을 맞춤 --><button type="button" data-mobile-focus="fullscreen" aria-label="지도만 크게 보기" aria-pressed="false" title="지도만 크게 보기">${svg('fullscreen')}</button><button type="button" data-mobile-focus="share" aria-label="현재 지도 공유" title="현재 지도 공유">${svg('share')}</button></div><nav class="care-mobile-focus-dock" aria-label="전체 지도 도구"><button type="button" data-mobile-focus="list" aria-expanded="false">${svg('list')}<span>목록 <b data-focus-count>0</b></span></button><button type="button" data-mobile-focus="saved" aria-expanded="false">${svg('saved')}<span>담은기관 <b data-focus-saved>0</b></span></button><button type="button" data-mobile-focus="more" aria-haspopup="dialog">${svg('more')}<span>더보기</span></button></nav>`;
         /** SOFTM-MOBILE-SEARCH-MENU END */
         document.body.append(ui); // SOFTM-DOCK-OVERLAY 날짜:20261005 : 지도 겹침 영역 밖에 두어 메뉴가 목록 위에 실제로 떠 있게 함
         const searchForm = ui.querySelector('.care-mobile-focus-search');
@@ -142,7 +142,7 @@
         const routeNav = document.createElement('nav');
         routeNav.className = 'care-mobile-route-nav';
         routeNav.setAttribute('aria-label', '경로 지도 도구');
-        routeNav.innerHTML = '<button type="button" data-care-view="list">← 담은 기관</button><strong>방문 경로</strong><button type="button" data-saved-fit>전체 경로</button>';
+        routeNav.innerHTML = '<button type="button" data-care-view="list">← 담은기관</button><strong>방문 경로</strong><button type="button" data-saved-fit>전체 경로</button>';
         document.body.append(routeNav);
         savedClose.onclick = () => {
             if (body.dataset.carePanel === 'route' && document.querySelector('.care-route-output')?.dataset.phase === 'success') {
@@ -162,8 +162,11 @@
             previousRoutePanel = editingRoute;
             const routeMap = isSaved && body.dataset.carePanel === 'route' && body.dataset.careView === 'map';
             saved.inert = routeMap || !isSaved;
-            const closeLabel = editingRoute && document.querySelector('.care-route-output')?.dataset.phase === 'success' ? '경로 지도' : '← 지도';
-            if (savedClose.textContent !== closeLabel) savedClose.textContent = closeLabel;
+            const closeLabel = editingRoute ? '경로지도' : '← 지도';
+            if (savedClose.dataset.label !== closeLabel) {
+                savedClose.dataset.label=closeLabel;
+                savedClose.innerHTML=editingRoute?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16M15 5v16"/></svg><span>경로지도</span>':closeLabel;
+            }
             /** SOFTM-ROUTE-MAP END */
             const listOpen = body.classList.contains('care-focus-list');
             ui.querySelector('[data-mobile-focus="list"]').setAttribute('aria-expanded', String(listOpen));
