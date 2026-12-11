@@ -167,3 +167,5 @@
  root.CareCategoryPicker=Object.freeze({categories,menuOrder,menuLabel,resolve,save,destination,mount});
 })(typeof window==='undefined'?globalThis:window);
 /** SOFTM-TYPE-ENTRY END */
+
+(()=>{const link=document.createElement("link");link.rel="stylesheet";link.href=new URL("care-mobile-search-sheet.css?v=20261211-1",document.currentScript.src).href;document.head.append(link)})();
