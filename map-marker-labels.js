@@ -9,7 +9,9 @@
     function refreshSaved(host) {
         for (const marker of host?.querySelectorAll('.care-named-marker') || []) {
             const badge = marker.querySelector('.care-marker-saved');
-            if (badge) badge.hidden = !root.CareMapExperience?.contains(marker.dataset.markerId);
+            const saved=!!root.CareMapExperience?.contains(marker.dataset.markerId);
+            marker.classList.toggle('care-marker-is-saved',saved);
+            if (badge) badge.hidden = !saved;
         }
     }
     /** SOFTM-SAVED-MARKER END */

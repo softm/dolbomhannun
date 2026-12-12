@@ -54,3 +54,8 @@ body.care-map-page #naverMap .care-mobile-active-marker .care-named-marker .mark
 }
 body.care-map-page #naverMap .care-mobile-active-marker .care-named-marker .marker-name .care-marker-title { color:#084baf; font-size:17px; font-weight:800; line-height:1.4; }
 /** SOFTM-SELECTED-NAME END */
+
+/* Saved institutions emphasize the score pin without activating the title. */
+body.care-map-page #naverMap .care-marker-is-saved .map-marker{box-shadow:0 0 0 3px #fff,0 0 0 6px #2679df}
+body.care-map-page:not(.care-basket-map) #naverMap[data-marker-scale] .care-marker-is-saved .map-marker{width:32px;height:32px;left:0;top:0;border-radius:11px 11px 11px 3px;transform:rotate(-45deg)}
+body.care-map-page #naverMap[data-marker-scale] .care-marker-is-saved .map-marker span{display:block}

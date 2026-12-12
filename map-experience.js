@@ -1210,7 +1210,7 @@
             /** SOFTM-TAB-FEEDBACK START 날짜:20260905 : 실제 추가 클릭에만 반응하고 삭제·순서 변경·세션 복원은 담기 효과에서 제외 */
             if (node.hasAttribute('data-care-basket')) {
                 const row = rowById.get(node.dataset.careBasket);
-                if (row) { const added = !basket.has(row.i); basket.toggle(row.i); changed(); showBasketFeedback(row, added); }
+                if (row) { const added = !basket.has(row.i), fromDetail=!!node.closest('#detailSheet'); basket.toggle(row.i); changed(); showBasketFeedback(row, added); if(added&&fromDetail&&media.matches){options.closeDetail?.();root.dispatchEvent(new CustomEvent('care:show-comparison-tray'));} }
             }
             /** SOFTM-TAB-FEEDBACK END */
             else if (node.hasAttribute('data-workspace')) setWorkspace(node.dataset.workspace);

@@ -146,6 +146,7 @@
         };
         new MutationObserver(syncBasket).observe(document.querySelector('#careSavedTab [data-saved-count]'), {childList:true, subtree:true, characterData:true});
         new MutationObserver(syncBasket).observe(document.body, {attributes:true, attributeFilter:['data-care-workspace']});
+        root.addEventListener('care:show-comparison-tray',()=>{mobileTrayPosition='bottom';mobileDrawerOpen=true;dismissedBasket=null;syncBasket();});
         syncBasket();
         /** SOFTM-PHONE-ONE-TAP START 날짜:20261126 : 카드에 번호를 먼저 표시하고 한 번의 선택으로 시스템 전화 화면을 열도록 실제 tel 링크로 교체 */
         const listHost = document.getElementById('list');

@@ -1036,7 +1036,7 @@ async function loadMarkers(candidates,{fit=false,regionText='',query=beginCareQu
   const ranked=await MapViewportSearch.resolve(placed,c=>c,{current:query.current,onResult(c){
    /** SOFTM-MARKER-DIFF START 날짜:20260917 : 순번이 동일한 마커 DOM은 교체하지 않아 대규모 조건 변경의 재배치를 줄임 */
    const marker=markers.get(c.i),icon=markerIcon(c,ranks.get(c.i)||1);
-   if(marker&&mobileActiveMarker===marker){mobileActiveIcon={...icon};icon.content='<div class="care-mobile-active-marker">'+icon.content+'</div>'}
+   if(marker&&mobileActiveMarker===marker){mobileActiveIcon={...icon};icon.content='<div class="'+(CareMapExperience.contains(c.i)?'care-mobile-score-active':'care-mobile-active-marker')+'">'+icon.content+'</div>'}
    if(marker&&marker.getIcon()?.content!==icon?.content)marker.setIcon(icon);
    /** SOFTM-MARKER-DIFF END */
   }});
@@ -1518,6 +1518,10 @@ function openDetail(c,reveal=true){
 }
 /** SOFTM-DETAIL-MAP-PERSIST START 날짜:20260914 : 상세 종료 시 화면 단계와 포커스만 복원하고 지도 위치는 현재 상태로 유지 */
 function closeDetail(finishView=true,fromHistory=false){
+ CareMapExperience.releaseDetailSelection?.();
+ if(mobileActiveMarker&&mobileActiveIcon){mobileActiveMarker.setIcon(mobileActiveIcon);mobileActiveMarker.setZIndex(1000);}
+ mobileActiveMarker=null;mobileActiveIcon=null;
+
  // Closing an overlay must never navigate to a previously visited institution page.
  if(!fromHistory&&history.state?.careDetail){const next={...history.state};delete next.careDetail;history.replaceState(next,'',location.href);}
  officialDetailToken++;basicInfoToken++;detailPageEntryToken++;
@@ -1755,12 +1759,12 @@ let mobileActiveMarker=null,mobileActiveIcon=null;
 function focusMobileRow(id,follow=false,allowDetail=false){
  if(CareListMode.isList()||!mapReady||(activeDetail&&!allowDetail))return; // SOFTM-LIST-MODE 날짜:20260930 : 목록 스크롤의 지도 따라가기 차단 // SOFTM-SAVED-SCROLL 날짜:20260910 : 담은 기관에서도 현재 목록 마커를 강조
  const marker=markers.get(id);
- if(mobileActiveMarker===marker&&(!marker||String(marker.getIcon()?.content).includes('care-mobile-active-marker')))return;
+ if(mobileActiveMarker===marker&&(!marker||/care-mobile-(?:active-marker|score-active)/.test(String(marker.getIcon()?.content))))return;
  if(mobileActiveMarker&&mobileActiveIcon){mobileActiveMarker.setIcon(mobileActiveIcon);mobileActiveMarker.setZIndex(1000)}
  mobileActiveMarker=marker;mobileActiveIcon=null;
  if(!marker||!marker.getMap())return;
  mobileActiveIcon=marker.getIcon();
- marker.setIcon({...mobileActiveIcon,content:'<div class="care-mobile-active-marker">'+mobileActiveIcon.content+'</div>'});marker.setZIndex(4500);
+ marker.setIcon({...mobileActiveIcon,content:'<div class="'+(CareMapExperience.contains(id)?'care-mobile-score-active':'care-mobile-active-marker')+'">'+mobileActiveIcon.content+'</div>'});marker.setZIndex(4500);
  if(follow&&!map.getBounds().hasLatLng(marker.getPosition())){preserveCareSelectionResults();clearTimeout(refreshTimer);skipIdleUntil=Date.now()+1400;map.panTo(marker.getPosition())} // SOFTM-VIEWPORT-RESEARCH 날짜:20260909 : 강조만 바뀔 때 사용자의 확대·축소 재검색을 막지 않음
 }
 /** SOFTM-MOBILE-MAP END */

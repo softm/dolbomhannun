@@ -126,7 +126,9 @@ async function download(result,rows,format,options){
  let blob;
  if(options.capture&&format==='png'){const canvas=await comparisonCanvas(options.capture,options.title);blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));}
  else{const sheets=await pages(result,rows,options);if(format==='pdf')blob=pdf(sheets);else{const c=document.createElement('canvas');c.width=1120;c.height=1584*sheets.length;const ctx=c.getContext('2d');sheets.forEach((page,i)=>ctx.drawImage(page,0,i*1584));blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));}}
- if(!blob)throw new Error('파일을 만들지 못했습니다.');const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`돌봄한눈_${options.capture?'비교보고서':'방문보고서'}_${new Date().toISOString().slice(0,10)}.${format}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ if(!blob)throw new Error('파일을 만들지 못했습니다.');
+ const {saveBlob}=await import('./care-member-api.mjs');
+ await saveBlob(blob,`돌봄한눈_${options.capture?'비교보고서':'방문보고서'}_${new Date().toISOString().slice(0,10)}.${format}`);
 }
 // SOFTM-REPORT-MAP 날짜:20261210 : 로드된 지도 타일을 복사해 실제 지도와 경로를 브라우저 PDF에 유지
 function printReport(result,rows){
