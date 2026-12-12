@@ -76,14 +76,17 @@
         tray.innerHTML = '<button type="button" class="care-tray-saved" data-stitch-saved><strong></strong><span class="care-tray-institutions"></span></button><button type="button" data-route-edit>방문 경로</button><button type="button" data-basket-open>비교하기</button><button type="button" data-basket-clear aria-label="비교함 모두 비우기">비우기</button>';
         document.body.append(tray);
         // SOFTM-TRAY-DISMISS 날짜:20261210 : 닫기는 저장 자료를 지우지 않고 요약 트레이만 숨김
-        let dismissedBasket = null, mobileDrawerOpen = false, previousBasketCount = 0;
+        let dismissedBasket = null, mobileDrawerOpen = false, mobileTrayPosition = 'bottom', previousBasketCount = 0;
         const drawerMedia = matchMedia('(max-width:1000px)');
         tray.id = 'careComparisonDrawer';
         const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='care-tray-close';dismiss.textContent='×';dismiss.setAttribute('aria-label','비교함 요약 닫기');tray.append(dismiss);
         const restore=document.createElement('button');restore.type='button';restore.className='care-tray-restore';restore.hidden=true;restore.textContent='비교함 열기';restore.setAttribute('aria-label','비교함 열기');document.body.append(restore);
         dismiss.onclick=()=>{mobileDrawerOpen=false;dismissedBasket=JSON.stringify(root.CareMapExperience.rows().map(row=>String(row.i)));syncBasket();restore.focus({preventScroll:true});};
         restore.setAttribute('aria-controls', tray.id);
-        restore.onclick=()=>{mobileDrawerOpen=true;dismissedBasket=null;syncBasket();dismiss.focus({preventScroll:true});};
+        const dock=document.createElement('button');dock.type='button';dock.className='care-tray-dock';dock.setAttribute('aria-label','하단 비교함으로 보내기');dock.title='하단 비교함으로 보내기';dock.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10m-4-4 4 4 4-4M4 17h16v4H4z"/></svg>';tray.append(dock);
+        dock.onclick=()=>{mobileTrayPosition='bottom';mobileDrawerOpen=true;syncBasket();dismiss.focus({preventScroll:true});};
+
+        restore.onclick=()=>{mobileTrayPosition='side';mobileDrawerOpen=true;dismissedBasket=null;syncBasket();dismiss.focus({preventScroll:true});};
         document.addEventListener('keydown',event=>{if(event.key==='Escape'&&drawerMedia.matches&&mobileDrawerOpen){event.preventDefault();dismiss.click()}});
         tray.addEventListener('click',event=>{if(drawerMedia.matches&&event.target.closest('[data-basket-open],[data-route-edit],[data-stitch-saved]')){mobileDrawerOpen=false;syncBasket()}});
         drawerMedia.addEventListener('change',()=>{mobileDrawerOpen=false;syncBasket()});
@@ -120,9 +123,10 @@
         const syncBasket = () => {
             const rows = root.CareMapExperience.rows();
             if (!rows.length) mobileDrawerOpen = false;
-            else if (!previousBasketCount) mobileDrawerOpen = true;
+            else if (!previousBasketCount) { mobileDrawerOpen = true; mobileTrayPosition = 'bottom'; }
             previousBasketCount = rows.length;
             tray.hidden = !rows.length || document.body.dataset.careWorkspace !== 'search' || (drawerMedia.matches ? !mobileDrawerOpen : dismissedBasket===JSON.stringify(rows.map(row=>String(row.i))));
+            tray.classList.toggle('care-tray-side',drawerMedia.matches&&mobileTrayPosition==='side');
             restore.hidden=!rows.length||document.body.dataset.careWorkspace!=='search'||!tray.hidden;
             restore.textContent=drawerMedia.matches?`비교함 ${rows.length}`:'비교함 열기';
             restore.setAttribute('aria-label',`비교함 ${rows.length}곳 열기`);

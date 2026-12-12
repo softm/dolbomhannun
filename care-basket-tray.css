@@ -58,3 +58,12 @@ body:has(#detailSheet:not([hidden])) .care-tray-restore,body.care-type-open .car
  @keyframes care-comparison-drawer-in{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
  @media(prefers-reduced-motion:reduce){body.stitch-desktop.care-map-page .stitch-compare-tray{animation:none!important}}
 }
+
+.care-tray-dock{display:none!important}
+@media(max-width:1000px){
+ body.stitch-desktop.care-map-page.has-care-comparison-tray[data-care-workspace="search"] .stitch-compare-tray.care-tray-side:not([hidden]){left:0!important;right:auto!important;top:max(12px,calc(34dvh - 100px))!important;bottom:auto!important;width:min(320px,calc(100vw - 56px))!important;border-radius:0 18px 18px 0;padding-top:44px;animation:none}
+ body.stitch-desktop.care-map-page .care-tray-side .care-tray-institutions{flex-direction:column;align-items:flex-start;max-height:25dvh;overflow-y:auto}
+ body.stitch-desktop.care-map-page .care-tray-side .care-tray-name{max-width:220px}
+ body.stitch-desktop.care-map-page .care-tray-side .care-tray-dock{display:grid!important;place-items:center;position:absolute;right:44px;top:2px;width:36px;min-height:36px;padding:6px;background:#ffffff20;color:white}
+ .care-tray-dock svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+}

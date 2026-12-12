@@ -166,9 +166,36 @@
             cells.forEach((cell,index)=>{const active=known.length>=2&&new Set(known).size>1&&values[index]!==null&&values[index]===target;cell.classList.toggle('is-best',active);if(active)cell.title=label;else cell.removeAttribute('title');});
         }
     }
+    function highlightFullTables(host, options={}) {
+        const labels={'기관 평가':'evaluation','공단 총점':'score','정원':'capacity','사회복지사':'staff','간호인력':'staff','간호 인력':'staff','재활인력':'staff','요양보호사':'staff','기준지 거리':'distance','지정·개설일':'designated'};
+        const rows=options.rows||[];
+        const comparableScores=rows.length>=2&&rows.every(row=>row.ey||row.ev?.year)&&new Set(rows.map(row=>String(row.ey||row.ev?.year))).size===1&&new Set(rows.map(row=>row.ev?.criteriaVersion||'legacy')).size===1;
+        for(const table of host.querySelectorAll('.care-full-compare table,.analysis-full-data table')) {
+            [...table.querySelectorAll('thead th')].forEach((heading,index)=>{
+                const key=labels[heading.textContent.replace(/[▲▼]/g,'').trim()];
+                const cells=[...table.querySelectorAll('tbody tr')].map(row=>row.children[index]).filter(Boolean);
+                const values=cells.map(cell=>{
+                    const text=cell.textContent.trim();
+                    if(!key||/미확인|확인 중/.test(text)||key==='score'&&!comparableScores)return null;
+                    if(key==='evaluation')return ({A:5,B:4,C:3,D:2,E:1})[text.match(/^([A-E])(?:등급|\s|$)/)?.[1]]??null;
+                    if(key==='designated')return /^\d{4}-\d{2}-\d{2}$/.test(text)?numeric(Date.parse(text)):null;
+                    return numeric(text.replace(/,/g,'').match(/^(\d+(?:\.\d+)?)/)?.[1]);
+                });
+                const known=values.filter(value=>value!==null),minimum=['distance','designated'].includes(key);
+                const target=minimum?Math.min(...known):Math.max(...known);
+                cells.forEach((cell,i)=>{
+                    const active=known.length>=2&&new Set(known).size>1&&values[i]!==null&&values[i]===target;
+                    cell.classList.toggle('is-best',active);
+                    if(active)cell.title=key==='evaluation'?'표시된 평가등급 중 최고 등급 · 평가연도 함께 확인':key==='designated'?'가장 이른 지정·개설일':minimum?'확인된 값 중 최솟값':'확인된 값 중 최댓값';
+                    else cell.removeAttribute('title');
+                });
+            });
+        }
+    }
     async function mountCosts(host, options) {
         const workspace=host.querySelector('.care-compare-workspace');
         highlightMetrics(workspace);
+        highlightFullTables(host,options);
         if(workspace&&!workspace.dataset.highlightObserved){workspace.dataset.highlightObserved='true';new MutationObserver(()=>highlightMetrics(workspace)).observe(workspace,{subtree:true,childList:true,characterData:true});}
         // SOFTM-COMPARE-REPORT 날짜:20261210 : 현재 비교값을 그대로 읽을 수 있는 인쇄·PDF 보고서
         if(workspace&&workspace.dataset.single!=='true'&&!workspace.querySelector('[data-compare-report]')){
@@ -193,7 +220,7 @@
         try { const costs = await import('./care-comparison-cost.mjs?v=20261122-core-first1'); if(workspace?.isConnected&&host.querySelector('.care-compare-workspace')===workspace)await costs.mount(host, options); } // SOFTM-COMPARE-CORE-FIRST 날짜:20261122 : 비용 입력 위치 변경 모듈 캐시 갱신
         catch { host.querySelectorAll('[data-cost-index]').forEach(cell => { cell.querySelector('strong').textContent='계산기 연결 필요'; cell.querySelector('span').innerHTML='<a href="care-cost.html">월 예상 비용 계산기로 이동 →</a>'; }); }
     }
-    root.CareComparisonWorkspace = Object.freeze({ createSelection, metricsFor, metricValue, render, renderFull, highlightMetrics, mountCosts });
+    root.CareComparisonWorkspace = Object.freeze({ createSelection, metricsFor, metricValue, render, renderFull, highlightMetrics, highlightFullTables, mountCosts });
     /** SOFTM-PERSONAL-COST END */
 })(typeof window === 'undefined' ? globalThis : window);
 /** SOFTM-GUIDED-COMPARE END */

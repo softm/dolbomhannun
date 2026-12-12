@@ -76,3 +76,6 @@
 @media(max-width:1000px){
  body.compare-open softm-site-account,body.compare-open softm-account-popover,body.compare-open #compareFoot,body.compare-open #hcCommonAccountSlot,body.compare-open [data-hc-account]{display:none!important}
 }
+
+/* Full tables use the same emphasis as the summary comparison. */
+.care-full-compare table td.is-best,.analysis-full-data table td.is-best{background:#e9f8f0;box-shadow:inset 0 0 0 2px #2e9673;font-weight:700}
