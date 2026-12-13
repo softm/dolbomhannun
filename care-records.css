@@ -1,0 +1,60 @@
+/* 상담기록: 기관별 간결 목록과 관리 바텀시트. 다른 상세/공유 화면에는 적용하지 않는다. */
+body[data-page="care-records"] .hc-main{width:min(960px,calc(100% - 48px));margin:26px auto 20px}
+body[data-page="care-records"] .hc-intro{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.cr-title{display:flex;align-items:baseline;gap:10px;min-width:0}
+body[data-page="care-records"] .cr-title h1{font-size:26px;line-height:1.3;letter-spacing:-.7px;margin:0}
+.cr-title>span{font-size:14px;font-weight:650;color:#587269;white-space:nowrap}
+body[data-page="care-records"] .cr-icon-button{width:44px;height:44px;min-height:44px;flex:0 0 44px;padding:10px;background:#fff;color:#23574a;border:1px solid #d7e5df;border-radius:12px}
+body[data-page="care-records"] :is(.cr-icon-button,.cr-filter):hover{background:#edf7f3}
+:is(.cr-icon-button,.cr-filter,.cr-manage,.cr-chevron) svg{display:block;width:22px;height:22px;flex-shrink:0}
+.cr-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid #dde8e3}
+body[data-page="care-records"] .cr-filter{min-height:44px;padding:8px 12px;border:1px solid #d7e5df;border-radius:12px;background:#fff;color:#23574a;font-size:14px;gap:8px}
+.cr-filter svg{width:16px;height:16px}
+.cr-toolbar>span{font-size:12px;color:#657b73}
+.cr-list{list-style:none;padding:0;margin:0}
+.cr-list>li{border-bottom:1px solid #e1e9e5}
+.cr-record{display:grid;grid-template-columns:minmax(0,1fr) 85px 150px 160px 18px;grid-template-areas:"name state progress date arrow";align-items:center;gap:18px;min-height:88px;padding:16px 8px;text-decoration:none;border-radius:8px}
+.cr-record:hover{background:#f4f9f7}
+.cr-name{grid-area:name;color:#1d382f;font-size:16px;line-height:1.45;overflow-wrap:anywhere;word-break:keep-all;min-width:0}
+.cr-state{grid-area:state;justify-self:start;display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;background:#eff3f2;color:#56665f;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap}
+.cr-state[data-state="contacted"]{color:#245aa3;background:#edf4fe}
+.cr-state[data-state="scheduled"]{color:#96540e;background:#fff1dd}
+.cr-state[data-state="completed"]{color:#106d53;background:#e2f5eb}
+.cr-progress{grid-area:progress;display:flex;align-items:center;gap:7px;font-size:12px;color:#61776f;white-space:nowrap}
+.cr-progress b{font-weight:700;color:#285a4b}
+.cr-progress-bar{width:38px;height:4px;border-radius:3px;background:#e4ece8;overflow:hidden;flex:none}
+.cr-progress-bar i{display:block;height:100%;background:#208668;border-radius:3px}
+.cr-date{grid-area:date;font-size:12px;color:#6b7e76;line-height:1.45}
+.cr-chevron{grid-area:arrow;color:#7a958a;justify-self:end}
+.cr-chevron svg{width:16px;height:16px}
+.cr-empty{padding:48px 12px;text-align:center}
+.cr-empty h2{font-size:17px;margin:0 0 18px}
+.cr-sheet{width:min(460px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:0;border-radius:20px;overscroll-behavior:contain;overflow:auto}
+.cr-sheet-header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px 12px;background:white;border-bottom:1px solid #e1e9e5}
+.cr-sheet-header h2{font-size:19px;line-height:1.4;margin:0}
+body[data-page="care-records"] .cr-sheet-header .cr-icon-button{border:0}
+.cr-sheet-body{padding:4px 18px 18px}
+body[data-page="care-records"] .cr-filter-options>button{width:100%;min-height:52px;display:flex;justify-content:flex-start;padding:12px 8px;background:white;color:#234c3e;border:0;border-bottom:1px solid #edf1ef;border-radius:0;font-size:15px;font-weight:600;gap:12px}
+body[data-page="care-records"] .cr-filter-options>button[aria-pressed="true"]{color:#08765b;font-weight:800}
+.cr-option-count{margin-left:auto;font-size:13px;font-weight:500;color:#6a8075}
+.cr-check{width:20px;font-size:19px}
+body[data-page="care-records"] .cr-manage>:is(button,a){width:100%;display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:56px;padding:12px 6px;background:white;color:#234c3e;border:0;border-bottom:1px solid #edf1ef;border-radius:0;font-size:15px;font-weight:650;text-decoration:none}
+.cr-manage>:is(button,a)>span{flex:1;text-align:left}
+.cr-manage>:is(button,a)>svg:last-child{width:16px;color:#84988e}
+body[data-page="care-records"] :is(.cr-manage>:is(button,a),.cr-filter-options>button):hover{background:#f1f8f5}
+.cr-guardian{padding:14px 4px 0;overflow-wrap:anywhere;font-size:15px}
+.cr-guardian h2{font-size:16px;margin:0 0 12px}
+.cr-guardian a{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:760px){
+ body[data-page="care-records"] .hc-main{width:calc(100% - 28px);margin:14px auto 20px}
+ body[data-page="care-records"] .cr-title h1{font-size:22px}
+ .cr-record{grid-template-columns:minmax(0,1fr) auto 16px;grid-template-areas:"state state arrow" "name name arrow" "progress date arrow";gap:6px 8px;min-height:0;padding:14px 4px}
+ .cr-name{font-size:15px}
+ .cr-date{font-size:11px;text-align:right}
+ .cr-progress{font-size:12px;gap:6px}
+ .cr-progress-bar{width:28px}
+ .cr-sheet{position:fixed;inset:auto 0 0;width:100%;max-width:none;margin:0;max-height:calc(100dvh - 16px - env(safe-area-inset-top));border:0;border-radius:20px 20px 0 0;box-shadow:0 -8px 32px #153e3420}
+ .cr-sheet-header{padding:12px 16px 10px}
+ .cr-sheet-body{padding:4px 16px calc(16px + env(safe-area-inset-bottom))}
+}
+@media(max-width:359px){.cr-record{grid-template-areas:"state state arrow" "name name arrow" "progress progress arrow" "date date arrow"}.cr-date{text-align:left}.cr-toolbar>span{font-size:11px}}

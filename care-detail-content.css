@@ -317,3 +317,20 @@ body.hc-page[data-page="care-facility"] .hc-family-title-row>div>p.hc-family-add
 .hc-family-address-text{display:block;flex:1 1 0;min-width:0;white-space:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 body.hc-page[data-page="care-facility"] .hc-family-address-row [data-copy-facility-address]{display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;min-width:36px;height:36px;min-height:36px;margin:0;padding:8px;border:1px solid #bdd8ce;border-radius:9px;background:#edf7f3;color:#176c58;box-sizing:border-box}
 .hc-family-address-row [data-copy-facility-address] svg{width:18px;height:18px;flex:none}
+
+/* Full detail uses the popup contact layout: aligned labels and inline address actions. */
+#hcContent .hc-family-detail .care-summary-contact{margin-top:12px;padding-top:0;border-top:0}
+#hcContent .hc-family-detail .care-summary-contact h3{margin:0 0 8px;font-size:18px;line-height:1.4}
+#hcContent .hc-family-detail .care-summary-contact .hc-facility-detail-list>div{display:grid;grid-template-columns:5rem minmax(0,1fr);align-items:baseline;gap:3px 8px;padding:9px 0;border-bottom:1px solid #e4ece8}
+#hcContent .hc-family-detail .care-summary-contact .hc-facility-detail-list>div>dt{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;line-height:1.5;color:#4c655b}
+#hcContent .hc-family-detail .care-summary-contact .hc-facility-detail-list>div>dd{margin:0;min-width:0;font-size:16px;line-height:1.5;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;color:#273e35}
+#hcContent .hc-family-detail .care-summary-contact .hc-facility-detail-list>div>dd a{color:#176553;text-decoration:underline;text-underline-offset:2px}
+.care-summary-contact-icon{flex:none;box-sizing:border-box;width:22px;height:22px;padding:3px;border-radius:5px;color:#236b5c;background:#eaf3ee;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#hcContent .hc-family-detail .care-summary-contact .hc-facility-detail-list>div>.care-summary-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 10px;margin:0;white-space:normal}
+#hcContent .hc-family-detail .care-summary-contact .care-summary-actions :is(a,button){display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:6px 3px;border:0;border-radius:6px;background:transparent;color:#476557;font-family:inherit;font-size:13px;font-weight:600;text-decoration:none;box-shadow:none}
+#hcContent .hc-family-detail .care-summary-contact .care-summary-actions svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+#hcContent .hc-family-summary{background:#fff}
+#hcContent .hc-family-detail .care-summary-contact .hc-facility-detail-list{display:block;margin:0;border:0;border-radius:0;background:transparent;overflow:visible}
+#hcContent .hc-family-detail .care-summary-contact .hc-facility-detail-list>div{border-right:0}
+#hcContent .hc-family-detail .care-summary-contact .hc-facility-detail-list>div>dd{font-weight:400}
