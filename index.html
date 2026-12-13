@@ -309,7 +309,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <script src="map-marker-placement.js?v=20260930-1"></script> <!-- SOFTM-MARKER-PLACEMENT 날짜:20260930 : 이름표가 위쪽 충돌만으로 숨지 않도록 주변 배치 계산을 먼저 연결 -->
 <script src="map-marker-labels.js?v=20261121-saved1"></script> <!-- SOFTM-SAVED-MARKER 날짜:20261121 : 마커 생성·선택·복원 시 담기 배지 동기화 -->
 <script src="care-route-report.js?v=20261211-report-options1"></script>
-<script src="map-experience.js?v=20261211-report-row1"></script> <!-- SOFTM-BASKET-REMOVE 날짜:20261206 : 비교함에서 제거한 기관이 계정 저장본 병합 후 다시 나타나지 않도록 삭제 상태 보존 -->
+<script src="map-experience.js?v=20261214-app-download1"></script> <!-- SOFTM-BASKET-REMOVE 날짜:20261206 : 비교함에서 제거한 기관이 계정 저장본 병합 후 다시 나타나지 않도록 삭제 상태 보존 -->
 <!-- SOFTM-MAP-EXPERIENCE END -->
 <!-- SOFTM-LIST-MODE START 날짜:20260930 : 기존 지도와 별개인 목록 탐색 모드를 공용 상태에 연결 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-list-mode.css?v=20261211-saved-layout1"> <!-- SOFTM-LIST-COST-STAT 날짜:20261206 : 독립 목록 카드의 정원·인력·예상금액을 한 비교행으로 배치 -->
@@ -636,13 +636,14 @@ function compareSelected(){compareCandidates=CareMapExperience.rows();if(compare
 window.CareComparePhotoRows=()=>compareRows.slice();
 function closeCompare(){$('compareLayer').hidden=true;document.body.classList.remove('compare-open')}
 function compareExportValue(c,key){if(c.staffMissing&&['social','nursing','rehab','caregiver'].includes(key))return '일부 미확인';if(key==='grade')return gradeText(c);if(key==='confidence')return confidenceText(c);if(key==='distance')return Number.isFinite(c._distance)?Number(c._distance.toFixed(2)):'';if(key==='capacity'||['social','nursing','rehab','caregiver'].includes(key))return compareValue(c,key);if(key==='score'||key==='year')return compareValue(c,key)??'';return compareValue(c,key)} // SOFTM-DATA-UNIFIED 날짜:20260904 : 수집 누락 인력을 비교·엑셀에서 완전한 값으로 표시하지 않도록 구분
-function downloadCompareExcel(){
+async function downloadCompareExcel(){
  const rows=sortedCompareRows();if(!rows.length){toast('엑셀로 저장할 기관이 없습니다.');return}if(!window.XLSX){toast('엑셀 기능을 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');return}
  const policy=compareEvidencePolicy(),data=[COMPARE_COLUMNS.map(c=>c.label),...rows.map(row=>COMPARE_COLUMNS.map(col=>compareExportValue(row,col.key)))],ws=window.XLSX.utils.aoa_to_sheet(data);
  ws['!autofilter']={ref:ws['!ref']};ws['!cols']=COMPARE_COLUMNS.map((column,index)=>({wch:index===0?30:column.key==='address'?58:column.key==='type'?27:16}));
  const guide=[['비교 안내','내용'],['자료 출처',policy.sourceLabel],['검색 자료 기준일',policy.sourceDate],['평가연도 현황',policy.yearLabel],['등급·총점 직접 비교',policy.canRankEvaluation?'같은 평가연도 안에서 정렬 가능':'순위 제공하지 않음'],['비교 주의',policy.message],['미확인 해석','평가 미확인은 낮은 평가나 서비스 미제공을 뜻하지 않습니다.']],info=window.XLSX.utils.aoa_to_sheet(guide);
  info['!cols']=[{wch:22},{wch:88}];const wb=window.XLSX.utils.book_new();wb.Props={Title:'전국 요양기관 선택센터 비교표',Subject:`${CONFIG.label} 선택기관 비교`,Author:'돌봄한눈',CreatedDate:new Date()};window.XLSX.utils.book_append_sheet(wb,info,'비교 안내');window.XLSX.utils.book_append_sheet(wb,ws,'선택센터 비교');
- const now=new Date(),stamp=`${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;window.XLSX.writeFileXLSX(wb,`전국_요양기관_선택센터_비교_${stamp}.xlsx`,{compression:true});toast(`${rows.length}곳 비교표를 엑셀로 저장했습니다.`)
+ const now=new Date(),stamp=`${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`,name=`전국_요양기관_선택센터_비교_${stamp}.xlsx`;
+ try{const bytes=window.XLSX.write(wb,{bookType:'xlsx',type:'array',compression:true});const {saveBlob}=await import('./care-member-api.mjs');await saveBlob(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name);toast(`${rows.length}곳 비교표를 엑셀로 저장했습니다.`)}catch(error){toast(error?.message||'엑셀 파일을 저장하지 못했습니다.')}
 } // SOFTM-COMPARE-EVIDENCE 날짜:20261118 : 엑셀에도 출처·기준일·평가연도 비교 가능 여부를 별도 시트로 보존
 function initMeta(){const searchLabel=SEARCH_LABELS[TYPE];$('pageTitle').textContent=`전국 ${searchLabel} 지도`;$('categoryLabel').textContent=`전국 ${searchLabel}`;$('allCount').textContent=CONFIG.count.toLocaleString()+'곳';$('sourceDate').textContent=CONFIG.sourceDate;$('mapHeading').textContent=`전국 ${searchLabel} 지도`;$('guidedCompareLink').href=`care-analysis.html?type=${encodeURIComponent(TYPE)}`;const source=CONFIG.source==='nhis'?`국민건강보험공단 ${CONFIG.sourceDate} 수집 목록·상세정보`:`건강보험심사평가원 ${CONFIG.sourceDate} 요양기관 개설 현황`;const evaluation=CONFIG.source==='nhis'?` · 공단 평가 연결 ${CONFIG.evaluationCount.toLocaleString()}곳`:' · 장기요양기관 평가등급과는 별도 자료';$('sourceNote').innerHTML=`<b>${esc(source)}</b> 기준 ${CONFIG.count.toLocaleString()}곳${evaluation}. 기관명·주소·기관기호(요양병원은 암호화 기호)를 공개 원본에서 추출했습니다.`;if(CATEGORY_NOTES[TYPE])$('sourceNote').innerHTML+=`<br>${esc(CATEGORY_NOTES[TYPE])}`;$('filterLines').style.display=CONFIG.source==='hira'?'none':''} // SOFTM-GUIDED-COMPARE 날짜:20261119 : 현재 돌봄 유형을 맞춤 비교 진입에도 그대로 전달
 function initFilters(){const ps=[...new Set(DATA.map(c=>c.p).filter(Boolean))].sort();$('province').innerHTML='<option value="">전국 시·도</option>'+ps.map(p=>`<option>${esc(p)}</option>`).join('');updateCities()}

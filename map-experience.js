@@ -1303,7 +1303,7 @@
             const foot=document.getElementById('compareFoot');if(foot)foot.textContent='기관 평가 세부점수는 국민건강보험공단 공개자료입니다. 미확인은 낮은 평가를 뜻하지 않습니다.';
             host.innerHTML = `<div class="care-compare-toolbar"><p>비교함에 담은 ${selected.length}곳 · 항목 제목을 눌러 정렬하세요.</p><button type="button" data-daycare-excel>엑셀 다운로드</button></div><div class="care-compare-scroll"><table class="compare-table" aria-describedby="compareEvidence"><thead><tr>${columns.map((col, index) => {const blocked=evaluationColumns.has(index)&&!policy.canRankEvaluation;return`<th scope="col" aria-sort="${!blocked&&index === sort ? ascending ? 'ascending' : 'descending' : 'none'}"><button type="button" data-daycare-sort="${index}"${blocked?' aria-disabled="true" aria-describedby="compareEvidence"':''}>${escape(col[0])}${!blocked&&index === sort ? ascending ? ' ↑' : ' ↓' : ''}</button></th>`}).join('')}</tr></thead><tbody>${sorted().map(row => `<tr>${columns.map((col,index) => { const value = col[1](row),year=row.ey||row.ev?.year,yearNote=[3,4].includes(index)?`<small class="compare-evaluation-year">${year?`${escape(year)}년 평가`:'평가연도 미확인'}</small>`:''; return `<td>${missing(value) ? '미확인' : escape(typeof value === 'number' ? Math.round(value * 100) / 100 : value)}${yearNote}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
             host.querySelectorAll('[data-daycare-sort]').forEach(node => node.onclick = () => { const next = Number(node.dataset.daycareSort);if(evaluationColumns.has(next)&&!policy.canRankEvaluation)return; ascending = next === sort ? !ascending : true; sort = next; render(); });
-            host.querySelector('[data-daycare-excel]').onclick = () => {
+            host.querySelector('[data-daycare-excel]').onclick = async () => {
                 if (!root.XLSX) { host.querySelector('.care-compare-toolbar p').textContent = '엑셀 기능을 불러오는 중입니다. 잠시 후 다시 눌러 주세요.'; return; }
                 const sheet = root.XLSX.utils.aoa_to_sheet([columns.map(col => col[0]), ...sorted().map(row => columns.map(col => { const value = col[1](row); return missing(value) ? '미확인' : value; }))]);
                 sheet['!autofilter'] = { ref: sheet['!ref'] };
@@ -1314,7 +1314,15 @@
                 root.XLSX.utils.book_append_sheet(book, info, '비교 안내');
                 root.XLSX.utils.book_append_sheet(book, sheet, '관심기관 비교');
                 const now = new Date(), stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
-                root.XLSX.writeFileXLSX(book, `돌봄한눈_주야간보호_비교_${stamp}.xlsx`, { compression: true });
+                const name=`돌봄한눈_주야간보호_비교_${stamp}.xlsx`;
+                try {
+                    const bytes=root.XLSX.write(book,{bookType:'xlsx',type:'array',compression:true});
+                    const {saveBlob}=await import('./care-member-api.mjs');
+                    await saveBlob(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name);
+                    host.querySelector('.care-compare-toolbar p').textContent=`${selected.length}곳 비교표를 저장했습니다.`;
+                } catch (error) {
+                    host.querySelector('.care-compare-toolbar p').textContent=error?.message||'엑셀 파일을 저장하지 못했습니다.';
+                }
             };
         }
         render();
