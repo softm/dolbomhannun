@@ -1,3 +1,4 @@
+@import url("./care-staff-ratio.css");
 /* Grade-led lists share the detail data, while each density has its own layout. */
 :is(body.stitch-desktop.care-map-page[data-care-mode] :is(#list,#careSavedItems) .row,body.analysis-page #analysisCards .analysis-standard-card).care-list-photo-card{--list-photo:min(140px,33%);display:grid!important;position:relative;grid-template-columns:var(--list-photo) minmax(0,1fr)!important;grid-template-rows:auto!important;gap:5px 10px!important;padding:12px!important;min-height:0!important;align-content:start;align-items:start;container-type:inline-size;container-name:care-institution}
 :is(body.stitch-desktop.care-map-page[data-care-mode] :is(#list,#careSavedItems) .row,body.analysis-page #analysisCards .analysis-standard-card).care-list-photo-card *{box-sizing:border-box}

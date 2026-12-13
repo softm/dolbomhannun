@@ -1,0 +1,9 @@
+/* Shared compact staffing ratio, including list and saved-card summaries. */
+.care-summary-staff-ratio{align-self:start;min-height:0!important;height:auto!important;background:#eef7f3!important;border-radius:12px}
+.care-summary-staff-ratio .care-staff-ratio-value{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0!important;line-height:1.4!important;letter-spacing:0!important}
+.care-summary-staff-ratio .care-staff-ratio-person{font-size:13px!important;font-weight:600;white-space:normal}
+.care-summary-staff-ratio .care-staff-ratio-person b{font-size:22px!important;font-weight:800;white-space:nowrap;color:#195647}
+.care-summary-staff-ratio .care-staff-ratio-basis{display:inline-block;background:#dbefe6;color:#245b4c;border-radius:999px;padding:3px 8px;font-size:11px!important;font-weight:700;white-space:normal}
+.care-summary-staff-ratio .care-staff-ratio-source{display:block!important;font-size:11px!important;color:#60776c;line-height:1.5!important;margin:4px 0 0!important}
+.care-summary-staff-ratio summary:has(.care-staff-ratio-value){display:block!important;min-height:0!important}
+@media(max-width:400px){.care-summary-staff-ratio .care-staff-ratio-person b{font-size:19px!important}.care-summary-staff-ratio .care-staff-ratio-value{gap:4px!important}.care-summary-staff-ratio .care-staff-ratio-basis{padding:2px 6px;font-size:10px!important}}

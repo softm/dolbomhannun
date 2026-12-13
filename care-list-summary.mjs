@@ -49,7 +49,9 @@ function emphasizeMetrics(host) {
       const badge = document.createElement('b');badge.className = 'care-list-grade-badge';
       badge.dataset.grade = grade || 'unknown';badge.textContent = grade || (text.startsWith('신설') ? '신설' : '—');
       badge.setAttribute('aria-label', grade ? `${grade}등급` : text.startsWith('신설') ? '신설 기관' : '평가등급 미확인');
-      const scoreNode = document.createElement('span');scoreNode.className = 'care-list-grade-score';scoreNode.textContent = score || '총점 미공개';
+      const scoreNode = document.createElement('span');scoreNode.className = 'care-list-grade-score';
+      scoreNode.textContent = score ? score.replace(/점$/, '') : '총점 미공개';
+      if (score) { const unit = document.createElement('small'); unit.textContent = '점'; scoreNode.append(unit); }
       value.replaceChildren(badge, scoreNode);
       if (context) context.hidden = true;
     }
@@ -67,6 +69,65 @@ function emphasizeMetrics(host) {
         const bar = document.createElement('i');bar.style.width = `${Math.min(100, remaining / total * 100)}%`;meter.append(bar);
         value.after(meter);
       }
+    }
+  }
+}
+
+// Compact display labels reuse the original values; the detail/calculation content stays intact.
+function compactCardLabels(host) {
+  for (const value of host.querySelectorAll('.care-staff-ratio-value:not([data-list-ratio])')) {
+    value.dataset.listRatio = 'true';
+    const count = value.querySelector('.care-staff-ratio-person b')?.textContent.match(/[\d.]+/)?.[0];
+    const full = document.createElement('span'); full.className = 'care-list-staff-full';
+    full.append(...value.childNodes);
+    const compact = document.createElement('span'); compact.className = 'care-list-staff-compact';
+    compact.textContent = count ? `${count}명당 1명` : full.textContent;
+    value.replaceChildren(full, compact);
+  }
+  for (const label of host.querySelectorAll('.care-cost-part-short')) {
+    if (label.textContent === '비급여 추정') label.textContent = '비급여';
+  }
+  for (const note of host.querySelectorAll('.care-cost-composition-note')) {
+    if (note.textContent === '사선: 변동폭') note.dataset.listRangeNote = 'true';
+  }
+}
+
+const expandedLists = new Map();
+let expansionId = 0;
+function usesCompactCard() {
+  return matchMedia('(max-width:1000px)').matches &&
+    (document.body.dataset.careMode === 'map' || document.body.dataset.careListView === 'cards');
+}
+function restoreListDetails(host) {
+  const active = expandedLists.get(host);
+  if (!active) return;
+  expandedLists.delete(host);
+  if (active.details.isConnected) active.details.append(...active.panel.childNodes);
+  active.summary.removeAttribute('aria-controls');
+  active.panel.remove();
+}
+function expandListDetails(host, details) {
+  if (!details.matches('.care-list-metric-details,.care-summary-ratio-details,.care-cost-details')) return;
+  if (!details.open) {
+    if (expandedLists.get(host)?.details === details) restoreListDetails(host);
+    return;
+  }
+  host.querySelectorAll('details[open]').forEach(other => { if (other !== details) other.open = false; });
+  restoreListDetails(host);
+  if (!usesCompactCard()) return;
+  const summary = details.querySelector('summary');
+  const panel = document.createElement('div');
+  panel.className = 'care-list-expanded-panel'; panel.id = `careListExpansion${++expansionId}`;
+  panel.setAttribute('role', 'region');
+  panel.setAttribute('aria-label', summary.getAttribute('aria-label') || summary.textContent.trim());
+  panel.append(...[...details.childNodes].filter(node => node !== summary));
+  summary.setAttribute('aria-controls', panel.id);
+  expandedLists.set(host, { details, summary, panel }); host.append(panel);
+}
+function cleanListDetails() {
+  for (const [host, active] of expandedLists) {
+    if (!host.isConnected || !active.details.isConnected || !usesCompactCard()) {
+      restoreListDetails(host); active.details.open = false;
     }
   }
 }
@@ -132,11 +193,19 @@ function compactMetrics(host) {
     const display = document.createElement('strong');
     display.className = 'care-list-cost-value';
     display.setAttribute('aria-label', exact);
-    formatted.split('~').forEach((part, index, parts) => {
-      const span = document.createElement('span'); span.className = 'care-cost-amount-part';
-      span.textContent = part + (index < parts.length - 1 ? '~' : ''); display.append(span);
-      if (index < parts.length - 1) display.append(document.createElement('wbr'));
-    });
+    if (formatted.startsWith('약 ') && formatted.endsWith('만원')) {
+      const approx = document.createElement('span'); approx.className = 'care-list-cost-approx'; approx.textContent = '약 ';
+      const number = document.createElement('span'); number.className = 'care-list-cost-number';
+      formatted.slice(2, -2).split('~').forEach((part, index, parts) => {
+        const segment = document.createElement('span'); segment.className = 'care-cost-amount-part';
+        segment.textContent = part + (index < parts.length - 1 ? '~' : ''); number.append(segment);
+        if (index < parts.length - 1) number.append(document.createElement('wbr'));
+      });
+      const unit = document.createElement('span'); unit.className = 'care-list-cost-unit'; unit.textContent = '만원';
+      display.append(approx, number, document.createElement('wbr'), unit);
+    } else {
+      display.textContent = formatted;
+    }
     const summary = details.querySelector('summary'), caption = document.createElement('span');
     caption.textContent = ({'월 예상 비용':'월 예상','월 예상 총액':'월 총액'})[label.textContent] || label.textContent; caption.title = label.textContent; summary.setAttribute('aria-label', `${label.textContent} ${exact}, 급여·비급여 내역 펼치기`);
     summary.replaceChildren(caption, display);
@@ -146,6 +215,7 @@ function compactMetrics(host) {
     summary.after(exactLine); label.remove(); amount.remove();
   }
   emphasizeMetrics(host);
+  compactCardLabels(host);
 }
 
 let started = false;
@@ -212,12 +282,11 @@ export function observeListSummaries() {
     compactMetrics(node);
     // Expanded calculations share one full-width row below the compact photo/metrics.
     node.addEventListener('toggle', event => {
-      if (event.target.tagName !== 'DETAILS' || !event.target.open) return;
-      node.querySelectorAll('details[open]').forEach(other => { if (other !== event.target) other.open = false; });
+      if (event.target.tagName === 'DETAILS') expandListDetails(node, event.target);
     }, true);
     // Expanding cost or ratio details must not open the surrounding institution.
     for (const name of ['click', 'keydown']) node.addEventListener(name, event => {
-      if (event.target.closest('details')) event.stopPropagation();
+      if (event.target.closest('details,.care-list-expanded-panel')) event.stopPropagation();
     });
     if (observer) {
       const target = node.closest('.row,.analysis-standard-card') || node;
@@ -231,6 +300,10 @@ export function observeListSummaries() {
     root.querySelectorAll?.('[data-list-summary]').forEach(visit);
   };
   scan(document);
-  new MutationObserver(records => { for (const record of records) for (const node of record.addedNodes) scan(node); })
-    .observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(records => {
+    cleanListDetails();
+    for (const record of records) for (const node of record.addedNodes) scan(node);
+  }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(cleanListDetails).observe(document.body, { attributes: true, attributeFilter: ['data-care-list-view', 'data-care-mode'] });
+  window.addEventListener('resize', cleanListDetails);
 }

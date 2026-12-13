@@ -1,3 +1,4 @@
+@import url("./care-staff-ratio.css");
 /* Shared content layout for popup and full details. */
 .care-evaluation-history{margin:16px 0;padding:16px;border:1px solid #d8e6e1;border-radius:16px;background:#fff;color:#21483e}
 .care-evaluation-history header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
@@ -301,12 +302,18 @@ body.care-map-page #detailSheet .care-compact-head{padding-inline:16px}
  :is(#detailSheet,.hc-family-detail) .care-summary-grid .care-summary-cost .care-list-cost>dd,:is(#detailSheet,.hc-family-detail) .care-summary-grid .care-summary-cost .care-list-cost>dd>b{font-size:18px}
 }
 
-/* Shared compact staffing ratio, including list and saved-card summaries. */
-.care-summary-staff-ratio{align-self:start;min-height:0!important;height:auto!important;background:#eef7f3!important;border-radius:12px}
-.care-summary-staff-ratio .care-staff-ratio-value{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0!important;line-height:1.4!important;letter-spacing:0!important}
-.care-summary-staff-ratio .care-staff-ratio-person{font-size:13px!important;font-weight:600;white-space:normal}
-.care-summary-staff-ratio .care-staff-ratio-person b{font-size:22px!important;font-weight:800;white-space:nowrap;color:#195647}
-.care-summary-staff-ratio .care-staff-ratio-basis{display:inline-block;background:#dbefe6;color:#245b4c;border-radius:999px;padding:3px 8px;font-size:11px!important;font-weight:700;white-space:normal}
-.care-summary-staff-ratio .care-staff-ratio-source{display:block!important;font-size:11px!important;color:#60776c;line-height:1.5!important;margin:4px 0 0!important}
-.care-summary-staff-ratio summary:has(.care-staff-ratio-value){display:block!important;min-height:0!important}
-@media(max-width:400px){.care-summary-staff-ratio .care-staff-ratio-person b{font-size:19px!important}.care-summary-staff-ratio .care-staff-ratio-value{gap:4px!important}.care-summary-staff-ratio .care-staff-ratio-basis{padding:2px 6px;font-size:10px!important}}
+/* 기관 하단 행동: 공통 아이콘과 축약명 */
+.hc-family-action-dock>:is(a,button),#detailSheet .care-popup-action-dock>:is(a,button){gap:6px}
+.hc-family-action-dock .care-dock-icon,#detailSheet .care-popup-action-dock .care-dock-icon{width:18px;height:18px;flex:0 0 18px}
+
+/* 상세 기관명 행의 도구를 카드 오른쪽 끝에 고정 정렬 */
+body.hc-page[data-page="care-facility"] .hc-family-title-row{display:block;width:100%;min-width:0}
+body.hc-page[data-page="care-facility"] .hc-family-title-row>div{box-sizing:border-box;grid-template-columns:minmax(0,1fr) max-content;width:100%;min-width:0}
+body.hc-page[data-page="care-facility"] .hc-family-title-row>div>.hc-family-report-row{justify-self:end;justify-content:flex-end;margin:0}
+body.hc-page[data-page="care-facility"] .hc-family-title-row>div>h1{overflow-wrap:anywhere;word-break:keep-all}
+
+/* 전체 상세 주소: 텍스트만 가로 스크롤하고 복사 버튼은 고정 */
+body.hc-page[data-page="care-facility"] .hc-family-title-row>div>p.hc-family-address-row{display:flex;align-items:center;gap:8px;min-width:0;width:100%;overflow:hidden}
+.hc-family-address-text{display:block;flex:1 1 0;min-width:0;white-space:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+body.hc-page[data-page="care-facility"] .hc-family-address-row [data-copy-facility-address]{display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;min-width:36px;height:36px;min-height:36px;margin:0;padding:8px;border:1px solid #bdd8ce;border-radius:9px;background:#edf7f3;color:#176c58;box-sizing:border-box}
+.hc-family-address-row [data-copy-facility-address] svg{width:18px;height:18px;flex:none}

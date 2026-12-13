@@ -52,6 +52,7 @@
         const metrics = [{ key: 'distance', label: '기준지 거리', help: '직선거리' }];
         if (type !== 'nursing-hospital' && source !== 'hira') metrics.push({ key: 'evaluation', label: '공공 평가', help: '평가연도 함께 확인' });
         if (institutionTypes.has(type)) metrics.push({ key: 'capacity', label: '공개 정원', help: '시설 수용 규모' }); // SOFTM-CAPACITY-NOTE 날짜:20261205 : 부정형 남은자리 안내 대신 정원이 뜻하는 시설 규모를 설명
+        if (institutionTypes.has(type)) metrics.push({key:'staffRatio',label:'돌봄인력',help:'공개 정원·등록 인력 기준'});
         if (staffTypes.has(type)) metrics.push({ key: 'nursing', label: '간호 인력', help: '공개 인력 현황' }, { key: 'caregiver', label: '요양보호사', help: '공개 인력 현황' });
         metrics.push({ key: 'designated', label: type === 'nursing-hospital' ? '개설일' : '지정·개설일', help: '공개자료 기준' });
         if (type === 'welfare-equipment') metrics.push({ key: 'availability', label: '품목·배송', help: '재고와 배송지역' });
@@ -71,6 +72,7 @@
         // SOFTM-COMPARE-DETAIL 날짜:20261210 : 공단 원점수와 확인된 특성만 비교에 사용
         if(metric.key.startsWith('domain:')){const item=root.CareDecisionSummary?.evaluationDomainItems(row.ev||{}).find(item=>item.label===metric.key.slice(7));return item?{value:`${item.value}점`,note:'공단 영역별 평가',tone:'confirmed'}:{value:'미확인',note:'',tone:'unknown'};}
         if(metric.key==='traits'){const items=root.CareFacilityBadges?.characteristics(row,type)||[];return {value:items.map(item=>item.label).join(' · ')||'미확인',note:'공개자료 기준',tone:items.length?'confirmed':'unknown'};}
+        if(metric.key==='staffRatio')return {value:'확인 중',note:'',tone:'unknown'};
         if(metric.key==='vacancy')return {value:'확인 중',note:'공개 정원·현원 기준',tone:'unknown'};
         if (metric.key === 'capacity') {
             const capacity = numeric(row.z);
@@ -126,7 +128,7 @@
             return values[rows.indexOf(row)]===(metric.key==='distance'?Math.min(...values):Math.max(...values));
         };
         const metricRow = metric => `<div class="care-compare-matrix care-compare-metric-row" data-compare-metric="${escape(metric.key)}" style="--care-compare-count:${count}" role="row"><div class="care-compare-label" role="rowheader"><strong>${escape(metric.label)}</strong><span>${escape(metric.help)}</span></div>${rows.map((row, index) => { const value = metricValue(row, metric, { type, source }); return `<div class="care-compare-value${isBest(row,metric)?' is-best':''}" ${metric.key === 'cost' ? `data-cost-index="${index}"` : ''} data-tone="${value.tone}" role="cell"><strong ${metric.key==='evaluation'?`class="care-compare-grade" data-grade="${/^[A-E]$/.test(row.g||row.ev?.grade)?row.g||row.ev.grade:'U'}"`:''}>${escape(value.value)}</strong><span>${escape(value.note)}</span></div>`; }).join('')}</div>`;
-        const primaryKeys = new Set(['distance', 'evaluation', 'capacity', 'nursing', 'caregiver', 'designated']);
+        const primaryKeys = new Set(['distance', 'evaluation', 'capacity', 'staffRatio', 'nursing', 'caregiver', 'designated']);
         const primaryRows = rows.length >= minimumRows ? metrics.filter(metric => primaryKeys.has(metric.key)).map(metricRow).join('') : '';
         const followupRows = rows.length >= minimumRows ? metrics.filter(metric => !primaryKeys.has(metric.key)).map(metricRow).join('') : '';
         const body = `${primaryRows}${serviceRows}${followupRows}`;
@@ -282,8 +284,23 @@
     }
     /** SOFTM-COMPARE-TOOLBAR END */
 
+    async function mountStaffRatios(workspace,options){
+        const cells=[...workspace.querySelectorAll('[data-compare-metric="staffRatio"] .care-compare-value')];if(!cells.length)return;
+        try{
+            const [module]=await Promise.all([import('./care-detail-content.mjs'),root.NhisStaticData?null:import('./nhis-static-data.js')]);
+            await Promise.all(cells.map(async(cell,index)=>{
+                try{
+                    const row=options.rows[index],serviceCode=String(row.t||'').split(',')[0],payload=await root.NhisStaticData.detail(row.i,serviceCode);
+                    if(!cell.isConnected)return;
+                    const template=document.createElement('template');template.innerHTML=module.facilityDetailHtml(row,payload,{type:options.type,serviceCode,aggregatePeople:true}).capacityTop;
+                    cell.replaceChildren(template.content.querySelector('.care-summary-staff-ratio'));
+                }catch{cell.textContent='돌봄인력 정보 미확인';}
+            }));
+        }catch{cells.forEach(cell=>cell.textContent='돌봄인력 정보 미확인');}
+    }
     async function mountCosts(host, options) {
         const workspace=host.querySelector('.care-compare-workspace');
+        if(workspace)await mountStaffRatios(workspace,options);
         highlightMetrics(workspace);
         highlightFullTables(host,options);
         if(workspace&&!workspace.dataset.highlightObserved){workspace.dataset.highlightObserved='true';new MutationObserver(()=>highlightMetrics(workspace)).observe(workspace,{subtree:true,childList:true,characterData:true});}
