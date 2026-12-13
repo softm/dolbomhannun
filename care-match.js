@@ -161,7 +161,7 @@ export function mount(config) {
         if (event.target.closest('[data-match-edit]')) void open();
         if (event.target.closest('[data-match-retry]')) { featureError = false; void evidence(); refresh(); }
     });
-    function close() { dialogGeneration++; submitting = false; dialog.close(); if(dialog.classList.contains('care-match-unified')){body.replaceChildren();window.dispatchEvent(new Event('pageshow'));} }
+    function close() { const detailDocument=body.querySelector('iframe')?.contentDocument;const comparison=detailDocument?.querySelector('#analysisFacilityDialog[open]')||detailDocument?.querySelector('#analysisComparisonDialog[open]');if(comparison){comparison.close();return;}dialogGeneration++; submitting = false; dialog.close(); if(dialog.classList.contains('care-match-unified')){body.replaceChildren();window.dispatchEvent(new Event('pageshow'));} }
     function setStatus(text) { status.textContent = text; }
     function controls() {
         dialog.querySelector('[data-match-back]').hidden = step === 1;

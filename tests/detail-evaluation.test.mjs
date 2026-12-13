@@ -13,13 +13,13 @@ test('0점과 미공개를 구분하고 2025 영역 개편을 적용한다',()=>
 });
 test('공통 상세에 이용현황과 기관정보 묶음을 동일하게 생성한다',()=>{
  const parts=facilityDetailHtml({z:40},{document:{basic:{phone:'032-351-7575'},capacity:{capacity:40,current:{male:10,female:20}}}},{type:'daycare'});
- assert.match(parts.capacityBody,/남은자리 10명/);assert.match(parts.contact,/연락·운영/);assert.match(parts.contact,/미확인/);assert.doesNotMatch(parts.contact,/>미가입</);
+ assert.match(parts.capacityBody,/남은자리 10명/);assert.match(parts.contact,/연락·운영/);assert.doesNotMatch(parts.contact,/전문인배상책임보험|손해배상책임보험/);assert.doesNotMatch(parts.contact,/>미가입</);
 });
 
-test('근속현황과 0명 직종, 공단 원자료를 보존한다',async()=>{
+test('근속 막대 안에 기간을 표시하고 0명 직종은 보존한다',async()=>{
  const {tenureDiagram}=await import('../care-detail-content.mjs');
  const table={caption:'근속현황',rows:[{cells:['직종','합계','3개월미만','2년이상'].map(text=>({text,header:true}))},{cells:['사회복지사','2','0','2'].map(text=>({text}))}]};
- const diagram=tenureDiagram([table]);assert.match(diagram,/사회복지사/);assert.match(diagram,/2년이상/);assert.match(diagram,/0명/);
+ const diagram=tenureDiagram([table]);assert.match(diagram,/사회복지사/);assert.match(diagram,/2년이상/);assert.match(diagram,/2년이상<b>2명/);assert.doesNotMatch(diagram,/care-tenure-legend/);
  const parts=facilityDetailHtml({}, {document:{staff:{nurse:0,careWorker:2},officialPage:{tabs:{14:{tables:[table]}}}}},{type:'daycare'});
- assert.match(parts.staffBody,/<dt>간호사<\/dt><dd>0명/);assert.match(parts.staffBody,/인력·근속 공개 원자료 보기/);assert.match(parts.staffBody,/근속기간별 인력 분포/);
+ assert.match(parts.staffBody,/등록 인원 0명인 직종 1<\/summary><p>간호사/);assert.doesNotMatch(parts.staffBody,/인력·근속 공개 원자료 보기/);assert.match(parts.staffBody,/근속기간별 인력 분포/);
 });

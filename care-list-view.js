@@ -4,8 +4,8 @@
     const storageKey = 'careListView:v1';
     const views = ['cards', 'rows', 'compact'];
     const resolveView = value => views.includes(value) ? value : 'cards';
-    /** SOFTM-COMPETITIVE-LIST START 날짜:20261118 : 넓은 목록의 첫 진입은 기관별 공개 근거를 한 행에서 비교하는 목록형을 사용하고 모바일 카드형은 유지 */
-    const defaultView = root.matchMedia?.('(min-width:1001px)').matches ? 'rows' : 'cards';
+    /** SOFTM-COMPETITIVE-LIST START 날짜:20261118 : PC·모바일 목록의 첫 진입은 카드형을 기본으로 표시 */
+    const defaultView = 'cards';
     let view = defaultView, toolbar = null;
     try {
         const savedView = root.sessionStorage?.getItem(storageKey);
@@ -15,14 +15,15 @@
 
     function sync() {
         if (!toolbar) return;
+        const analysis=root.document.body.classList.contains('analysis-page');
         const saved=root.document.body.dataset.careWorkspace==='saved';
-        const host=root.document.querySelector(saved?'.care-saved-heading':'.results .list-head');
+        const host=root.document.querySelector(analysis?'#analysisListViewHost':saved?'.care-saved-heading':'.results .list-head');
         if(host&&toolbar.parentElement!==host)host.append(toolbar);
         root.document.body.dataset.careListView = view;
-        toolbar.hidden = !root.CareListMode?.isList();
+        toolbar.hidden = !analysis && !root.CareListMode?.isList();
         toolbar.querySelectorAll('[data-list-view]').forEach(button => {
             button.setAttribute('aria-pressed', String(button.dataset.listView === view));
-            button.setAttribute('aria-controls',saved?'careSavedItems':'list');
+            button.setAttribute('aria-controls',analysis?'analysisCards':saved?'careSavedItems':'list');
         });
     }
 
@@ -32,9 +33,10 @@
         const savedScroll=saved?root.document.getElementById('careSavedPanel'):null;
         const savedTop=savedScroll?.scrollTop;
         const position = saved?null:root.CareListSticky?.capture(); // SOFTM-LIST-STICKY 날짜:20260930 : 보기 밀도를 바꿔도 실제 화면에 보이던 기관을 유지
-        const list = root.document?.getElementById(root.document.body.dataset.careWorkspace==='saved'?'careSavedItems':'list');
+        const analysis=root.document.body.classList.contains('analysis-page');
+        const list = root.document?.getElementById(analysis?'analysisCards':saved?'careSavedItems':'list');
         const top = list?.getBoundingClientRect().top ?? 0;
-        const anchor = [...(list?.querySelectorAll('.row') || [])].find(row => row.getBoundingClientRect().bottom > top);
+        const anchor = [...(list?.querySelectorAll('.row,.analysis-standard-card') || [])].find(row => row.getBoundingClientRect().bottom > top);
         const offset = anchor ? anchor.getBoundingClientRect().top - top : 0;
         view = value;
         try { root.sessionStorage?.setItem(storageKey, view); } catch {}
@@ -48,7 +50,7 @@
 
     function mount() {
         if (toolbar) { sync(); return; }
-        const head = root.document?.querySelector('.results .list-head');
+        const head = root.document?.querySelector('#analysisListViewHost,.results .list-head');
         if (!head) return;
         toolbar = root.document.createElement('div');
         toolbar.id = 'careListViewToolbar';

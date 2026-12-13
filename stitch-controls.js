@@ -37,6 +37,7 @@
             const groups = new Set([...filters.querySelectorAll('[data-filter].active:not([data-value="all"])')].map(node => node.dataset.filter));
             for (const key of groups) filters.querySelector(`[data-filter="${key}"][data-value="all"]`)?.click();
             if (filters.querySelector('.advanced-selected [data-remove]')) filters.querySelector('.advanced-reset')?.click();
+            const province=document.getElementById('province');province.value='';province.dispatchEvent(new Event('change',{bubbles:true}));
         };
         const syncFilters = () => {
             summary.replaceChildren();
@@ -50,6 +51,11 @@
                 label: sources.map(node => node.textContent.trim()).join(' / '),
                 remove: () => filters.querySelector(`[data-filter="${key}"][data-value="all"]`)?.click()
             }));
+            const province = document.getElementById('province'), city = document.getElementById('city');
+            if (province.value || city.value) conditions.unshift({
+                label: [province.value, city.value].filter(Boolean).join(' '),
+                remove: () => { province.value = ''; province.dispatchEvent(new Event('change', {bubbles:true})); }
+            });
             for (const source of filters.querySelectorAll('.advanced-selected [data-remove]')) {
                 conditions.push({label: source.textContent.trim().replace(/×$/, '').trim(), remove: () => source.click()});
             }
@@ -70,6 +76,11 @@
         resize.observe(summary);
         new MutationObserver(syncFilters).observe(document.getElementById('filterLines'), {subtree:true, attributes:true, attributeFilter:['class']});
         new MutationObserver(syncFilters).observe(document.getElementById('advancedSearch'), {subtree:true, childList:true});
+        for (const id of ['province','city']) {
+            const select=document.getElementById(id);
+            select.addEventListener('change',syncFilters);
+            new MutationObserver(syncFilters).observe(select,{childList:true,subtree:true});
+        }
         syncFilters();
         /** SOFTM-FILTER-DESIGN END */
         const tray = document.createElement('section'); tray.className = 'stitch-compare-tray'; tray.setAttribute('aria-label', '비교함 요약');

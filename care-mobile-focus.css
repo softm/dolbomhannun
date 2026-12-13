@@ -166,20 +166,15 @@ body.care-map-page.care-initial-location-loading #mapLoading small { display:blo
 /** SOFTM-DOCK-COMPACT END */
 
 /** SOFTM-SAVED-FULL START 날짜:20261007 : 담은 기관은 화면 전체를 읽기 영역으로 쓰고 고정 조작부의 겹침을 방지 */
-.care-saved-more { display:none; }
 @media(max-width:1000px) {
  body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active.care-focus-saved[data-care-mode="map"][data-care-workspace] .layout>.care-saved-panel {
-  inset:0 0 var(--care-focus-bottom)!important; height:auto!important; max-height:none!important; border-radius:0!important; padding:64px 12px 84px!important; display:block!important; overflow-y:auto!important; scroll-padding:64px 0 84px;
+  inset:0 0 var(--care-focus-bottom)!important; height:auto!important; max-height:none!important; border-radius:0!important; padding:112px 12px 84px!important; display:block!important; overflow-y:auto!important; scroll-padding:112px 0 84px;
  }
  body.care-mobile-focus-active.care-focus-saved .care-mobile-focus { display:none!important; }
- body.care-mobile-focus-active.care-focus-saved .care-saved-heading { position:fixed; inset:0 0 auto; height:56px; box-sizing:border-box; padding:12px 80px; background:#fff; border-bottom:1px solid #dce7e3; z-index:5; align-items:center; justify-content:center; }
+ body.care-mobile-focus-active.care-focus-saved .care-saved-heading { position:fixed; inset:0 0 auto; height:104px; box-sizing:border-box; padding:8px 12px 8px 80px; background:#fff; border-bottom:1px solid #dce7e3; z-index:5; align-items:center; justify-content:flex-end; flex-wrap:wrap; }
  body.care-mobile-focus-active.care-focus-saved .care-saved-heading h2 { font-size:18px; white-space:nowrap; }
- body.care-mobile-focus-active.care-focus-saved .care-saved-heading :is(p,[data-basket-clear],[data-basket-share]) { display:none!important; }
+ body.care-mobile-focus-active.care-focus-saved .care-saved-heading p { display:none!important; }
  body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active.care-focus-saved[data-care-mode="map"] .care-focus-saved-close { position:fixed; top:4px; left:8px; width:68px; min-height:48px; padding:6px; border:0; z-index:6; }
- body.care-mobile-focus-active.care-focus-saved .care-saved-more { display:block; margin:0; }
- body.care-mobile-focus-active.care-focus-saved .care-saved-more>summary { position:fixed; top:4px; right:8px; z-index:6; min-height:48px; display:flex; align-items:center; padding:0 8px; cursor:pointer; font-size:14px; color:#245a50; }
- body.care-mobile-focus-active.care-focus-saved .care-saved-more-content { padding:12px; margin-bottom:12px; border:1px solid #dce7e3; border-radius:12px; background:#f4f8f7; }
- body.care-mobile-focus-active.care-focus-saved .care-saved-more-actions { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
  body.care-mobile-focus-active.care-focus-saved .care-order-help { display:none; }
  body.care-mobile-focus-active.care-focus-saved .care-basket-items { margin:0; padding:0; display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
  body.care-mobile-focus-active.care-focus-saved .care-basket-item { margin:0; padding:12px 6px; border:1px solid #dce7e3; border-radius:12px; background:#fff; }
@@ -214,7 +209,6 @@ body.care-map-page.care-initial-location-loading #mapLoading small { display:blo
  body.care-mobile-focus-active.care-focus-saved[data-care-panel="route"][data-care-view="map"] .map-card>.care-route-output { position:absolute; top:64px; left:12px; right:12px; z-index:100; max-height:26dvh; overflow:auto; margin:0; padding:10px 12px; background:#fffffff2; box-shadow:0 3px 16px #173b3720; }
  body.care-mobile-focus-active.care-focus-saved[data-care-panel="route"][data-care-view="map"] .care-simulation { bottom:var(--care-focus-bottom); }
  body.care-mobile-focus-active.care-focus-saved[data-care-panel="route"] .care-route-editor { padding-top:4px; }
- body.care-mobile-focus-active.care-focus-saved[data-care-panel="route"] .care-saved-more { display:none; }
 }
 /** SOFTM-ROUTE-MAP END */
 
@@ -236,9 +230,9 @@ body.care-map-page.care-initial-location-loading #mapLoading small { display:blo
 /** SOFTM-MOBILE-SEARCH-MENU START 날짜:20261027 : 닫힌 지도에는 메뉴와 입력된 검색어 표식을 함께 남겨 검색 맥락을 보존 */
 @media(max-width:1000px) {
  body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active.care-mobile-map-menu-collapsed[data-care-mode="map"] {
-  --care-focus-bottom:env(safe-area-inset-bottom);
+  --care-focus-bottom:calc(64px + env(safe-area-inset-bottom));
  }
- body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active.care-mobile-map-menu-collapsed[data-care-mode="map"] :is(.care-mobile-focus-top,.care-mobile-focus-dock,.care-mobile-focus-side,.map-controls,.care-region-research,.care-location-state,.map-status,.care-list-ad-zone,.layout>.results,.layout>.care-saved-panel) {
+ body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active.care-mobile-map-menu-collapsed[data-care-mode="map"] :is(.care-mobile-focus-top,.care-mobile-focus-dock,.care-mobile-focus-side,.care-region-research,.care-location-state,.map-status,.care-list-ad-zone) {
   opacity:0!important;
   visibility:hidden!important;
   pointer-events:none!important;
@@ -334,3 +328,47 @@ body.care-map-page.care-initial-location-loading #mapLoading small { display:blo
  body.care-mobile-focus-active.care-focus-saved[data-care-panel="route"] [data-route-back]{position:fixed;top:4px;left:8px;z-index:7;min-height:48px;margin:0;padding:6px;border:0;background:white;font-size:13px}
  body.care-mobile-focus-active.care-focus-saved[data-care-panel="route"] .care-saved-heading h2{display:none}
 }
+
+@media(max-width:1000px){
+ body.care-mobile-focus-active.care-focus-saved .care-saved-heading>div{flex:1 0 100%;text-align:center}
+ body.care-mobile-focus-active.care-focus-saved .care-saved-heading-actions{display:flex;gap:8px}
+}
+.care-saved-heading-actions [data-photo-compare]{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;white-space:nowrap;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#245c4e}
+
+/* 20261212: route map keeps the same three actions as the saved list. */
+.care-mobile-route-actions{display:none}
+@media(max-width:1000px){
+ body.care-mobile-focus-active.care-focus-saved[data-care-panel="route"][data-care-view="map"] .care-mobile-route-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;position:fixed;left:0;right:0;bottom:var(--care-mobile-tab-space,var(--care-focus-bottom,58px));padding:10px;box-sizing:border-box;background:#fff;border-top:1px solid #dce7e3;z-index:190}
+ .care-mobile-route-actions button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:46px;padding:8px 4px;border:1px solid #cfe0d9;border-radius:10px;background:#fff;color:#245c4e;font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
+ .care-mobile-route-actions [data-mobile-route-action="compare"]{background:#004d46;color:#fff;border-color:#004d46}
+ .care-mobile-route-actions button:disabled{background:#eef2f6;color:#66798a;border-color:#dce5ee;cursor:default;opacity:.65}
+ .care-mobile-route-actions button:focus-visible{outline:3px solid #276bca;outline-offset:2px}
+ .care-mobile-route-actions svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ body.care-mobile-focus-active.care-focus-saved[data-care-panel="route"][data-care-view="map"] .care-mobile-focus-dock{display:none!important}
+ body.care-mobile-focus-active.care-focus-saved[data-care-panel="route"][data-care-view="map"] .care-simulation{bottom:calc(var(--care-mobile-tab-space,var(--care-focus-bottom,58px)) + 74px)}
+}
+/* Saved list: one compact header row, directly above the cards. */
+@media(max-width:1000px){
+ body.care-mobile-focus-active.care-focus-saved:not([data-care-panel="route"]) .care-saved-heading{height:60px;padding:8px 12px 8px 80px;align-items:flex-start;justify-content:space-between;flex-wrap:nowrap;gap:6px}
+ body.care-mobile-focus-active.care-focus-saved:not([data-care-panel="route"]) .care-saved-heading>div{flex:1 1 auto;min-width:0;text-align:left;align-self:center}
+ body.care-mobile-focus-active.care-focus-saved:not([data-care-panel="route"]) .care-saved-heading h2{margin:0;font-size:16px;line-height:36px}
+ body.care-mobile-focus-active.care-focus-saved:not([data-care-panel="route"]) .care-saved-heading-actions{flex:none;gap:6px;align-self:flex-start;margin:0}
+ body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active.care-focus-saved:not([data-care-panel="route"])[data-care-mode="map"][data-care-workspace] .layout>.care-saved-panel{padding-top:64px!important;scroll-padding-top:64px}
+}
+
+/* Collapsed map tools retain location/zoom and a compact menu return button. */
+@media(max-width:1000px){
+ body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active.care-mobile-map-menu-collapsed[data-care-mode="map"] .care-mobile-focus-menu{
+  top:calc(12px + env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:auto;
+ }
+ body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active.care-mobile-map-menu-collapsed[data-care-mode="map"] .map-controls{
+  top:calc(62px + env(safe-area-inset-top))!important;left:max(12px,env(safe-area-inset-left))!important;right:auto!important;bottom:auto!important;
+  display:flex!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+ }
+}
+
+@media(max-width:1000px){
+ .care-mobile-focus-chips [data-mobile-focus="filter"].has-active-filters{background:#004d46;color:#fff}
+}
+
+.care-mobile-focus-search-tools{display:contents}

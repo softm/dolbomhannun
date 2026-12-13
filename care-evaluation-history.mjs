@@ -16,7 +16,7 @@ export function evaluationHtml(item={}){
 export function mountEvaluation(host,row,type,history=[],onChange){
  const items=evaluationsFor(row,type,history),fallback={grade:row.g,score:row.es,date:row.ed,year:row.ey};
  host.classList.add('care-evaluation-history');host.removeAttribute('aria-busy');
- host.innerHTML=`<header><h3>영역별 평가</h3>${items.length?`<label>평가연도 <select aria-label="평가연도 선택">${items.map((item,i)=>`<option value="${i}">${esc([item.evaluation||item.year&&item.year+'년 평가',item.service].filter(Boolean).join(' · ')||'평가연도 미확인')}</option>`).join('')}</select></label>`:'<span>공개 평가이력 미확인</span>'}</header><div data-evaluation-detail></div>`;
+ host.innerHTML=`<header><h3>영역별 평가</h3>${items.length?`<label><select aria-label="평가연도 선택">${items.map((item,i)=>`<option value="${i}">${esc([item.evaluation||item.year&&item.year+'년 평가',item.service].filter(Boolean).join(' · ')||'평가연도 미확인')}</option>`).join('')}</select></label>`:'<span>공개 평가이력 미확인</span>'}</header><div data-evaluation-detail></div>`;
  const apply=index=>{const item=items[index]||fallback;host.querySelector('[data-evaluation-detail]').innerHTML=evaluationHtml(item);onChange?.(item);};
  host.querySelector('select')?.addEventListener('change',e=>apply(Number(e.target.value)));apply(0);
 }

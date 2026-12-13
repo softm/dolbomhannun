@@ -32,7 +32,7 @@
                 <button type="button" data-mobile-focus="close" aria-label="지도 도구 숨기기" title="지도 도구 숨기기">${svg('close')}</button>
             </div>
             <form id="careMobileFocusSearch" class="care-mobile-focus-search" role="search" aria-label="전체 지도 검색" aria-hidden="true" hidden>
-                <button type="button" data-mobile-focus="exit" aria-label="전체 지도 닫기">${svg('back')}</button>
+                <button type="button" data-mobile-focus="exit" aria-label="검색창 닫기">${svg('back')}</button>
                 <input type="search" aria-label="지도에서 지역·기관 검색" placeholder="지역·기관명 검색" autocomplete="off">
                 <button type="button" data-mobile-focus="voice" aria-label="음성검색">${svg('voice')}</button>
                 <button type="submit" aria-label="검색">${svg('search')}</button>
@@ -40,8 +40,13 @@
         </div>
         <button type="button" class="care-mobile-focus-menu" data-mobile-focus="menu" aria-label="지도 메뉴 열기" title="지도 메뉴 열기" hidden>${svg('menu')}</button>
         <button type="button" class="care-mobile-focus-query-status" data-mobile-focus="query-status" aria-controls="careMobileFocusSearch" hidden>${svg('search')}<span data-focus-query-status></span></button>
-        <div class="care-mobile-focus-side"><button type="button" data-mobile-focus="layers" aria-label="기본지도로 전환" aria-pressed="true">${svg('layers')}</button><!-- SOFTM-MOBILE-IMMERSIVE 날짜:20261010 : 지도변경 바로 아래에 확장·축소를 두어 카카오맵식 조작 흐름을 맞춤 --><button type="button" data-mobile-focus="fullscreen" aria-label="지도만 크게 보기" aria-pressed="false" title="지도만 크게 보기">${svg('fullscreen')}</button><button type="button" data-mobile-focus="share" aria-label="현재 지도 공유" title="현재 지도 공유">${svg('share')}</button></div><nav class="care-mobile-focus-dock" aria-label="전체 지도 도구"><button type="button" data-mobile-focus="list" aria-expanded="false">${svg('list')}<span>목록 <b data-focus-count>0</b></span></button><button type="button" data-mobile-focus="saved" aria-expanded="false">${svg('saved')}<span>담은기관 <b data-focus-saved>0</b></span></button><button type="button" data-mobile-focus="more" aria-haspopup="dialog">${svg('more')}<span>더보기</span></button></nav>`;
+        <div class="care-mobile-focus-side"><button type="button" data-mobile-focus="layers" aria-label="기본지도로 전환" aria-pressed="true">${svg('layers')}</button><button type="button" data-mobile-focus="share" aria-label="현재 지도 공유" title="현재 지도 공유">${svg('share')}</button></div><nav class="care-mobile-focus-dock" aria-label="전체 지도 도구"><button type="button" data-mobile-focus="list" aria-expanded="false">${svg('list')}<span>목록 <b data-focus-count>0</b></span></button><button type="button" data-mobile-focus="saved" aria-expanded="false">${svg('saved')}<span>담은기관 <b data-focus-saved>0</b></span></button><button type="button" data-mobile-focus="more" aria-haspopup="dialog">${svg('more')}<span>더보기</span></button></nav>`;
         /** SOFTM-MOBILE-SEARCH-MENU END */
+        const searchTools = document.createElement('div');
+        searchTools.className = 'care-mobile-focus-search-tools';
+        const filterTool = ui.querySelector('[data-mobile-focus="filter"]');
+        filterTool.before(searchTools);
+        searchTools.append(filterTool, ui.querySelector('[data-mobile-focus="search"]'));
         document.body.append(ui); // SOFTM-DOCK-OVERLAY 날짜:20261005 : 지도 겹침 영역 밖에 두어 메뉴가 목록 위에 실제로 떠 있게 함
         const searchForm = ui.querySelector('.care-mobile-focus-search');
         const searchToggle = ui.querySelector('[data-mobile-focus="search"]');
@@ -54,27 +59,10 @@
         const savedClose = document.createElement('button');
         savedClose.type = 'button'; savedClose.className = 'care-focus-saved-close'; savedClose.textContent = '지도 계속 보기 ↓';
         saved.prepend(savedClose);
-        /** SOFTM-SAVED-FULL START 날짜:20261007 : 기관 목록을 먼저 읽도록 보조 행동과 브리핑을 더보기로 모음 */
-        const savedMore = document.createElement('details');
-        savedMore.className = 'care-saved-more';
-        savedMore.innerHTML = '<summary>더보기</summary><div class="care-saved-more-content"><div class="care-saved-more-actions"><button type="button" data-saved-extra="photo">사진 비교</button><button type="button" data-saved-extra="share">공유</button><button type="button" data-saved-extra="clear">비우기</button></div></div>';
-        saved.querySelector('.care-saved-heading').after(savedMore);
-        const insights = saved.querySelector('.care-insights');
-        const insightsAnchor = document.createComment('saved insights position');
-        insights.before(insightsAnchor);
-        savedMore.addEventListener('click', event => {
-            const action = event.target.closest('[data-saved-extra]')?.dataset.savedExtra;
-            const selector = {photo:'[data-photo-compare]',share:'[data-basket-share]',clear:'[data-basket-clear]'}[action];
-            if (!selector) return;
-            saved.querySelector(selector)?.click();
-        });
+        // Saved actions remain directly available in the heading on every viewport.
         function arrangeSaved(active) {
-            savedMore.open = false;
             savedClose.textContent = active ? '← 지도' : '지도 계속 보기 ↓';
-            if (active) savedMore.querySelector('.care-saved-more-content').append(insights);
-            else insightsAnchor.after(insights);
         }
-        /** SOFTM-SAVED-FULL END */
         let enabled = false, drag = null, filterWasOpen = false, voiceFromMobileSearch = false;
         /** SOFTM-MOBILE-SEARCH-MENU START 날짜:20261026 : 검색 포커스와 전체 도구 접힘을 서로 독립된 명시 상태로 관리 */
         function setSearchOpen(active, { focus = false, returnFocus = false } = {}) {
@@ -107,25 +95,13 @@
         });
         searchForm.addEventListener('keydown', event => {
             if (event.key !== 'Escape') return;
-            event.preventDefault();
+            event.preventDefault();event.stopPropagation();
             setSearchOpen(false, { returnFocus:true });
         });
         document.addEventListener('pointerdown', event => {
             if (enabled && !searchForm.hidden && !searchForm.contains(event.target) && !searchToggle.contains(event.target)) setSearchOpen(false);
         }, true);
         /** SOFTM-MOBILE-SEARCH-MENU END */
-        /** SOFTM-MOBILE-IMMERSIVE START 날짜:20261010 : 지도만 볼 때 검색·목록 등 주변 오버레이를 접고 토글 하나로 복귀 */
-        const fullscreenButton = ui.querySelector('[data-mobile-focus="fullscreen"]');
-        function setImmersive(active) {
-            body.classList.toggle('care-mobile-map-immersive', active);
-            fullscreenButton.setAttribute('aria-pressed', String(active));
-            fullscreenButton.setAttribute('aria-label', active ? '전체 지도 도구 보이기' : '지도만 크게 보기');
-            fullscreenButton.title = fullscreenButton.getAttribute('aria-label');
-            fullscreenButton.innerHTML = svg(active ? 'minimize' : 'fullscreen');
-            if (active) closeSheet();
-            root.setTimeout(config.resize, 0);
-        }
-        /** SOFTM-MOBILE-IMMERSIVE END */
         function closeSheet() {
             /** SOFTM-ROUTE-MAP START 날짜:20261007 : Esc도 완료 경로를 지우지 않고 먼저 경로 목록으로 복귀 */
             if (body.dataset.careWorkspace === 'saved' && body.dataset.carePanel === 'route' && body.dataset.careView === 'map') {
@@ -144,6 +120,39 @@
         routeNav.setAttribute('aria-label', '경로 지도 도구');
         routeNav.innerHTML = '<button type="button" data-care-view="list">← 담은기관</button><strong>방문 경로</strong><button type="button" data-saved-fit>전체 경로</button>';
         document.body.append(routeNav);
+        // Route-map actions reuse the saved-panel handlers and their availability.
+        const routeActions = document.createElement('nav');
+        routeActions.className = 'care-mobile-route-actions';
+        routeActions.setAttribute('aria-label', '방문 경로 주요 행동');
+        const routeActionDefs = [
+            ['compare','비교하기','.care-route-actions [data-basket-open]','<path d="M3 4h7v16H3zM14 4h7v16h-7z"/>'],
+            ['route','경로탐색','[data-route-run]','<path d="M4 5h10a5 5 0 0 1 0 10H8m4-4-4 4 4 4"/>'],
+            ['report','보고서','[data-route-report]','<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/>']
+        ];
+        routeActions.innerHTML = routeActionDefs.map(([key,label,,path])=>`<button type="button" data-mobile-route-action="${key}" disabled><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg><span>${label}</span></button>`).join('');
+        document.body.append(routeActions);
+        function syncRouteActions() {
+            const count = root.CareMapExperience?.rows().length || 0;
+            for (const [key,label,selector] of routeActionDefs) {
+                const source=saved.querySelector(selector),button=routeActions.querySelector(`[data-mobile-route-action="${key}"]`);
+                button.disabled=!source || source.disabled || count < (key==='compare'?2:1);
+                const busy=source?.getAttribute('aria-busy')==='true';
+                button.setAttribute('aria-busy',String(busy));
+                const text=button.querySelector('span'),value=busy?'탐색 중…':label;
+                if(text.textContent!==value)text.textContent=value;
+            }
+        }
+        routeActions.addEventListener('click',event=>{
+            const button=event.target.closest('[data-mobile-route-action]');
+            if(!button)return;
+            syncRouteActions();
+            if(button.disabled)return;
+            const definition=routeActionDefs.find(([key])=>key===button.dataset.mobileRouteAction);
+            saved.querySelector(definition[2])?.click();
+        });
+        new MutationObserver(syncRouteActions).observe(saved,{subtree:true,childList:true,attributes:true,attributeFilter:['disabled','aria-busy']});
+        syncRouteActions();
+
         savedClose.onclick = () => {
             if (body.dataset.carePanel === 'route' && document.querySelector('.care-route-output')?.dataset.phase === 'success') {
                 document.querySelector('.care-view-switch [data-care-view="map"]').click();
@@ -153,6 +162,7 @@
         let previousRoutePanel = false; // SOFTM-ROUTE-MAP 날짜:20261007 : 경로 편집 첫 진입에서 출발지 입력을 즉시 노출
         function update() {
             if (!enabled) return;
+            syncRouteActions();
             const isSaved = body.dataset.careWorkspace === 'saved';
             if (body.classList.contains('care-focus-saved') !== isSaved) body.classList.toggle('care-focus-saved', isSaved);
             if (isSaved) { if (body.classList.contains('care-focus-list')) body.classList.remove('care-focus-list'); saved.inert = false; }
@@ -204,6 +214,8 @@
             /** SOFTM-TYPE-SELECTOR END */
             const filtered = document.querySelector('.care-mobile-filter-toggle')?.classList.contains('has-active-filters');
             const filterCount = document.querySelector('.care-mobile-filter-toggle')?.dataset.filterCount;
+            ui.querySelector('[data-mobile-focus="filter"]').classList.toggle('has-active-filters', Boolean(filtered));
+            ui.querySelector('[data-mobile-focus="filter"]').setAttribute('aria-label', filtered ? `필터 ${filterCount}개 적용됨` : '필터 열기');
             setText('[data-focus-filter]', filtered ? `필터 · ${filterCount || '설정됨'}` : '필터'); // SOFTM-MOBILE-CHIPS 날짜:20261010 : 모바일 칩 문구를 짧게 줄여 지도 가림을 줄임
             /* SOFTM-MAP-STYLE END */
             const filterOpen = body.classList.contains('care-mobile-filters-open');
@@ -229,7 +241,7 @@
             const button = event.target.closest('[data-mobile-focus]');
             if (!button) return;
             const action = button.dataset.mobileFocus;
-            if (action === 'exit') leave();
+            if (action === 'exit') setSearchOpen(false, { returnFocus:true });
             else if (action === 'search') setSearchOpen(searchForm.hidden, { focus:searchForm.hidden, returnFocus:!searchForm.hidden });
             else if (action === 'close') setMenuCollapsed(true);
             else if (action === 'menu') setMenuCollapsed(false);
@@ -239,7 +251,6 @@
             else if (action === 'voice') { voiceFromMobileSearch = true; document.querySelector('.care-voice-trigger')?.click(); }
             else if (action === 'share') document.getElementById('shareBtn')?.click(); // SOFTM-MAP-SHARE 날짜:20261007 : 기존 위치·배율·조건 공유 처리를 재사용
             else if (action === 'more') document.querySelector('.care-menu-trigger')?.click();
-            else if (action === 'fullscreen') setImmersive(!body.classList.contains('care-mobile-map-immersive'));
             else if (action === 'filter') {
                 if (body.dataset.careWorkspace === 'saved') closeSheet();
                 document.querySelector('.care-mobile-filter-toggle')?.click();
@@ -273,17 +284,19 @@
             ui.hidden = !enabled;
             body.classList.toggle('care-mobile-focus-active', enabled);
             root.CareListAds?.setFocus(enabled);
-            arrangeSaved(enabled); // SOFTM-SAVED-FULL 날짜:20261007 : 모바일 진입에서만 보조 정보를 더보기로 이동
+            arrangeSaved(enabled);
             if (enabled) {
-                body.classList.remove('care-mobile-map-menu-collapsed');
-                menuButton.hidden = true;
+                const collapsed = Boolean(document.querySelector('.care-type-menu-item[aria-current="true"]')) && body.dataset.careWorkspace !== 'saved';
+                body.classList.toggle('care-mobile-map-menu-collapsed', collapsed);
+                menuButton.hidden = !collapsed;
+                if (collapsed) closeSheet();
                 setSearchOpen(false);
                 input.value = original.value; update();
-                ui.querySelector('[data-mobile-focus="type"]').focus({ preventScroll:true });
+                (collapsed ? menuButton : ui.querySelector('[data-mobile-focus="type"]')).focus({ preventScroll:true });
             } // SOFTM-MOBILE-SEARCH-MENU 날짜:20261026 : 지도 진입은 검색창을 접은 도구 한 행에서 시작
         }
         function exit() {
-            arrangeSaved(false); // SOFTM-SAVED-FULL 날짜:20261007 : PC 복귀 시 기존 브리핑 위치를 보존
+            arrangeSaved(false);
             enabled = false; filterWasOpen = false; voiceFromMobileSearch = false; ui.hidden = true;
             searchForm.hidden = true; searchForm.setAttribute('aria-hidden', 'true'); searchToggle.setAttribute('aria-expanded', 'false'); menuButton.hidden = true;
             body.classList.remove('care-mobile-focus-active','care-focus-saved','care-mobile-map-immersive','care-mobile-search-open','care-mobile-map-menu-collapsed'); // SOFTM-MOBILE-SEARCH-MENU 날짜:20261026 : 전체지도 종료 뒤 접힘 상태가 다음 진입에 남지 않도록 초기화

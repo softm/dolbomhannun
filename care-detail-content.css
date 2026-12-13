@@ -28,3 +28,285 @@
 .care-staff-bars{display:grid;gap:10px;margin-bottom:18px}.care-staff-bars>div{display:grid;grid-template-columns:100px minmax(70px,1fr) 55px;align-items:center;gap:10px;font-size:13px}.care-staff-bars b{text-align:right}
 @media(max-width:640px){:is(#detailSheet,.hc-family-detail) .hc-facility-detail-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.care-staff-bars>div{grid-template-columns:90px minmax(40px,1fr) 45px}}
 @media(min-width:641px){:is(#detailSheet,.hc-family-detail) .hc-facility-detail-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+/* Detail plan: compact shared categories and facts. */
+.care-staff-category{margin:14px 0}.care-staff-category h4{font-size:15px;margin:0 0 10px}.care-staff-category dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;margin:0}.care-staff-category dl>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #e3ece7}.care-staff-category dt{font-size:13px;color:#48675a}.care-staff-category dd{font-size:15px;font-weight:750;margin:0;white-space:nowrap}
+.care-tenure-track{height:auto;min-height:48px;overflow-x:auto;border-radius:10px}.care-tenure-track>span{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:92px;padding:8px 6px;box-sizing:border-box;font-size:11px;color:#102f24;text-align:center;white-space:normal}.care-tenure-track>span:nth-child(n+3){color:white}.care-tenure-track b{font-size:14px;margin-top:4px}.care-tenure-empty{width:100%;color:#526e61!important}
+.care-program-select{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:700;margin:0 0 14px}.care-program-select select{min-width:0;max-width:100%;flex:1;border:1px solid #c3d9cf;border-radius:10px;background:white;color:#21483e;min-height:44px;font:inherit;padding:8px}
+.hc-facility-programs{display:grid;gap:12px}.hc-facility-programs article{padding:16px;border:1px solid #d8e6df;border-radius:14px;background:#f4faf7}.hc-facility-programs h4{margin:12px 0;font-size:17px}.care-program-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}.care-program-facts>div{padding:10px;background:white;border-radius:10px;min-width:0}.care-program-facts dt{font-size:12px;color:#60776c}.care-program-facts dd{margin:6px 0 0;font-weight:750;font-size:15px;overflow-wrap:anywhere}
+.care-photo-category-tabs{display:flex;gap:8px;overflow:auto;padding:4px 0 14px}.care-photo-category-tabs button{flex:none;min-height:42px;border:1px solid #c5dacf;border-radius:22px;background:#fff;color:#285a48;padding:8px 14px;font:inherit;font-size:13px}.care-photo-category-tabs button[aria-selected=true]{background:#14594c;color:white;border-color:#14594c}
+.care-capacity-summary,[data-capacity-summary]{font-size:16px!important;line-height:1.65;overflow-wrap:anywhere}.care-capacity-summary{padding:14px;background:#eef7f3;border-radius:12px;font-weight:700;color:#21483e}
+body.care-map-page #detailSheet .care-detail-name-bar{flex-wrap:wrap;align-items:center}body.care-map-page #detailSheet #detailName{flex:1 0 100%;width:100%;margin:0 0 5px}body.care-map-page #detailSheet .care-detail-share{display:grid;place-items:center;width:36px;height:36px;border:1px solid #b8d5ca;border-radius:8px;background:#edf6f2;color:#245c4e;padding:7px}.care-detail-share svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}.care-detail-service-row .hc-facility-badges{display:flex;flex-wrap:wrap;gap:6px}.care-detail-service-row .hc-facility-badge{font-size:11px}
+@media(max-width:640px){.care-staff-category dl{gap:0 12px}.care-program-facts{grid-template-columns:1fr 1fr}.care-program-facts>div:last-child{grid-column:1/-1}}
+:is(#detailSheet,.hc-family-detail) .hc-facility-programs{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:640px){:is(#detailSheet,.hc-family-detail) .hc-facility-programs{grid-template-columns:1fr}:is(#detailSheet,.hc-family-detail) .care-program-facts{grid-template-columns:repeat(3,minmax(0,1fr))}:is(#detailSheet,.hc-family-detail) .care-program-facts>div:last-child{grid-column:auto}}
+/* 20261212: shared staff composition, capacity cards and compact title actions. */
+.care-staff-updated{color:#b13932;font-size:12px;text-align:right;margin:0 0 12px}
+.care-staff-overview{display:grid;grid-template-columns:180px minmax(0,1fr);align-items:center;gap:20px}
+.care-staff-donut{position:relative;width:180px;max-width:100%;margin:auto;aspect-ratio:1}.care-staff-donut svg{width:100%;height:100%;overflow:visible}.care-staff-donut circle[role=button]{cursor:pointer;transition:stroke-width .15s}.care-staff-donut circle[role=button]:is(:hover,:focus){stroke-width:18;outline:none;filter:brightness(.9)}.care-staff-donut>div{position:absolute;inset:25%;display:flex;flex-direction:column;justify-content:center;align-items:center;pointer-events:none}.care-staff-donut small{font-size:12px;color:#5b7067}.care-staff-donut strong{font-size:25px;white-space:nowrap;color:#173f36}
+.care-staff-groups details{border-bottom:1px solid #dfe9e4}.care-staff-groups summary{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:48px;padding:8px 0;font-size:13px;list-style:none}.care-staff-groups summary::-webkit-details-marker{display:none}.care-staff-groups summary>i{width:10px;height:10px;flex:none;border-radius:50%;background:var(--staff-color)}.care-staff-groups summary>span{flex:1}.care-staff-groups summary>b{white-space:nowrap}.care-staff-groups summary small{color:#61786c;font-size:12px;font-weight:400;margin-left:5px}.care-staff-groups summary:after{content:'⌄';margin-left:4px}.care-staff-groups details[open] summary:after{content:'⌃'}
+.care-staff-role-bars{padding:0 0 12px 18px;display:grid;gap:10px}.care-staff-role-bars>div{position:relative;display:flex;justify-content:space-between;gap:8px;padding-bottom:8px;font-size:12px}.care-staff-role-bars i{position:absolute;bottom:0;left:0;height:4px;border-radius:4px;background:var(--staff-color)}.care-staff-zero{margin-top:12px;font-size:12px;color:#63776e}.care-staff-zero summary{cursor:pointer;min-height:32px;line-height:32px}.care-staff-zero p,.care-staff-data-note{font-size:12px!important;line-height:1.65;color:#64796f}.care-staff-category h4{margin-bottom:12px}
+.care-capacity-top{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.care-capacity-top article{border-radius:12px;background:#f1f0eb;padding:14px;min-width:0}.care-capacity-top article>span{display:block;font-size:13px;font-weight:700;color:#344d41}.care-capacity-top strong{display:block;font-size:24px;line-height:1.3;margin:5px 0;color:#214b3d}.care-capacity-top small{font-size:13px;font-weight:600;display:block;color:#3c5146;line-height:1.6}.care-capacity-top .care-capacity-top-vacancy{background:#fbecdf}.care-capacity-top-vacancy strong{color:#a64720}
+body.care-map-page #detailSheet .care-detail-name-bar{display:grid;grid-template-columns:minmax(0,1fr) auto auto 32px;gap:5px;align-items:start;padding-right:0}
+body.care-map-page #detailSheet #detailName{width:auto;min-width:0;flex:none;margin:0;font-size:17px;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+body.care-map-page #detailSheet :is(#detailFullPage,#detailOfficial){padding:7px 6px;min-height:32px;box-sizing:border-box;border-radius:8px;font-size:11px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;border:1px solid #b9d9cb}
+body.care-map-page #detailSheet #detailFullPage{background:#e5f3ed;color:#16694e}body.care-map-page #detailSheet #detailOfficial{background:#edf4ff;color:#235c9d;border-color:#c4d5ec}body.care-map-page #detailSheet #detailShare{width:32px;height:32px;background:#f1ecfb;color:#7251a6;border-color:#d6c9e9;padding:6px}
+:is(#detailSheet,.hc-family-detail) .hc-facility-badge-trait[data-trait=insurance]{background:#fff2dc;color:#8c601a;border-color:#e7d0a6}:is(#detailSheet,.hc-family-detail) .hc-facility-badge-trait[data-trait=safety]{background:#e9f0fb;color:#315f95;border-color:#c4d7ec}:is(#detailSheet,.hc-family-detail) .hc-facility-badge-trait[data-trait=program]{background:#f0eafa;color:#72529b;border-color:#d8c9eb}
+@media(max-width:640px){.care-staff-overview{grid-template-columns:1fr;gap:8px}.care-staff-donut{width:160px}.care-staff-groups summary{font-size:13px}.care-capacity-top article{padding:12px}.care-staff-groups{min-width:0}}
+/* Summary keeps contact and registration information alongside top capacity cards. */
+.care-summary-contact,.care-summary-registration{margin-top:24px;padding-top:20px;border-top:1px solid #dbe6e0}.care-summary-contact h3,.care-summary-registration h3{font-size:18px;color:#21483e;margin:0 0 16px}
+:is(.care-summary-contact,.care-summary-registration) .hc-facility-detail-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;margin:0}
+:is(.care-summary-contact,.care-summary-registration) .hc-facility-detail-list>div{display:block;min-width:0;padding:14px 0;border-bottom:1px solid #e4ece8}.care-summary-contact .hc-facility-detail-list>div:first-child{grid-column:1/-1}
+:is(.care-summary-contact,.care-summary-registration) dt{font-size:13px;color:#60766b;margin-bottom:8px}:is(.care-summary-contact,.care-summary-registration) dd{margin:0;font-size:15px;line-height:1.65;overflow-wrap:anywhere;white-space:pre-line}:is(.care-summary-contact,.care-summary-registration) a{color:#196d58}
+.care-summary-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.care-summary-actions :is(a,button){display:inline-flex;align-items:center;min-height:40px;padding:7px 12px;border:1px solid #c5d9d0;border-radius:9px;background:#f1f8f4;color:#235b49;font:inherit;font-size:13px;text-decoration:none;cursor:pointer}
+@media(max-width:640px){:is(.care-summary-contact,.care-summary-registration) .hc-facility-detail-list{grid-template-columns:1fr}}
+/* Compact reference layout: evaluation | vacancy/capacity, with gender counts. */
+.care-capacity-top strong em{font-size:14px;font-style:normal;font-weight:750;color:#303f36}.care-capacity-top .care-top-evaluation strong{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px}.care-top-caregivers{margin:0 0 12px!important;font-size:12px!important;color:#466358!important}.care-top-caregivers b{font-size:14px}.care-top-caregivers span{font-size:11px;color:#6b7e73}
+
+/* Shared program overview, filters and frequency groups for both detail views. */
+.care-program-overview{padding:18px;background:#f0f7f4;border:1px solid #d8e6df;border-radius:14px}.care-program-overview>strong{font-size:21px;color:#21483e}.care-program-overview>p{margin:10px 0 0;font-size:13px;line-height:1.7;color:#526d62}
+.care-program-composition{display:flex;gap:3px;height:14px;margin-top:14px;border-radius:8px;overflow:hidden}.care-program-visual [data-program-tone=cognitive]{--program-color:#7756a3;--program-tint:#f1ebfa}.care-program-visual [data-program-tone=exercise]{--program-color:#207c68;--program-tint:#e6f5ef}.care-program-visual [data-program-tone=other]{--program-color:#5c7290;--program-tint:#edf1f7}.care-program-composition>span{background:var(--program-color);min-width:3px}
+.care-program-filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.care-program-filters button{min-height:44px;padding:8px 13px;border:1px solid #cbded5;border-radius:24px;background:#fff;color:#345c4e;font:inherit;cursor:pointer}.care-program-filters button[aria-pressed=true]{background:#176c58;border-color:#176c58;color:#fff}.care-program-filters button:focus-visible{outline:3px solid #3e91cb;outline-offset:2px}
+.care-program-group>h4{margin:22px 0 12px;font-size:17px;color:#21483e}.care-program-group>h4>span{margin-left:6px;font-size:13px;color:#60776c;font-weight:400}
+:is(#detailSheet,.hc-family-detail) .care-program-visual .hc-facility-programs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+:is(#detailSheet,.hc-family-detail) .care-program-visual article{min-width:0;padding:16px;background:#fff;border:1px solid #d8e6df;border-radius:14px}
+.care-program-visual article>.hc-facility-badge{display:inline-block;border-radius:20px;padding:5px 9px;color:var(--program-color);background:var(--program-tint);font-size:12px}.care-program-visual h5{margin:12px 0 8px;font-size:18px;line-height:1.4;color:#21483e}.care-program-cycle{margin:0 0 14px;font-weight:700;color:#365f52;font-size:15px}
+:is(#detailSheet,.hc-family-detail) .care-program-visual .care-program-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px}:is(#detailSheet,.hc-family-detail) .care-program-visual .care-program-facts>div{display:block;grid-column:auto;padding:8px;background:#f4f8f6;min-width:0}:is(#detailSheet,.hc-family-detail) .care-program-visual .care-program-facts dd{margin:5px 0 0;font-size:14px}
+.care-program-original{margin-top:18px}.care-program-original>summary{padding:12px;cursor:pointer;color:#365f52;font-weight:700}.care-program-visual [hidden]{display:none!important}
+@media(min-width:1280px){:is(#detailSheet,.hc-family-detail) .care-program-visual .hc-facility-programs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){:is(#detailSheet,.hc-family-detail) .care-program-visual .hc-facility-programs{grid-template-columns:1fr}}
+/* Compact controls beside the badges; retain the toolbar after scrolling. */
+body.care-map-page #detailSheet .care-detail-toolbar :is(.care-detail-resize,.detail-close){flex:none;width:32px;min-width:32px;height:32px;min-height:32px;padding:4px;margin:0;border-radius:7px}
+body.care-map-page #detailSheet .care-detail-toolbar .detail-close{font-size:22px;line-height:1}
+body.care-map-page #detailSheet .care-detail-size-icon{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.care-map-page #detailSheet .care-detail-resize span{display:none}
+body.care-map-page #detailSheet .care-detail-resize[aria-expanded=false] .reduce,body.care-map-page #detailSheet .care-detail-resize[aria-expanded=true] .enlarge{display:none}
+body.care-map-page #detailSheet[data-detail-at-top=true] .care-detail-toolbar{position:absolute;top:22px;right:14px;bottom:auto;left:auto;width:68px;min-height:0;padding:0;gap:4px;flex-direction:row;z-index:30;background:transparent;border:0}
+body.care-map-page #detailSheet[data-detail-at-top=true] .care-detail-context{display:none}
+body.care-map-page #detailSheet[data-detail-at-top=true] .care-detail-toolbar::before{display:none}
+body.care-map-page #detailSheet[data-detail-at-top=true] .care-compact-head{padding-top:22px}
+body.care-map-page #detailSheet .care-detail-service-row{padding-right:76px;min-height:36px;box-sizing:border-box}
+body.care-map-page #detailSheet::before{content:'';position:absolute;top:7px;left:50%;width:34px;height:4px;transform:translateX(-50%);background:#c6d6d0;border-radius:9px;z-index:31;pointer-events:none}
+body.care-map-page #detailSheet[data-detail-at-top=false] .care-detail-toolbar{min-height:40px;padding:6px 8px 2px}
+body.care-map-page #detailSheet[data-detail-at-top=false] .care-detail-toolbar::before{display:none}
+/* Keep controls and source dates in their section title row. */
+:is(#detailSheet,.hc-family-detail) .care-evaluation-history header{flex-wrap:nowrap;gap:10px;align-items:center}
+:is(#detailSheet,.hc-family-detail) .care-evaluation-history header h3{flex:none;white-space:nowrap;font-size:17px}
+:is(#detailSheet,.hc-family-detail) .care-evaluation-history header label{min-width:0;flex:1;justify-content:flex-end;margin:0}
+:is(#detailSheet,.hc-family-detail) .care-evaluation-history header select{width:100%;min-width:0;max-width:300px;font-size:12px;padding:8px 6px;min-height:36px;text-overflow:ellipsis}
+.care-detail-heading-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-width:0}
+:is(#detailSheet,.hc-family-detail) .care-detail-heading-row h3{flex:none;margin:0;font-size:17px}
+:is(#detailSheet,.hc-family-detail) .care-detail-heading-row .care-staff-updated{margin:0;color:#b13932;font-size:12px;line-height:1.4;text-align:right}
+:is(#detailSheet,.hc-family-detail) .hc-facility-detail-heading:has(.care-staff-updated){display:block;margin-bottom:16px}
+@media(max-width:400px){:is(#detailSheet,.hc-family-detail) .care-evaluation-history header h3{font-size:15px}:is(#detailSheet,.hc-family-detail) .care-detail-heading-row .care-staff-updated{font-size:11px}}
+/* Badge strip: at most two rows, with horizontal touch/keyboard scrolling. */
+:is(#detailSheet,.hc-family-detail) .hc-facility-badges{display:block;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;padding-bottom:4px}
+:is(#detailSheet,.hc-family-detail) .hc-facility-badges .hc-facility-badge{white-space:nowrap;justify-self:start;max-width:none}
+:is(#detailSheet,.hc-family-detail) .hc-facility-badges:focus-visible{outline:2px solid #16836d;outline-offset:2px;border-radius:8px}
+.hc-family-title-row>div{min-width:0;flex:1}
+
+:is(#detailSheet,.hc-family-detail) .care-badge-scroll-row{display:flex;align-items:center;gap:4px;width:max-content;margin:0 0 4px}
+:is(#detailSheet,.hc-family-detail) .care-badge-scroll-row .hc-facility-badge{flex:none;margin:0}
+/* Use the space beneath the compact controls for the second badge row. */
+body.care-map-page #detailSheet .care-detail-service-row{padding-right:0}
+body.care-map-page #detailSheet .hc-facility-badges{overflow:visible;padding-bottom:0}
+body.care-map-page #detailSheet .care-badge-scroll-row{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;min-height:28px;margin-bottom:4px}
+body.care-map-page #detailSheet .care-badge-scroll-row::-webkit-scrollbar{display:none}
+body.care-map-page #detailSheet .care-badge-scroll-row:first-child{width:calc(100% - 76px)}
+body.care-map-page #detailSheet .care-badge-scroll-row:focus-visible{outline:2px solid #16836d;outline-offset:1px;border-radius:8px}
+
+.care-program-kpis{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.care-program-kpis:empty{display:none}
+.care-program-kpis>span{padding:5px 10px;border-radius:20px;background:#dcefe7;color:#21483e;font-size:13px;font-weight:700}
+
+/* Compact program overview: labelled counts first, source details on demand. */
+.care-program-compact .care-program-overview{padding:16px;background:#fff}
+.care-program-compact .care-program-overview>strong{font-size:18px}
+.care-program-compact .care-program-kpis{margin:6px 0 14px;gap:6px 14px}
+.care-program-compact .care-program-kpis>span{padding:0;background:none;font-size:13px;color:#60776c;font-weight:500}
+.care-program-bars{display:grid;gap:12px;margin-top:14px}
+.care-program-bar-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(60px,2fr) 36px;align-items:center;gap:10px;font-size:13px;color:#36574e}
+.care-program-bar-row>b{text-align:right;font-size:14px}
+.care-program-bar-track{height:10px;border-radius:5px;background:#edf2ef;overflow:hidden}
+.care-program-bar-track>i{display:block;height:100%;border-radius:5px;background:var(--program-color)}
+.care-program-compact .care-program-groups{margin-top:12px;border-top:1px solid #d8e6df}
+.care-program-compact .care-program-group{border-bottom:1px solid #d8e6df}
+.care-program-compact .care-program-group>summary{display:grid;grid-template-columns:auto auto 1fr 16px;align-items:center;gap:8px;padding:14px 2px;cursor:pointer;list-style:none;color:#21483e;font-size:14px}
+.care-program-compact .care-program-group>summary::-webkit-details-marker{display:none}
+.care-program-compact .care-program-group>summary::after{content:'⌄';text-align:center}
+.care-program-compact .care-program-group[open]>summary::after{content:'⌃'}
+.care-program-compact [data-program-group-count]{font-size:12px;color:#60776c}
+.care-program-preview{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:12px;color:#718278}
+:is(#detailSheet,.hc-family-detail) .care-program-compact .hc-facility-programs{display:block;padding-bottom:8px}
+:is(#detailSheet,.hc-family-detail) .care-program-compact article{padding:12px 10px;border:0;border-left:3px solid var(--program-color);border-radius:0;background:#f7faf8;margin:0 0 6px}
+.care-program-row-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.care-program-compact h5{margin:0;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.care-program-compact .care-program-cycle{margin:0;font-size:12px;font-weight:600;color:#526d62}
+.care-program-row-meta{display:flex;gap:4px 10px;flex-wrap:wrap;margin:5px 0 0;font-size:12px;line-height:1.5;color:#60776c}
+.care-program-compact .care-program-original{margin-top:8px}
+.care-program-compact .care-program-original>summary{font-size:12px;padding:10px 2px}
+.care-program-compact summary:focus-visible{outline:2px solid #207c68;outline-offset:2px}
+
+/* Reserve the first service row for the popup controls. */
+body.care-map-page #detailSheet .care-detail-service-row>label{margin-right:76px;min-height:36px;align-items:flex-start;flex-direction:column;gap:5px;margin-bottom:10px}
+body.care-map-page #detailSheet .care-detail-service-row>label select{width:100%;max-width:100%;font-size:12px;box-sizing:border-box}
+
+/* Both detail views place wrapping traits below the address. */
+:is(body.care-map-page #detailSheet,.hc-family-detail) .care-detail-summary-badges{margin:10px 0 16px;min-width:0}
+:is(body.care-map-page #detailSheet,.hc-family-detail) .care-detail-summary-badges .hc-facility-badges{display:flex;flex-wrap:wrap;align-items:center;gap:6px;overflow:visible;padding:0;max-height:none}
+:is(body.care-map-page #detailSheet,.hc-family-detail) .care-detail-summary-badges .hc-facility-badge{flex:0 1 auto;max-width:100%;margin:0;padding:6px 10px;font-size:14px;font-weight:700;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+
+.hc-family-identity .hc-facility-badge-slot.care-detail-summary-badges{padding-right:0;min-height:0}
+
+/* 전체 상세에서도 해당 기관의 공식 원문으로 바로 이동 */
+.hc-family-source-link{display:inline-flex;align-items:center;min-height:40px;margin-top:10px;padding:6px 12px;box-sizing:border-box;border:1px solid #b8d3ca;border-radius:10px;background:#edf7f3;color:#176c58;font-size:14px;font-weight:700;text-decoration:none}
+.hc-family-source-link:hover{background:#dcefe8}
+.hc-family-source-link:focus-visible{outline:3px solid #65c5aa;outline-offset:2px}
+
+/* Detail fields read as a compact label: value line in both detail views. */
+:is(#detailSheet,.hc-family-detail) .hc-facility-detail-list{display:block;grid-template-columns:none}
+:is(#detailSheet,.hc-family-detail) .hc-facility-detail-list>div{display:flex;align-items:baseline;justify-content:flex-start;gap:8px;min-width:0;width:auto;padding:10px 0}
+:is(#detailSheet,.hc-family-detail) .care-detail-info-card .hc-facility-detail-list>div{padding:10px 14px}
+:is(#detailSheet,.hc-family-detail) .hc-facility-detail-list>div>dt{flex:0 0 auto;width:auto;min-width:0;margin:0;color:#486458;font-size:14px;line-height:1.65}
+:is(#detailSheet,.hc-family-detail) .hc-facility-detail-list>div>dt::after{content:none}
+:is(#detailSheet,.hc-family-detail) .hc-facility-detail-list>div>dd{flex:1;min-width:0;margin:0;text-align:left;font-size:14px;line-height:1.65;white-space:normal;overflow-wrap:anywhere}
+:is(#detailSheet,.hc-family-detail) .care-detail-info-card .hc-facility-detail-list>div{display:flex;align-items:baseline;justify-content:flex-start;gap:8px}
+
+.hc-family-report-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin-top:10px}
+.hc-family-report-row .hc-family-source-link{margin:0}
+.hc-family-report-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;min-height:40px;padding:8px 12px;border:1px solid #b6d6cd;border-radius:10px;background:#edf7f3;color:#176c58;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.hc-family-report-button svg{width:18px;height:18px}
+
+/* Compact identity badges and shared monthly cost summary. */
+:is(body.care-map-page #detailSheet,.hc-family-detail) .care-detail-summary-badges{margin:8px 0 10px}
+:is(body.care-map-page #detailSheet,.hc-family-detail) .care-detail-summary-badges .hc-facility-badges{gap:4px}
+:is(body.care-map-page #detailSheet,.hc-family-detail) .care-detail-summary-badges .hc-facility-badge{padding:3px 7px;font-size:12px;line-height:1.4}
+.hc-family-detail .hc-family-identity{padding:16px}
+.hc-family-identity .hc-family-title-row p{margin:6px 0;font-size:14px}
+:is(#detailSheet,.hc-family-detail) .care-capacity-top{gap:8px;margin:8px 0}
+:is(#detailSheet,.hc-family-detail) .care-capacity-top article{padding:10px}
+:is(#detailSheet,.hc-family-detail) .care-top-caregivers{margin-bottom:8px!important}
+.care-summary-cost{padding:12px;background:#f4f8f6;border:1px solid #d8e6df;border-radius:12px;margin-top:8px}
+.care-summary-cost .care-list-cost{margin:0;padding:0;background:none;border:0}
+.care-summary-cost dt{font-size:13px;color:#60776c;line-height:1.5}
+.care-summary-cost dd{margin:3px 0 6px;color:#214b3d;font-size:16px}
+.care-summary-cost dd b{font-size:22px;line-height:1.4}
+.care-summary-cost summary{font-size:13px;color:#176c58;cursor:pointer}
+.care-summary-cost .care-cost-details p{font-size:12px;line-height:1.6;margin:6px 0;color:#526d62}
+
+/* Both detail surfaces use the same amount-only value and compact cost spacing. */
+:is(#detailSheet,.hc-family-detail) .care-summary-cost .care-list-cost>dt{margin:0;font-size:13px;line-height:1.5}
+:is(#detailSheet,.hc-family-detail) .care-summary-cost .care-list-cost>dd{display:block;margin:3px 0 6px;padding:0;white-space:normal;font-size:16px;color:#214b3d}
+:is(#detailSheet,.hc-family-detail) .care-summary-cost .care-list-cost>dd>b{display:inline;font-size:22px;line-height:1.4;overflow-wrap:anywhere}
+
+/* Detail action hierarchy: secondary 44px, primary dock 48px. */
+body.hc-page[data-page="care-facility"] .hc-family-report-row>:is(a,button){display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:0 0 auto;gap:6px;min-width:96px;height:44px;min-height:44px;padding:8px 12px;margin:0;border:1px solid #b6d6cd;border-radius:10px;background:#edf7f3;color:#176c58;font-family:inherit;font-size:14px;font-weight:700;line-height:20px;text-decoration:none;box-shadow:none;white-space:nowrap}
+body.hc-page[data-page="care-facility"] .hc-family-report-row>:is(a,button):hover{background:#e0f1e9;border-color:#7cb8a7}
+body.hc-page[data-page="care-facility"] .hc-family-report-row svg{flex:none;width:18px;height:18px}
+body.hc-page[data-page="care-facility"] .hc-family-action-dock>:is(a,button),body.care-map-page #detailSheet .care-popup-action-dock>:is(a,button){box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-width:0;height:48px;min-height:48px;padding:8px 6px;border-radius:10px;font-family:inherit;font-size:14px;font-weight:700;line-height:20px;white-space:nowrap;box-shadow:none}
+body.hc-page[data-page="care-facility"] .hc-family-action-dock{gap:8px}
+body.care-map-page #detailSheet .care-detail-name-bar .care-detail-full-link{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:40px;min-height:40px;padding:8px;font-size:12px;line-height:18px;border-radius:8px;white-space:nowrap}
+body.care-map-page #detailSheet .care-detail-name-bar .care-detail-share{box-sizing:border-box;width:40px;min-width:40px;height:40px;min-height:40px;padding:9px;border-radius:8px}
+body.care-map-page #detailSheet .care-detail-name-bar .care-detail-share svg{width:20px;height:20px}
+body.care-map-page #detailSheet .detail-links>:is(a,button){box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 10px;border-radius:10px;font-family:inherit;font-size:14px;font-weight:700;line-height:20px}
+@media(max-width:760px){
+ body.hc-page[data-page="care-facility"] .hc-family-identity .hc-family-title-row h1{box-sizing:border-box;padding-right:48px;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;line-height:1.4}
+ body.hc-page[data-page="care-facility"] .hc-family-identity .hc-facility-badge-slot{padding-right:0}
+}
+
+/* A shared two-column summary: evaluation, capacity, staffing and cost. */
+:is(#detailSheet,.hc-family-detail) .care-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0;align-items:stretch}
+:is(#detailSheet,.hc-family-detail) .care-summary-grid>article,
+:is(#detailSheet,.hc-family-detail) .care-summary-grid>.care-summary-cost{box-sizing:border-box;min-width:0;margin:0;padding:10px;border:1px solid #e0e8e3;border-radius:10px}
+:is(#detailSheet,.hc-family-detail) .care-summary-grid .care-summary-staff-ratio{background:#eef7f3}
+:is(#detailSheet,.hc-family-detail) .care-summary-grid article>span,
+:is(#detailSheet,.hc-family-detail) .care-summary-grid .care-list-cost>dt{font-size:12px;line-height:1.4;font-weight:700;color:#60776c}
+:is(#detailSheet,.hc-family-detail) .care-summary-grid article>strong{margin:5px 0;font-size:22px;line-height:1.3;letter-spacing:-.5px}
+:is(#detailSheet,.hc-family-detail) .care-summary-grid .care-summary-staff-ratio>strong{font-size:20px}
+:is(#detailSheet,.hc-family-detail) .care-summary-grid article>small{font-size:11px;font-weight:400;line-height:1.5;color:#60776c}
+:is(#detailSheet,.hc-family-detail) .care-summary-grid .care-list-cost>dd{margin:5px 0;font-size:18px;line-height:1.4}
+:is(#detailSheet,.hc-family-detail) .care-summary-grid .care-list-cost>dd>b{font-size:18px;line-height:1.4;letter-spacing:-.5px}
+:is(#detailSheet,.hc-family-detail) .care-summary-grid details{margin:4px 0 0}
+:is(#detailSheet,.hc-family-detail) .care-summary-grid summary{font-size:11px;line-height:1.6;color:#176c58;cursor:pointer;padding:3px 0}
+:is(#detailSheet,.hc-family-detail) .care-summary-grid details p{font-size:12px;line-height:1.6;margin:6px 0;color:#526d62}
+:is(#detailSheet,.hc-family-detail) .care-summary-grid>:has(details[open]){grid-column:1/-1}
+
+:is(#detailSheet,.hc-family-detail) .care-summary-grid .care-list-cost>dd>b>.care-cost-amount-part{display:inline-block;white-space:nowrap}
+
+/* Non-covered fees: keep every column inside the mobile detail card. */
+:is(#detailSheet,.hc-family-detail) .care-fees-table-wrap{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+:is(#detailSheet,.hc-family-detail) table.care-fees-table{width:100%;min-width:0;table-layout:fixed}
+:is(#detailSheet,.hc-family-detail) table.care-fees-table :is(th,td){min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal;box-sizing:border-box;text-align:left;vertical-align:top;line-height:1.6}
+:is(#detailSheet,.hc-family-detail) table.care-fees-table :is(th,td):nth-child(1){width:20%}
+:is(#detailSheet,.hc-family-detail) table.care-fees-table :is(th,td):nth-child(2){width:34%}
+:is(#detailSheet,.hc-family-detail) table.care-fees-table :is(th,td):nth-child(3){width:24%}
+:is(#detailSheet,.hc-family-detail) table.care-fees-table :is(th,td):nth-child(4){width:22%}
+@media(max-width:640px){:is(#detailSheet,.hc-family-detail) table.care-fees-table :is(th,td){padding:10px 6px;font-size:12px}}
+
+/* Consistent icon-only detail actions. */
+body.care-map-page #detailSheet .care-detail-icon-actions,body.hc-page[data-page="care-facility"] .hc-family-report-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap}
+body.care-map-page #detailSheet .care-detail-icon-actions>:is(a,button),body.hc-page[data-page="care-facility"] .hc-family-report-row>:is(a,button){position:static;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:0 0 40px;width:40px;min-width:40px;height:40px;min-height:40px;padding:9px;margin:0;border:1px solid #bdd8ce;border-radius:10px;background:#edf7f2;color:#176c58;box-shadow:none}
+body.care-map-page #detailSheet .care-detail-icon-actions svg,body.hc-page[data-page="care-facility"] .hc-family-report-row svg{display:block;flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
+body.care-map-page #detailSheet .care-detail-name-bar{display:flex;flex-wrap:wrap;align-items:start;gap:8px}
+body.care-map-page #detailSheet .care-detail-name-bar>h3{flex:1;min-width:140px}
+body.care-map-page #detailSheet .care-detail-icon-actions{margin-left:auto}
+body.hc-page[data-page="care-facility"] .hc-family-identity .hc-family-title-row h1{padding-right:0}
+
+/* Read identity first, then use a single aligned action row. */
+body.care-map-page #detailSheet .care-detail-service-row:empty{display:none}
+body.care-map-page #detailSheet[data-detail-at-top=true] .care-compact-head{padding-top:52px}
+body.care-map-page #detailSheet[data-detail-at-top=true] .care-detail-toolbar{top:12px}
+body.care-map-page #detailSheet .care-detail-name-bar{display:block;margin:0 0 6px}
+body.care-map-page #detailSheet .care-detail-name-bar>h3{margin:0;min-width:0;line-height:1.4}
+body.care-map-page #detailSheet .care-detail-location-line{font-size:13px;line-height:1.55;margin:0}
+body.care-map-page #detailSheet .care-detail-icon-actions{justify-content:flex-start;margin:12px 0 10px;gap:8px}
+body.care-map-page #detailSheet :is(#detailFullPage,#detailOfficial,#detailReport,#detailShare){background:#f1f7f4;color:#216450;border-color:#c8ddd4;border-radius:10px}
+body.hc-page[data-page="care-facility"] .hc-family-report-row{justify-content:flex-start;margin:12px 0 10px}
+
+/* Compact right-aligned actions; title shares the top row with window controls. */
+body.care-map-page #detailSheet .care-detail-icon-actions,body.hc-page[data-page="care-facility"] .hc-family-report-row{justify-content:flex-end;gap:7px}
+body.care-map-page #detailSheet .care-detail-icon-actions>:is(a,button),body.hc-page[data-page="care-facility"] .hc-family-report-row>:is(a,button){flex-basis:36px;width:36px;min-width:36px;height:36px;min-height:36px;padding:8px;border-radius:9px}
+body.care-map-page #detailSheet .care-detail-icon-actions svg,body.hc-page[data-page="care-facility"] .hc-family-report-row svg{width:18px;height:18px}
+body.care-map-page #detailSheet #detailFullPage{background:#e5f3ed;color:#176c58;border-color:#b7d9cb}
+body.care-map-page #detailSheet #detailOfficial,body.hc-page[data-page="care-facility"] .hc-family-report-row .hc-family-source-link{background:#edf4ff;color:#245e9c;border-color:#c2d5f2}
+body.care-map-page #detailSheet #detailReport,body.hc-page[data-page="care-facility"] .hc-family-report-row .hc-family-report-button{background:#edf7f3;color:#176c58;border-color:#b7d9cb}
+body.care-map-page #detailSheet #detailShare,body.hc-page[data-page="care-facility"] .hc-family-report-row .hc-family-share-icon{background:#f1ebfa;color:#7753ac;border-color:#d7c8ef}
+body.care-map-page #detailSheet[data-detail-at-top=true] .care-compact-head{padding-top:22px}
+body.care-map-page #detailSheet[data-detail-at-top=true] .care-detail-name-bar{padding-right:82px;min-height:32px;box-sizing:border-box}
+body.care-map-page #detailSheet[data-detail-at-top=true] .care-detail-toolbar{top:22px}
+
+/* Keep institution tools beside the address instead of a separate lower row. */
+body.care-map-page #detailSheet .care-detail-location-actions{display:flex;align-items:flex-start;gap:10px;margin:8px 0 12px;min-width:0}
+body.care-map-page #detailSheet .care-detail-location-actions .care-detail-location-line{flex:1;min-width:0;overflow-wrap:anywhere;margin:0;line-height:1.6}
+body.care-map-page #detailSheet .care-detail-location-actions .care-detail-icon-actions{flex:0 0 auto;margin:0;align-self:flex-start}
+
+/* Full detail: place institution actions at the top right beside its name. */
+body.hc-page[data-page="care-facility"] .hc-family-title-row>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:10px;row-gap:8px;width:100%}
+body.hc-page[data-page="care-facility"] .hc-family-title-row>div>h1{grid-column:1;grid-row:1;margin:0;min-width:0}
+body.hc-page[data-page="care-facility"] .hc-family-title-row>div>.hc-family-report-row{grid-column:2;grid-row:1;width:auto;margin:0}
+body.hc-page[data-page="care-facility"] .hc-family-title-row>div>p{grid-column:1/-1;grid-row:2;margin:0}
+
+/* The popup header must not add legacy text padding inside summary cards. */
+body.care-map-page #detailSheet .care-compact-head .care-summary-grid small{padding:0;margin:0;font-size:11px;line-height:1.5;font-weight:400;color:#60776c}
+body.care-map-page #detailSheet .care-detail-top-summary{gap:8px;margin:0}
+
+body.care-map-page #detailSheet .care-compact-head{padding-inline:16px}
+
+/* Match the monthly cost summary in the popup and full detail view. */
+:is(#detailSheet,.hc-family-detail) .care-summary-grid .care-summary-cost{background:#eef4ff;border-color:#dbe5f4}
+:is(#detailSheet,.hc-family-detail) .care-summary-grid .care-summary-cost .care-list-cost>dt{color:#536981}
+:is(#detailSheet,.hc-family-detail) .care-summary-grid .care-summary-cost .care-list-cost>dd,:is(#detailSheet,.hc-family-detail) .care-summary-grid .care-summary-cost .care-list-cost>dd>b{color:#1e4f91;font-size:22px;font-weight:800;line-height:1.4}
+:is(#detailSheet,.hc-family-detail) .care-summary-grid .care-summary-cost .care-cost-details summary{color:#2f6db3;font-size:13px;min-height:44px;box-sizing:border-box;padding:12px 0}
+
+@media(max-width:600px){
+ :is(#detailSheet,.hc-family-detail) .care-summary-grid .care-summary-cost .care-list-cost>dd,:is(#detailSheet,.hc-family-detail) .care-summary-grid .care-summary-cost .care-list-cost>dd>b{font-size:18px}
+}
+
+/* Shared compact staffing ratio, including list and saved-card summaries. */
+.care-summary-staff-ratio{align-self:start;min-height:0!important;height:auto!important;background:#eef7f3!important;border-radius:12px}
+.care-summary-staff-ratio .care-staff-ratio-value{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0!important;line-height:1.4!important;letter-spacing:0!important}
+.care-summary-staff-ratio .care-staff-ratio-person{font-size:13px!important;font-weight:600;white-space:normal}
+.care-summary-staff-ratio .care-staff-ratio-person b{font-size:22px!important;font-weight:800;white-space:nowrap;color:#195647}
+.care-summary-staff-ratio .care-staff-ratio-basis{display:inline-block;background:#dbefe6;color:#245b4c;border-radius:999px;padding:3px 8px;font-size:11px!important;font-weight:700;white-space:normal}
+.care-summary-staff-ratio .care-staff-ratio-source{display:block!important;font-size:11px!important;color:#60776c;line-height:1.5!important;margin:4px 0 0!important}
+.care-summary-staff-ratio summary:has(.care-staff-ratio-value){display:block!important;min-height:0!important}
+@media(max-width:400px){.care-summary-staff-ratio .care-staff-ratio-person b{font-size:19px!important}.care-summary-staff-ratio .care-staff-ratio-value{gap:4px!important}.care-summary-staff-ratio .care-staff-ratio-basis{padding:2px 6px;font-size:10px!important}}

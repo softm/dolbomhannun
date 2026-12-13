@@ -8,7 +8,7 @@
     trigger.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
     const menu = document.createElement('dialog'); menu.id = 'careNavigationMenu'; menu.className = 'care-navigation-menu';
     menu.setAttribute('aria-labelledby', 'careNavigationTitle');
-    menu.innerHTML = '<header><h2 id="careNavigationTitle">돌봄한눈 메뉴</h2><button type="button" aria-label="전체 메뉴 닫기">×</button></header><nav aria-label="보조 탐색"><h3>더 살펴보기</h3></nav>';
+    menu.innerHTML = '<header><h2 id="careNavigationTitle">돌봄한눈 메뉴</h2><button type="button" aria-label="전체 메뉴 닫기">×</button></header><nav aria-label="보조 탐색"></nav>';
     const entries = [
         ['맞춤찾기', '내 상황에 맞는 기관 조건을 선택해요', '.care-match-start', '✓'], // SOFTM-MENU-CONSISTENCY 날짜:20261210 : 상단 메뉴와 같은 이름 사용
         ['사진 찾기', '기관 사진을 살펴보고 비교해요', '.care-photo-map-entry', '▧'], // SOFTM-PHOTO-DIRECT 날짜:20260930 : 지도 선행 없이 사진을 볼 수 있는 실제 동선으로 안내
@@ -26,7 +26,7 @@
     }
     /** SOFTM-PRIVACY-LINK START 날짜:20261001 : 앱 안에서도 개인정보 안내에 상시 접근 */
     const privacy = document.createElement('a'); privacy.href = 'privacy.html';
-    privacy.textContent = '개인정보처리방침'; privacy.style.cssText = 'display:block;padding:16px;color:inherit';
+    privacy.textContent = '개인정보처리방침'; privacy.style.cssText = 'display:block;padding:10px 8px;color:inherit';
     menu.querySelector('nav').append(privacy);
     /** SOFTM-PRIVACY-LINK END */
     trigger.onclick = () => {

@@ -247,18 +247,20 @@
     }
     /** SOFTM-ROW-GROUP END */
     function evaluationLabel(row) { if(options?.source==='hira'||options?.type==='nursing-hospital')return '심평원 의료기관 개설현황';const grade=row.g||row.ev?.grade,year=row.ey||row.ev?.year,yearText=year?`${year}년`:'평가연도 미확인';return ['A','B','C','D','E'].includes(grade)?`기관 평가 ${grade}등급 · ${yearText}`:grade==='N'?'신설·미평가':'기관 평가 미확인'; } // SOFTM-COMPARE-EVIDENCE 날짜:20261118 : 비교함 목록에서도 평가연도와 심평원 자료 구분을 유지
+    let savedVisibleRows = null;
     function refresh() {
         if (!basket || !bar) return;
         root.CareMarkerLabels?.refreshSaved(document.getElementById('naverMap')); // SOFTM-SAVED-MARKER 날짜:20261121 : 담기·해제·전체 비우기·페이지 복귀를 현재 지도 배지에 즉시 반영
         matchController?.refresh(); // SOFTM-CARE-MATCH 날짜:20260910 : 목록 재렌더와 페이지 변경에도 선택 근거를 다시 연결
         const selected = rows();
+        const displayed = workspace==='saved'&&savedVisibleRows ? [...savedVisibleRows,...selected.filter(row=>!savedVisibleRows.some(item=>String(item.i)===String(row.i)))] : selected;
         tabs.querySelector('[data-saved-count]').textContent = selected.length;
         document.querySelectorAll('[data-popup-saved-count]').forEach(node => { node.textContent = selected.length; }); // SOFTM-INFO-SHEET 날짜:20260917 : 팝업에서 담은 결과와 바로가기 기관 수를 즉시 연결
         bar.querySelector('.care-basket-count').textContent = `${selected.length}곳`;
         bar.querySelectorAll('[data-basket-open]').forEach(button=>{button.disabled=selected.length<2;}); // SOFTM-GUIDED-COMPARE 날짜:20261119 : 비교가 의미 있는 두 곳부터 세 곳 선택 화면을 열도록 안내
         bar.querySelector('[data-route-edit]').disabled = !selected.length;
         bar.querySelector('[data-basket-clear]').hidden = !selected.length;
-        bar.querySelector('.care-saved-empty').hidden = !!selected.length;
+        bar.querySelector('.care-saved-empty').hidden = !!displayed.length;
         bar.querySelector('.care-saved-actions').hidden = routePanel;
         bar.querySelector(routePanel?'.care-route-actions':'.care-saved-actions').append(bar.querySelector('[data-route-report]'));
         if (bar.querySelector('.care-insights')) bar.querySelector('.care-insights').hidden = routePanel || !selected.length; // SOFTM-CARE-INSIGHTS 날짜:20260910 : 빈 비교함과 경로 편집에서는 설명 영역을 감춤
@@ -267,13 +269,13 @@
         bar.querySelector('[data-route-run]').textContent = busy() ? '탐색 중…' : '경로탐색';
         bar.querySelector('[data-route-run]').setAttribute('aria-busy', String(busy()));
         const missing = new Set((routeState.missing || []).map(item => item.id));
-        const markup = selected.map((row,index)=>options.savedCard?`<li class="care-basket-item care-saved-shared-card" data-basket-id="${escape(row.i)}"><button type="button" class="care-drag-handle" data-basket-drag="${escape(row.i)}" aria-label="${escape(row.n)} 순서 끌어서 이동" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" aria-describedby="careBasketDragHelp">⠿</button>${options.savedCard(row,index)}</li>`:`<li class="care-basket-item" data-basket-id="${escape(row.i)}"><button type="button" class="care-drag-handle" data-basket-drag="${escape(row.i)}" aria-label="${escape(row.n)} 순서 끌어서 이동" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" aria-describedby="careBasketDragHelp">⠿</button><div class="care-basket-name"><button type="button" class="care-saved-title" data-saved-detail="${escape(row.i)}"><b>${index + 1}.</b> ${escape(row.n)}</button><p>${escape(row.a || '주소 확인 필요')}</p>${options.savedSummary?.(row)||''}<small>${escape(evaluationLabel(row))}${missing.has(String(row.i)) ? ' · 위치 확인 필요' : ''}</small><button type="button" class="care-saved-detail" data-saved-detail="${escape(row.i)}">상세 보기</button></div><button type="button" class="care-saved-remove" data-care-basket="${escape(row.i)}" aria-label="${escape(row.n)} 비교함에서 빼기">×</button></li>`).join('');
+        const markup = displayed.map((row,index)=>options.savedCard?`<li class="care-basket-item care-saved-shared-card" data-basket-id="${escape(row.i)}"><button type="button" class="care-drag-handle" data-basket-drag="${escape(row.i)}" aria-label="${escape(row.n)} 순서 끌어서 이동" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" aria-describedby="careBasketDragHelp">⠿</button>${options.savedCard(row,index)}</li>`:`<li class="care-basket-item" data-basket-id="${escape(row.i)}"><button type="button" class="care-drag-handle" data-basket-drag="${escape(row.i)}" aria-label="${escape(row.n)} 순서 끌어서 이동" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" aria-describedby="careBasketDragHelp">⠿</button><div class="care-basket-name"><button type="button" class="care-saved-title" data-saved-detail="${escape(row.i)}"><b>${index + 1}.</b> ${escape(row.n)}</button><p>${escape(row.a || '주소 확인 필요')}</p>${options.savedSummary?.(row)||''}<small>${escape(evaluationLabel(row))}${missing.has(String(row.i)) ? ' · 위치 확인 필요' : ''}</small><button type="button" class="care-saved-detail" data-saved-detail="${escape(row.i)}">상세 보기</button></div><button type="button" class="care-saved-remove" data-care-basket="${escape(row.i)}" aria-label="${escape(row.n)} 비교함에서 빼기">×</button></li>`).join('');
         if (markup !== lastItems) { cancelBasketDrag(); bar.querySelector('.care-basket-items').innerHTML = markup; lastItems = markup;
             // SOFTM-SAVED-CARDS 날짜:20261210 : 검색과 같은 지표와 실제 대표사진을 담은 기관에도 표시
             for(const item of bar.querySelectorAll('[data-basket-id]')){
                 if(options.source==='hira')continue;
                 const photo=document.createElement('span');photo.className=options.savedCard?'care-result-photo':'care-saved-photo';photo.textContent='사진 확인 중';(item.querySelector('.row')||item.querySelector('.care-basket-name')).prepend(photo);
-                root.NhisStaticData.photos(item.dataset.basketId).then(data=>{if(!photo.isConnected)return;const value=data.photos?.find(p=>p.isRepresentative)||data.photos?.[0];if(!value){photo.textContent='등록사진 없음';return;}const url=new URL(value.thumbnailUrl||value.url,location.href);if(!['https:','http:'].includes(url.protocol))throw new Error('사진 주소');const image=new Image();image.alt=value.title||'기관 등록사진';image.loading='lazy';image.src=url.href;image.onerror=()=>{photo.textContent='사진 정보 없음';};photo.replaceChildren(image);}).catch(()=>{photo.textContent='사진 정보 없음';});
+                root.NhisStaticData.photos(item.dataset.basketId).then(async data=>{if(!photo.isConnected)return;const {sortDetailPhotos}=await import('./care-detail-content.mjs');const value=sortDetailPhotos(data.photos||[])[0];if(!value){photo.textContent='등록사진 없음';return;}const url=new URL(value.thumbnailUrl||value.url,location.href);if(!['https:','http:'].includes(url.protocol))throw new Error('사진 주소');const image=new Image();image.alt=value.title||'기관 등록사진';image.loading='lazy';image.src=url.href;image.onerror=()=>{photo.textContent='사진 정보 없음';};photo.replaceChildren(image);}).catch(()=>{photo.textContent='사진 정보 없음';});
             }
         }
         dock.querySelector('[data-saved-count]').textContent = selected.length; // SOFTM-TAB-FEEDBACK 날짜:20260905 : 반복 갱신에서도 숫자 강조 요소를 유지
@@ -285,6 +287,13 @@
             node.setAttribute('aria-label', `${row?.n || '기관'} ${active ? '비교함에서 빼기' : '비교에 담기'}`);
             node.textContent = node.hasAttribute('data-care-basket-compact') ? (active ? '✓' : '+') : (active ? '✓ 비교에서 빼기' : '+ 비교에 담기'); // SOFTM-BASKET-HIGHLIGHT 날짜:20261206 : 목록 버튼은 현재 상태보다 누르면 실행될 담기·빼기 행동을 표시
         });
+        for(const item of bar.querySelectorAll('[data-basket-id]')){
+            const removed=!basket.has(item.dataset.basketId);
+            item.classList.toggle('care-saved-removed',removed);
+            const button=item.querySelector('[data-care-basket]');
+            if(button&&removed){button.textContent='+';button.setAttribute('aria-pressed','false');button.setAttribute('aria-label',`${rowById.get(item.dataset.basketId)?.n||'기관'} 다시 담기`);}
+            const drag=item.querySelector('[data-basket-drag]');if(drag)drag.hidden=removed;
+        }
     }
     function remember() { return { top: root.scrollY, list: document.getElementById('list')?.scrollTop || 0, saved: bar?.scrollTop || 0, listLeft: document.getElementById('list')?.scrollLeft || 0, listViewport: root.CareListSticky?.capture() }; } // SOFTM-MOBILE-CAROUSEL 날짜:20261004 : 상세·담은 기관 복귀에 목록의 가로 위치도 보관
     function restore(position) {
@@ -412,6 +421,7 @@
     function setWorkspace(next, restoreScroll = true) {
         next = next === 'saved' ? 'saved' : 'search';
         if (next === workspace) return;
+        savedVisibleRows = null;
         showRouteError(); // SOFTM-ROUTE-ERROR-ALERT 날짜:20260909 : 다른 작업으로 이동하면 이전 경로 오류 알림을 닫음
         workspacePositions[workspace] = remember(); workspaceViews[workspace] = view;
         options.closeDetail?.(); cancelDetail(); cancelBasketDrag(); originController.cancel(); routeEntryRevision++; routeRevision++; // SOFTM-ROUTE-DIRECT 날짜:20260930 : 작업 탭 변경 시 위치 확인 뒤 자동 실행도 취소
@@ -619,7 +629,7 @@
     /** SOFTM-WORKSPACE END */
     function costCard(row, service = options?.type) {
         if (!['facility', 'daycare', 'home-care'].includes(service)) return '';
-        return `<details class="care-map-cost" data-cost-service="${escape(service)}" data-cost-institution="${escape(row.i)}"><summary>월 예상 비용 알아보기</summary><div class="care-map-cost-host"></div></details>`;
+        return `<details class="care-map-cost" open data-cost-service="${escape(service)}" data-cost-institution="${escape(row.i)}"><summary hidden>월 예상 비용 알아보기</summary><div class="care-map-cost-host"></div></details>`;
     }
     /** SOFTM-MOBILE-MAP START 날짜:20260909 : 조건 입력보다 현재 결과를 먼저 보여주고 보이는 기관만 사진·마커와 연결 */
     /** SOFTM-MOBILE-SHEET START 날짜:20260914 : 지도·목록 DOM을 유지하면서 지도 집중 단계를 포함한 네 단계와 이전 상태 복귀를 제공 */
@@ -817,8 +827,9 @@
                 const figure = document.createElement('span'); figure.className = 'care-result-photo';
                 figure.textContent = '공단 사진 확인 중'; row.prepend(figure);
                 if (!photoCache.has(id)) photoCache.set(id, root.NhisStaticData.photos(id));
-                photoCache.get(id).then(data => {
-                    const photo = data.photos?.find(item => item.isRepresentative === true) || data.photos?.[0];
+                photoCache.get(id).then(async data => {
+                    const {sortDetailPhotos}=await import('./care-detail-content.mjs');
+                    const photo = sortDetailPhotos(data.photos||[])[0];
                     if (!photo) { figure.textContent = '등록사진 없음'; return; }
                     const url = new URL(photo.thumbnailUrl || photo.url, location.href);
                     if (!['https:', 'http:'].includes(url.protocol)) throw new Error('사진 주소');
@@ -1193,14 +1204,14 @@
             bar.querySelector('h2')?.focus({ preventScroll: true });
         }, true);
         /** SOFTM-POPUP-SAVED END */
-        bar.addEventListener('keydown',event=>{if(!['Enter',' '].includes(event.key)||!event.target.matches('.care-saved-shared-card > .row'))return;event.preventDefault();options.detail(event.target.dataset.id);});
+        bar.addEventListener('keydown',event=>{if(!['Enter',' '].includes(event.key)||!event.target.matches('.care-saved-shared-card > .row'))return;event.preventDefault();(options.savedDetail||options.detail)(event.target.dataset.id);});
         document.addEventListener('click', event => {
             /** SOFTM-SAVED-CARD START 날짜:20260910 : 카드의 주소·평가·여백도 상세로 연결하되 삭제와 순서 조작은 분리 */
             const savedCard = event.target.closest('.care-basket-items [data-basket-id]');
-            if (savedCard && !event.target.closest('button, a, input, select, textarea') && !document.body.classList.contains('care-basket-dragging')) {
+            if (savedCard && !event.target.closest('button, a, input, select, textarea, summary, details') && !document.body.classList.contains('care-basket-dragging')) {
                 event.stopPropagation();
                 savedCard.querySelector('[data-saved-detail]')?.focus({ preventScroll: true });
-                options.detail(savedCard.dataset.basketId);
+                (options.savedDetail||options.detail)(savedCard.dataset.basketId);
                 return;
             }
             /** SOFTM-SAVED-CARD END */
@@ -1210,19 +1221,19 @@
             /** SOFTM-TAB-FEEDBACK START 날짜:20260905 : 실제 추가 클릭에만 반응하고 삭제·순서 변경·세션 복원은 담기 효과에서 제외 */
             if (node.hasAttribute('data-care-basket')) {
                 const row = rowById.get(node.dataset.careBasket);
-                if (row) { const added = !basket.has(row.i), fromDetail=!!node.closest('#detailSheet'); basket.toggle(row.i); changed(); showBasketFeedback(row, added); if(added&&fromDetail&&media.matches){options.closeDetail?.();root.dispatchEvent(new CustomEvent('care:show-comparison-tray'));} }
+                if (row) { const added = !basket.has(row.i), fromDetail=!!node.closest('#detailSheet'); if(!added&&workspace==='saved'&&node.closest('[data-basket-id]'))savedVisibleRows=savedVisibleRows||rows(); basket.toggle(row.i); changed(); showBasketFeedback(row, added); if(added&&fromDetail&&media.matches){options.closeDetail?.();root.dispatchEvent(new CustomEvent('care:show-comparison-tray'));} }
             }
             /** SOFTM-TAB-FEEDBACK END */
             else if (node.hasAttribute('data-workspace')) setWorkspace(node.dataset.workspace);
             else if (node.hasAttribute('data-layout-expand')) setWorkspaceExpanded(!workspaceExpanded); // SOFTM-WORKSPACE-EXPAND 날짜:20260907 : 같은 버튼으로 확대와 원상복구를 전환
             else if (node.hasAttribute('data-basket-open')) options.compare();
-            else if (node.hasAttribute('data-basket-clear')) { basket.clear(); changed(); }
+            else if (node.hasAttribute('data-basket-clear')) { if(!root.confirm('담은기관 정보를 비우겠습니까?'))return; savedVisibleRows=null; basket.clear(); changed(); }
             else if (node.hasAttribute('data-route-edit')) void startRoute(); // SOFTM-ROUTE-DIRECT 날짜:20260930 : 담은 기관의 첫 경로 버튼도 실제 탐색을 바로 실행
             else if (node.hasAttribute('data-route-back')) editRoute(false);
             else if (node.hasAttribute('data-route-run')) void routeBasket();
             else if (node.hasAttribute('data-origin-locate')) { routeEntryRevision++; void originController.locate(); } // SOFTM-ROUTE-DIRECT 날짜:20260930 : 출발지를 직접 바꾸면 이전 자동 실행 취소
             else if (node.hasAttribute('data-origin-choice')) { routeEntryRevision++; originController.choose(Number(node.dataset.originChoice)); } // SOFTM-ROUTE-DIRECT 날짜:20260930 : 주소 후보의 직접 선택은 이전 자동 실행과 분리
-            else if (node.hasAttribute('data-saved-detail')) options.detail(node.dataset.savedDetail);
+            else if (node.hasAttribute('data-saved-detail')) (options.savedDetail||options.detail)(node.dataset.savedDetail);
             else if (node.hasAttribute('data-saved-fit')) void Promise.resolve(isListMode() ? root.CareListMode?.setMode('map') : null).then(() => basketMap.fit()); // SOFTM-LIST-MODE 날짜:20260930 : 전체 위치 버튼은 지도 준비가 끝난 다음 담은 기관 범위를 표시
             else setView(node.dataset.careView);
         }, true);
@@ -1247,8 +1258,8 @@
         document.addEventListener('toggle', event => {
             const details = event.target;
             if (!details.matches?.('details[data-cost-service]') || !details.open || details.dataset.costMounted) return;
-            const row = rowById.get(details.dataset.costInstitution); if (!row || !root.CareCostUI) return;
-            details.dataset.costMounted = 'true'; root.CareCostUI.mount(details.querySelector('.care-map-cost-host'), { service: details.dataset.costService, institution: { id: row.i, name: row.n, serviceCodes: String(row.t || '').split(',').filter(Boolean) } });
+            const row = rowById.get(details.dataset.costInstitution); if (!row || !root.CareComparisonWorkspace) return;
+            details.dataset.costMounted = 'true'; const host=details.querySelector('.care-map-cost-host');host.innerHTML='<div class="care-compare-workspace" data-single="true"><div class="care-compare-layout"><div class="hc-facility-cost-result" data-cost-index="0"><strong>계산 중</strong><span></span></div></div></div>';void root.CareComparisonWorkspace.mountCosts(host,{type:details.dataset.costService,rows:[row]});
         }, true);
         root.addEventListener('pageshow', () => { const before = basket.ids().join(','); if (storage) { basket = createBasket(storage, options.type); basket.retain(new Set(rowById.keys())); } if (before !== basket.ids().join(',')) changed(); else refresh(); });
         mobileSheet = installMobileSheet(); // SOFTM-MOBILE-SHEET 날짜:20260909 : 두 지도의 모바일 목록 확대·접기와 복귀 동작을 연결

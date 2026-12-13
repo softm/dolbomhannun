@@ -262,3 +262,111 @@ body.analysis-page .analysis-card-actions>button:first-child[aria-pressed=true] 
 .analysis-region-selects label{display:grid;gap:6px;font-weight:700}
 .analysis-region-selects select{width:100%;min-width:0;min-height:44px;border:1px solid #c9dcd5;border-radius:10px;padding:8px;background:white;font:inherit}
 @media(max-width:600px){.analysis-type-choices{grid-template-columns:repeat(2,minmax(0,1fr))!important}.analysis-type-choice strong{font-size:13px}.analysis-region-selects{grid-template-columns:1fr}}
+/* 20261212: compact matching filters and shared facility-card structure. */
+.analysis-page .analysis-main{padding-top:14px;padding-bottom:150px}
+.analysis-condition-card>header,.analysis-page .analysis-form{padding:14px 16px}
+.analysis-condition-card>header h2{font-size:20px;margin:0}
+.analysis-page .analysis-form{display:grid;gap:14px}
+.analysis-location-section{padding-top:12px}.analysis-page .analysis-preferences{margin-top:0;padding-top:12px}
+.analysis-type-fieldset,.analysis-location-section h3{margin:0}
+.analysis-region-selects{gap:8px;margin-bottom:8px}
+.analysis-page .analysis-region-selects label,.analysis-page .analysis-inputs label{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:center;gap:8px;font-size:14px}
+.analysis-page :is(.analysis-region-selects,.analysis-inputs) :is(select,input){margin:0;min-height:44px;padding:8px;width:100%;min-width:0;font-size:14px}
+.analysis-location-section .analysis-inputs{gap:8px;grid-template-columns:1fr}
+.analysis-page .analysis-region-selects{grid-template-columns:1fr}
+.analysis-origin-row{margin-top:8px}.analysis-origin-row p:empty{display:none}
+.analysis-page .analysis-condition-summary{padding:16px}.analysis-condition-summary dl>div{padding:9px 0}
+.analysis-filter{border:1px solid #c8ded5;background:#f0f7f4;border-radius:12px;padding:10px;min-width:0}
+.analysis-filter-label{display:block;font-size:13px;font-weight:750;color:#326454;margin-bottom:8px}
+.analysis-page .analysis-picks{display:flex;gap:6px;margin:0;flex-wrap:wrap}
+.analysis-page .analysis-picks button{padding:8px 12px;border-radius:24px;min-height:42px;font-size:13px;color:#235e4d;background:white;border-color:#c7dbd3}
+.analysis-page .analysis-picks button[aria-pressed=true]{background:#075b4d;border-color:#075b4d;color:white;box-shadow:0 0 0 2px #b7e2d4}
+.analysis-picks button[aria-pressed=true]:before{content:'✓ ';font-weight:800}.analysis-picks button span{margin-left:4px;font-weight:800}
+.analysis-page .analysis-bulk-actions{padding:12px;gap:10px;margin-bottom:12px}.analysis-bulk-copy>strong{font-size:15px}.analysis-bulk-copy>p{font-size:12px;margin-top:3px}
+.analysis-page .analysis-bulk-buttons>button{min-height:44px;font-size:13px;padding:9px 12px}
+.analysis-page .analysis-compare-tray{position:fixed;bottom:0;left:0;right:0;width:min(1080px,100%);margin:0 auto;z-index:90;border-radius:16px 16px 0 0;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.analysis-page .analysis-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.analysis-page .analysis-standard-card{display:block;position:relative;padding:14px 66px 14px 14px;border:1px solid #cddfd7;border-left:3px solid #27816a;border-radius:14px;background:#f4faf7;min-width:0}
+.analysis-standard-card.is-saved{background:#f3f0e9;border-color:#d9ccb6}
+.analysis-standard-heading{display:grid;grid-template-columns:28px minmax(0,1fr) 68px;align-items:start;gap:8px}
+.analysis-page .analysis-standard-heading h3{font-size:17px;line-height:1.4;margin:0;word-break:keep-all;overflow-wrap:anywhere}
+.analysis-standard-heading h3 a{text-decoration:none;color:#175746}.analysis-standard-heading .care-result-rank{background:#fff;border-radius:8px;text-align:center;padding:3px;font-size:12px;color:#6c7c75}
+.analysis-standard-photo .care-photo-figure{margin:0}.analysis-standard-photo figcaption{display:none}
+.analysis-page .analysis-standard-photo .care-photo-image{width:68px;height:68px;min-height:0;border-radius:10px;padding:0}.analysis-standard-photo:empty{display:none}
+.analysis-standard-card .care-result-evaluation{font-size:13px;color:#008062;font-weight:750;margin:10px 0 6px}
+.analysis-standard-card .stitch-card-address{font-size:13px;color:#63766c;margin:0 0 9px;line-height:1.6}
+.analysis-standard-card .care-result-summary{padding:10px;background:#eef2ff;border-radius:10px;font-size:12px;color:#627368;display:grid;gap:5px;margin-bottom:8px}
+.analysis-standard-card .care-decision-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}
+.analysis-standard-card .care-decision-grid>div{padding:8px;background:#e9f5ef;border:1px solid #d8e7df;border-radius:9px;min-width:0}
+.analysis-standard-card .care-decision-grid dt{font-size:11px;color:#6c8276}.analysis-standard-card .care-decision-grid dd{margin:2px 0;font-size:16px;color:#205849;font-weight:750}
+.analysis-standard-card .care-decision-context{font-size:10px;color:#688274}.analysis-standard-card .care-cost-cell{font-size:12px;overflow-wrap:anywhere}.analysis-standard-card .care-cost-cell strong{font-size:15px}
+.analysis-page .analysis-save-icon{position:absolute;right:12px;top:50%;width:44px;height:44px;min-height:44px;padding:0;font-size:27px;border-radius:13px;color:#526259;background:#fff}
+.analysis-page .analysis-save-icon[aria-pressed=true]{color:white;background:#217963;border-color:#217963}
+.analysis-comparison-dialog{width:min(1200px,calc(100% - 16px));max-height:calc(100dvh - 16px);padding:0;border:1px solid #b4d0c4;border-radius:16px;color:#173e32;overflow:auto;background:#f5f9f7}
+.analysis-comparison-dialog::backdrop{background:#183a3266}
+.analysis-comparison-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#134d43;color:#fff}
+.analysis-comparison-head h2{font-size:20px;margin:0}.analysis-page .analysis-comparison-head button{background:#ffffff15;color:white;min-width:44px;font-size:24px;padding:0;border-color:#ffffff66}
+.analysis-comparison-dialog .analysis-compare-panel{padding:12px}.analysis-comparison-dialog .analysis-stage-heading{display:none}
+@media(max-width:720px){.analysis-page .analysis-cards{grid-template-columns:1fr}.analysis-page .analysis-standard-heading h3{font-size:16px}.analysis-page .analysis-main{padding-inline:10px}.analysis-condition-layout{gap:12px}.analysis-page .analysis-bulk-buttons{grid-template-columns:1fr;gap:6px}.analysis-page .analysis-compare-tray{gap:6px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}.analysis-condition-summary{display:none}.analysis-stage-heading h2{font-size:20px}.analysis-summary{gap:8px}.analysis-summary>div{padding:12px}.analysis-summary-main h2{font-size:17px}}
+
+html.analysis-embedded body.analysis-page .analysis-compare-tray{bottom:0}
+body.analysis-page.hc-integrated .analysis-main{padding-bottom:200px}
+.analysis-page .analysis-type-choice{min-height:54px!important;padding:8px!important}
+html.analysis-embedded body.hc-integrated .analysis-main{margin-top:0;padding-top:8px}
+
+/* Embedded matching uses the dialog title; keep the edit action beside its heading. */
+.analysis-embedded .analysis-condition-card>header{display:none}
+.analysis-embedded .analysis-main{padding:6px 10px 80px}
+@media(max-width:720px){
+ .analysis-stage-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+ .analysis-stage-heading>div{min-width:0;flex:1}
+ .analysis-stage-heading h2{font-size:20px;line-height:1.4}
+ .analysis-stage-heading button{flex:none;margin-top:0;padding:8px 10px;font-size:13px}
+}
+
+/* 20261212: candidate chips clearly show their comparison selection. */
+.analysis-page .analysis-compare-tray-list button{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;min-height:44px;max-width:240px}
+.analysis-page .analysis-compare-tray-list button[aria-pressed="true"]{background:#00594d;color:#fff;border-color:#00594d}
+.analysis-tray-check{flex:none;display:grid;place-items:center;width:20px;height:20px;font-size:17px;font-weight:800}
+.analysis-tray-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.analysis-picks button:disabled{opacity:.45;cursor:default}
+
+.analysis-candidates-heading{flex-direction:column;align-items:flex-start;gap:12px}
+.analysis-candidates-heading button{margin:0;display:inline-flex;align-items:center;gap:6px}
+.analysis-candidates-heading button>span{font-size:24px;line-height:1}
+.analysis-summary-main .analysis-selected-address{margin:0 0 12px;font-weight:700}
+.analysis-selected-badges{display:flex;flex-wrap:wrap;gap:6px}
+.analysis-selected-badges>span{display:inline-flex;align-items:center;padding:6px 10px;border:1px solid #a9d7cb;border-radius:999px;background:#e2f6ef;color:#164b40;font-size:13px;font-weight:700;line-height:1.4}
+
+/* Full details above personalized search. */
+html.analysis-facility-open{overflow:hidden}
+.analysis-facility-dialog{box-sizing:border-box;width:min(1120px,calc(100% - 24px));height:calc(100dvh - 24px);max-width:none;max-height:none;padding:0;border:1px solid #d5e4e1;border-radius:18px;background:#f6f9f8;overflow:hidden}
+.analysis-facility-dialog[open]{display:flex;flex-direction:column}
+.analysis-facility-dialog::backdrop{background:#102c3b80}
+.analysis-facility-dialog>header{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#fff;border-bottom:1px solid #d5e4e1;flex:none}
+.analysis-facility-dialog>header h2{flex:1;min-width:0;margin:0;font-size:18px;line-height:1.4;overflow-wrap:anywhere}
+.analysis-facility-dialog>header button{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:#eaf4f1;color:#164c43;font-size:28px}
+.analysis-facility-dialog>iframe{display:block;flex:1;min-height:0;width:100%;border:0;background:#f6f9f8}
+.analysis-standard-card{cursor:pointer}
+@media(max-width:600px){.analysis-facility-dialog{width:100%;height:100dvh;margin:0;border:0;border-radius:0}.analysis-facility-dialog>header{padding:6px 10px}.analysis-facility-dialog>header h2{font-size:16px}}
+
+/* Keep candidate actions together in one horizontal row. */
+.analysis-page .analysis-bulk-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
+.analysis-page .analysis-bulk-buttons>button{min-width:0;width:100%;padding:9px 6px;word-break:keep-all;overflow-wrap:anywhere;font-size:12px;line-height:1.4}
+
+/* Announce status accessibly without a visible information banner. */
+.analysis-page #analysisStatus{position:absolute;width:1px;height:1px;min-height:0;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.analysis-page #analysisStatus::before{display:none}
+
+.analysis-selected-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.analysis-summary-main .analysis-selected-heading .analysis-selected-address{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}
+.analysis-page .analysis-selected-heading button{flex:none;display:inline-flex;align-items:center;gap:4px;margin:0;padding:6px 10px;min-height:36px;border:1px solid #b1d9ce;border-radius:10px;background:#e2f6ef;color:#164b40;font-size:13px;white-space:nowrap}
+.analysis-summary{grid-template-columns:2fr 1fr 1fr}
+@media(max-width:1000px){.analysis-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.analysis-summary-main{grid-column:1/-1}.analysis-summary-stat:last-child{grid-column:auto}}
+
+.analysis-page .analysis-summary{grid-template-columns:minmax(0,1fr)}
+
+/* The hidden recipient panel must not leave an empty grid row above the summary. */
+.analysis-condition-layout{grid-template-areas:"form summary";grid-template-rows:auto}
+.analysis-condition-summary{align-self:start;top:0;margin-top:0}
+@media(max-width:1000px){.analysis-condition-layout{grid-template-areas:"form" "summary";grid-template-rows:auto auto}}

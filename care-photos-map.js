@@ -50,6 +50,9 @@ function mount() {
         }});
     });
     document.querySelector('#compareLayer .compare-actions').prepend(button);
+    const savedPhoto=document.createElement('button');savedPhoto.type='button';savedPhoto.dataset.photoCompare='';savedPhoto.textContent='비교';savedPhoto.setAttribute('aria-label','담은 기관 사진 비교');savedPhoto.title='담은 기관 사진 비교';
+    savedPhoto.addEventListener('click',()=>openComparison({rows:window.CareMapExperience.rows(),type,opener:savedPhoto,onList:()=>document.querySelector('#careSavedPanel [data-basket-open]')?.click()}));
+    document.querySelector('#careSavedPanel .care-saved-heading-actions')?.prepend(savedPhoto);
     return true;
 }
 if (!mount()) {

@@ -21,9 +21,10 @@
  /* Keep the mode switch anchored while the map tools collapse or expand. */
  body.stitch-desktop.care-map-page.care-map-focus.care-compact-ready.care-mobile-focus-active:is(.care-mobile-map-menu-collapsed,:not(.care-mobile-map-menu-collapsed))[data-care-mode="map"] .care-mode-toggle{top:calc(12px + env(safe-area-inset-top))!important;left:auto!important;right:58px!important;transform:none!important;z-index:65!important}
  body.care-compact-ready.care-mobile-focus-active:not(.care-mobile-map-menu-collapsed) .care-mobile-focus-chips [data-mobile-focus="type"]{flex:0 1 130px;margin-right:auto}
- body.care-compact-ready.care-mobile-focus-active:not(.care-mobile-map-menu-collapsed) .care-mobile-focus-chips :is([data-mobile-focus="filter"],[data-mobile-focus="search"]){position:absolute;top:58px}
- body.care-compact-ready.care-mobile-focus-active:not(.care-mobile-map-menu-collapsed) .care-mobile-focus-chips [data-mobile-focus="filter"]{left:68px}
- body.care-compact-ready.care-mobile-focus-active:not(.care-mobile-map-menu-collapsed) .care-mobile-focus-chips [data-mobile-focus="search"]{left:150px}
+ body.care-compact-ready.care-mobile-focus-active .care-mobile-focus-search-tools{position:absolute;top:58px;left:68px;right:56px;display:flex;gap:6px;align-items:center}
+ body.care-compact-ready.care-mobile-focus-active .care-mobile-focus-search-tools :is([data-mobile-focus="filter"],[data-mobile-focus="search"]){position:relative;top:auto;left:auto;flex:0 1 auto;min-width:0}
+ body.care-compact-ready.care-mobile-focus-active.care-mobile-search-open .care-mobile-focus-search-tools{top:122px}
+
 }
 @media(max-width:1000px){
  body.care-compact-ready[data-care-mode="list"][data-care-workspace="search"] .care-compact-search{position:fixed;top:104px;left:0;right:0;z-index:182;box-sizing:border-box;height:62px}
@@ -94,4 +95,8 @@
 @media(max-width:1000px){
  .care-compact-search button[data-sheet="type"]{font-size:12px;gap:5px;padding-inline:10px}
  .care-compact-search button[data-sheet="type"] .care-condition-badge{font-size:10px;line-height:16px;padding:2px 5px}
+}
+
+@media(max-width:1000px){
+ body.care-mobile-focus-active.care-mobile-search-open .care-mobile-focus-search-tools{display:none!important}
 }

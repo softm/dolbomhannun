@@ -122,7 +122,7 @@
     function open(trigger) {
         const gallery = trigger.closest('[data-photo-gallery]');
         if (!gallery) return;
-        const items = [...gallery.querySelectorAll('button[data-photo-viewer]')].flatMap(button => {
+        let items = [...gallery.querySelectorAll('button[data-photo-viewer]')].flatMap(button => {
             const image = button.querySelector('img');
             if (!image) return [];
             try {
@@ -131,7 +131,14 @@
                 return [{ button, url: url.href, title: image.alt || '기관 등록사진', institution: button.dataset.photoInstitution || '' }]; // SOFTM-PHOTO-GALLERY 날짜:20260911 : 갤러리 항목별 기관명을 확대 탐색에 전달
             } catch { return []; }
         });
-        const index = items.findIndex(item => item.button === trigger);
+        let index = items.findIndex(item => item.button === trigger);
+        let catalogHost=gallery;
+        while(catalogHost&&!catalogHost.carePhotoCatalog)catalogHost=catalogHost.parentElement;
+        if(catalogHost?.carePhotoCatalog?.length&&index>=0){
+            const selected=items[index],catalog=catalogHost.carePhotoCatalog;
+            const found=catalog.findIndex(p=>p.url===selected.url||p.thumbnailUrl===selected.url);
+            if(found>=0){items=catalog;index=found;}
+        }
         if (index < 0) return;
         createDialog();
         photos = items;

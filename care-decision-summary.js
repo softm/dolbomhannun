@@ -194,7 +194,12 @@
         return `<section class="care-decision-summary" aria-label="기관 판단 요약">${evaluation}${facts}${showNote && note ? `<p class="care-decision-note">${escape(note)}</p>` : ''}</section>`;
     }
     /** SOFTM-DETAIL-EVALUATION END */
-    globalThis.CareDecisionSummary = { summary, render, review, renderReview, staffText, markerLines, evaluationScore, evaluationDomainItems, renderEvaluationDomains }; // SOFTM-POPUP-DOMAIN-SCORES 날짜:20261206 : 평가영역 표시와 검증이 같은 원점수 판정을 공유
+    function renderList(row, type, options = {}) {
+        if (typeof document !== 'undefined') void import('./care-list-summary.mjs?v=20261213-cost-composition1').then(module => module.observeListSummaries()).catch(() => {});
+        const data = escape(JSON.stringify({ row, type }));
+        return `<section class="care-list-summary" data-list-summary="${data}" aria-label="${escape(row.n)} 기본 요약"><div data-list-badges></div><div data-list-metrics>${render(row, type, { ...options, showNote: false, showListScore: true })}</div></section>`;
+    }
+    globalThis.CareDecisionSummary = { summary, render, renderList, review, renderReview, staffText, markerLines, evaluationScore, evaluationDomainItems, renderEvaluationDomains }; // SOFTM-POPUP-DOMAIN-SCORES 날짜:20261206 : 평가영역 표시와 검증이 같은 원점수 판정을 공유
     /** SOFTM-MARKER-INSIGHTS END */
 })();
 /** SOFTM-DECISION-SUMMARY END */

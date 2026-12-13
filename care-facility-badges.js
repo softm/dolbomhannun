@@ -8,7 +8,7 @@
         'welfare-equipment': '복지용구', dementia: '치매전담형', 'nursing-hospital': '요양병원'
     });
     const FEATURE_LABELS = Object.freeze({
-        dementia: '치매전담형', cognitive: '인지활동형 프로그램 제공',
+        dementia: '치매전담형', cognitive: '인지활동형 프로그램',
         first: '최초 치매수급자 방문간호', respite: '가족휴가제 급여 제공',
         integrated: '통합재가서비스 제공', pilot: '단기보호 시범사업'
     });
@@ -50,27 +50,46 @@
         return [...new Map(items.filter(item => item.label).map(item => [item.key, item])).values()].slice(0, 6);
     }
 
+    function compactCharacteristics(items = []) {
+        let result=[...new Map(items.map(item=>[item.label,item])).values()];
+        const insurance=['전문인배상책임보험','손해배상책임보험'];
+        if(insurance.every(label=>result.some(item=>item.label===label))){
+            result=result.filter(item=>!insurance.includes(item.label));
+            result.push({key:'insurance-combined',label:'배상책임보험 2종',description:insurance.join(' · ')});
+        }
+        const cognitive=result.some(item=>item.label==='인지활동형 프로그램');
+        result=result.filter(item=>item.label!=='특화 프로그램'&&!(cognitive&&item.label==='인지·여가'));
+        return result;
+    }
+
     function render(host, row, type, items, sourceDate) {
+        items=compactCharacteristics(items);
         const label = typeLabel(row, type);
         const sourceType = row?.tn || label;
         const datedSource = sourceDate ? ` · 기준 ${sourceDate}` : '';
         const traitTitle = value => `${value} · 국민건강보험공단 공개자료${datedSource} · 현재 운영·근무·이용 가능 여부는 기관 확인 필요`;
-        host.innerHTML = `<section class="hc-facility-badges" aria-label="기관 돌봄 유형과 확인된 특성"><span class="hc-facility-badge hc-facility-badge-type" title="공단 공개 급여종류: ${escape(sourceType)}">${escape(label)}</span>${items.map(item => `<span class="hc-facility-badge hc-facility-badge-trait" title="${escape(traitTitle(item.label))}">${escape(item.label)}</span>`).join('')}</section>`;
+        host.innerHTML = `<section class="hc-facility-badges" tabindex="0" aria-label="기관 돌봄 유형과 확인된 특성, 좌우로 스크롤"><span class="hc-facility-badge hc-facility-badge-type" title="공단 공개 급여종류: ${escape(sourceType)}">${escape(label)}</span>${items.map(item => `<span class="hc-facility-badge hc-facility-badge-trait" data-trait="${/보험/.test(item.label)?'insurance':/CCTV/.test(item.label)?'safety':/프로그램|인지|신체/.test(item.label)?'program':'service'}" title="${escape(traitTitle(item.description||item.label))}">${escape(item.label)}</span>`).join('')}</section>`;
+        if(host.closest('#detailSheet,.hc-family-detail')){const strip=host.querySelector('.hc-facility-badges');strip.removeAttribute('tabindex');strip.setAttribute('aria-label','기관 돌봄 유형과 확인된 특성');}
     }
 
-    async function mount({ host, row, type, sourceDate = '' }) {
+    async function mount({ host, row, type, sourceDate = '', serviceCode = '' }) {
         if (!host) return;
+        const selected=root.CareFacilityState?.serviceChoices(row)?.find(item=>item.code===serviceCode);
+        if(selected?.label)row={...row,tn:selected.label};
         render(host, row, type, characteristics(row, type), sourceDate);
-        if (type === 'nursing-hospital' || !root.CareAdvancedSearch) return;
-        try {
-            const index = await root.CareAdvancedSearch.loadIndex();
-            const confirmed = root.CareAdvancedSearch.confirmedFeatures(row, type, index);
-            render(host, row, type, characteristics(row, type, confirmed.items), confirmed.sourceDate || sourceDate);
-        } catch (_) {
-            // 유형·정원·인력처럼 현재 목록에서 확인 가능한 뱃지는 유지하고, 확인하지 못한 특성은 추정하지 않는다.
-        }
+        if (type === 'nursing-hospital') return;
+        const [confirmed,payload,module]=await Promise.all([
+            root.CareAdvancedSearch?.loadIndex().then(index=>root.CareAdvancedSearch.confirmedFeatures(row,type,index)).catch(()=>null),
+            root.NhisStaticData?.detail(row.i,serviceCode).catch(()=>null),
+            import('./care-detail-content.mjs').catch(()=>null)
+        ]);
+        if(!host.isConnected)return;
+        const extra=payload&&module?module.detailBadges(payload,serviceCode).map((label,index)=>({key:'detail-'+index,label})):[];
+        let items=characteristics(row,type,confirmed?.items||[]);
+        if(extra.some(item=>item.label.startsWith('통합재가급여')))items=items.filter(item=>item.key!=='service-integrated');
+        render(host,row,type,[...new Map([...items,...extra].map(item=>[item.label,item])).values()],confirmed?.sourceDate||sourceDate);
     }
 
-    root.CareFacilityBadges = Object.freeze({ typeLabel, featureLabel, characteristics, mount });
+    root.CareFacilityBadges = Object.freeze({ typeLabel, featureLabel, characteristics, compactCharacteristics, mount });
 })(globalThis);
 /** SOFTM-FACILITY-BADGES END */

@@ -32,3 +32,10 @@
 body.stitch-desktop.care-map-page .care-basket .care-basket-clear{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#245c4e}
 .care-basket-clear svg{display:block}.care-basket-clear>span{display:none}
 body.stitch-desktop.care-map-page .care-basket .care-saved-heading-actions .care-basket-share-button{box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;color:#245c4e}
+/* 20261212: compact saved-header photo, clear and share controls. */
+#careSavedPanel .care-saved-heading-actions{gap:6px}
+#careSavedPanel .care-saved-heading-actions>button{box-sizing:border-box;min-width:36px;width:36px;min-height:36px;height:36px;padding:6px;border-radius:8px}
+#careSavedPanel .care-saved-heading-actions>[data-photo-compare]{width:auto;gap:4px;padding:6px 8px;font-size:13px}
+#careSavedPanel .care-saved-heading-actions>button svg,
+#careSavedPanel .care-saved-heading-actions>[data-photo-compare]::before{width:16px;height:16px;flex:0 0 16px}
+#careSavedPanel .care-saved-heading-actions>[data-photo-compare]::before{margin-right:0}

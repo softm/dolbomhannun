@@ -1,10 +1,17 @@
 /** SOFTM-FACILITY-STATE START 날짜:20261205 : 지도 팝업과 독립 상세의 기관·급여·섹션·사진 상태를 같은 URL 계약으로 유지 */
 (() => {
-    const sections = ['top','summary-content','care','facility','program-cost','location','public','photos'];
+    const sections = ['top','summary-content','care','facility','programs','cost','location','public','photos'];
     const clean = value => String(value ?? '').trim();
-    const section = value => { const normalized=clean(value).replace(/^#/,'').replace(/^facility-/,'');return sections.includes(normalized)?normalized:'summary-content'; };
+    const section = value => { const raw=clean(value).replace(/^#/,'').replace(/^facility-/,'');const normalized=raw==='program-cost'?'programs':raw;return sections.includes(normalized)?normalized:'summary-content'; };
     const photo = value => Math.max(0, Number.parseInt(value,10) || 0);
+    const serviceCatalog = new Map();
+    function registerServices(row, payload) {
+        const document=payload?.document||payload;
+        const services=document?.basic?.services||document?.services;
+        if(Array.isArray(services)&&services.length)serviceCatalog.set(String(row.i),services.filter(item=>item.code).map(item=>({code:String(item.code),label:item.name||String(item.code)})));
+    }
     function serviceChoices(row = {}) {
+        if(serviceCatalog.has(String(row.i)))return serviceCatalog.get(String(row.i));
         const codes = clean(row.t).split(',').map(clean).filter(Boolean);
         const labels = clean(row.tn).split(' · ').map(clean);
         return codes.map((code,index) => ({code,label:labels[index] || code}));
@@ -42,6 +49,6 @@
         history.replaceState(history.state,'',url);
         return url;
     }
-    globalThis.CareFacilityState = Object.freeze({sections,section,photo,serviceChoices,selectedService,read,detailUrl,replace});
+    globalThis.CareFacilityState = Object.freeze({sections,section,photo,registerServices,serviceChoices,selectedService,read,detailUrl,replace});
 })();
 /** SOFTM-FACILITY-STATE END */

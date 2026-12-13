@@ -1,0 +1,25 @@
+/* The same cost composition is used in lists and both detail views. */
+.care-cost-composition{margin:10px 0;min-width:0;white-space:normal;color:#536981;font-size:12px;line-height:1.45}
+.care-cost-composition .care-cost-part--benefit{--care-cost-part-color:#287864}
+.care-cost-composition .care-cost-part--noncovered{--care-cost-part-color:#c47232}
+.care-cost-composition .care-cost-part--excess{--care-cost-part-color:#8263a7}
+.care-cost-composition .care-cost-stack{display:flex;width:100%;height:10px;overflow:hidden;border-radius:4px;background:#dce5ef}
+.care-cost-composition .care-cost-band{display:block;flex-shrink:0;height:100%;background-color:var(--care-cost-part-color)}
+.care-cost-composition .care-cost-band[data-cost-variation]{background-image:repeating-linear-gradient(135deg,transparent 0 3px,rgba(255,255,255,.65) 3px 6px)}
+.care-cost-composition .care-cost-parts{list-style:none;margin:9px 0 0;padding:0;display:grid;gap:7px}
+.care-cost-composition .care-cost-parts>li{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:3px 8px;margin:0;padding:0;min-width:0}
+.care-cost-composition .care-cost-part-label{display:inline-flex;align-items:center;gap:4px;color:#536981;font-size:12px;font-weight:500;min-width:0}
+.care-cost-composition .care-cost-swatch{display:inline-block;flex:0 0 7px;width:7px;height:7px;border-radius:2px;background:var(--care-cost-part-color)}
+.care-cost-composition .care-cost-part-short{display:none}
+.care-cost-composition .care-cost-part-value{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:#1e4f91;overflow-wrap:anywhere}
+.care-cost-composition p.care-cost-composition-note{font-size:11px!important;font-weight:400;color:#536981!important;line-height:1.4;margin:6px 0 0!important}
+/* Collapsed list cards retain a compact legend; opening the breakdown adds amounts. */
+.care-list-summary .care-cost-composition{margin:7px 0 1px}
+.care-list-summary .care-cost-composition .care-cost-stack{height:8px}
+.care-list-summary .care-cost-composition .care-cost-parts{display:flex;flex-wrap:wrap;gap:3px 8px;margin-top:6px}
+.care-list-summary .care-cost-composition .care-cost-part-label{font-size:11px}
+.care-list-summary .care-cost-composition .care-cost-part-full,.care-list-summary .care-cost-composition .care-cost-part-value{display:none}
+.care-list-summary .care-cost-composition .care-cost-part-short{display:inline}
+.care-list-summary details[open] .care-cost-composition .care-cost-parts{display:grid;gap:7px}
+.care-list-summary details[open] .care-cost-composition .care-cost-part-full,.care-list-summary details[open] .care-cost-composition .care-cost-part-value{display:inline}
+.care-list-summary details[open] .care-cost-composition .care-cost-part-short{display:none}

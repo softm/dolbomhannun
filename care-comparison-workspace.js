@@ -192,6 +192,96 @@
             });
         }
     }
+    /** SOFTM-COMPARE-TOOLBAR START 날짜:20261213 : 비교 중 필요한 행동을 한 고정 영역에 모으고 기존 선택·공유 흐름 유지 */
+    function mountToolbar(workspace, host, options, report) {
+        const toolbar = document.createElement('div');
+        toolbar.className = 'care-compare-sticky-tools';
+        toolbar.setAttribute('role', 'region');
+        toolbar.setAttribute('aria-label', '비교표 도구');
+        const actions = document.createElement('div');
+        actions.className = 'care-compare-sticky-tools-actions';
+        const icon = path => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+        const definitions = [
+            ['edit', '후보 편집', '후보 추가·교체', '<path d="M4 7h16M4 17h16M8 4v6M16 14v6"/>', '[data-analysis-go="candidates"]', '.hc-actions a[href="care-saved.html"]'],
+            ['share', '가족 공유', '가족에게 비교 공유', '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-4m-6 8 6 4"/>', '[data-analysis-family-share]', '#shareComparison'],
+            ['prepare', '상담 준비', '상담 질문 준비', '<path d="M8 5H5v16h14V5h-3M9 3h6v4H9zM8 12h8M8 16h5"/>', '[data-analysis-go="prepare"]', '#prepareRecords']
+        ];
+        const oldActions = host.querySelector('.analysis-compare-actions');
+        const oldCard = host.querySelector('#shareComparison')?.closest('.hc-card');
+        for (const [action, label, description, path, analysisSelector, pageSelector] of definitions) {
+            let button = oldActions?.querySelector(analysisSelector) || host.querySelector(pageSelector);
+            if (!button) {
+                button = document.createElement('button');
+                button.type = 'button';
+                button.onclick = async () => {
+                    if (action === 'edit') {
+                        const saved = host.closest('.compare-dialog')?.querySelector('[data-stitch-saved]');
+                        if (saved) saved.click();
+                        else location.href = `care-saved.html?type=${encodeURIComponent(options.type || 'daycare')}`;
+                        return;
+                    }
+                    button.disabled = true;
+                    try {
+                        const { prepareConsultations } = await import('./care-workspace.mjs');
+                        prepareConsultations(options.type, options.rows, { sourceDate: options.sourceDate });
+                        location.href = action === 'share'
+                            ? `care-share.html?${new URLSearchParams({ manage: '1', type: options.type, ids: options.rows.map(row => row.i).join(',') })}`
+                            : 'care-records.html';
+                    } catch {
+                        status.textContent = '연결하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+                        button.disabled = false;
+                    }
+                };
+            }
+            button.dataset.compareAction = action;
+            button.title = description;
+            button.setAttribute('aria-label', description);
+            button.innerHTML = icon(path) + `<span>${label}</span>`;
+            if (action !== 'edit' && !options.rows.length) button.disabled = true;
+            actions.append(button);
+        }
+        report.innerHTML = icon('<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/>') + '<span>보고서</span>';
+        actions.append(report);
+        const title = document.createElement('strong');
+        title.className = 'care-compare-sticky-tools-title';
+        title.textContent = '비교 지표';
+        const status = document.createElement('span');
+        status.className = 'care-compare-sticky-tools-status';
+        status.setAttribute('role', 'status');
+        const caption = document.createElement('div');
+        caption.className = 'care-compare-sticky-caption';
+        caption.append(title);
+        const modal = host.closest('.compare-dialog');
+        if (modal) {
+            const close = modal.querySelector('#compareClose');
+            if (close) modal.querySelector('.compare-head').append(close);
+            const extras = document.createElement('div');
+            extras.className = 'care-compare-secondary-actions';
+            for (const [selector, label, description, path] of [
+                ['[data-photo-compare]', '사진', '기관 사진 비교', '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m3 17 6-6 4 4 3-3 5 5"/>'],
+                ['#compareExcel', '엑셀', '비교표 엑셀 다운로드', '<path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/>']
+            ]) {
+                const original = modal.querySelector(selector);
+                if (!original) continue;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.title = description;
+                button.setAttribute('aria-label', description);
+                button.innerHTML = icon(path) + `<span>${label}</span>`;
+                button.disabled = selector === '#compareExcel' && options.rows.length < 2;
+                button.onclick = () => original.click();
+                extras.append(button);
+            }
+            caption.append(extras);
+        }
+        toolbar.append(actions, caption, status);
+        workspace.prepend(toolbar);
+        workspace.classList.add('has-compare-toolbar');
+        oldActions?.remove();
+        if (oldCard && !oldCard.contains(workspace)) oldCard.hidden = true;
+    }
+    /** SOFTM-COMPARE-TOOLBAR END */
+
     async function mountCosts(host, options) {
         const workspace=host.querySelector('.care-compare-workspace');
         highlightMetrics(workspace);
@@ -200,10 +290,7 @@
         // SOFTM-COMPARE-REPORT 날짜:20261210 : 현재 비교값을 그대로 읽을 수 있는 인쇄·PDF 보고서
         if(workspace&&workspace.dataset.single!=='true'&&!workspace.querySelector('[data-compare-report]')){
             const report=document.createElement('button');report.type='button';report.dataset.compareReport='';report.textContent='보고서';workspace.prepend(report);
-            const modal=host.closest('.compare-dialog'),actions=modal?.querySelector('.compare-actions');
-            if(actions){actions.querySelector('[data-compare-report]')?.remove();actions.append(report);const close=modal.querySelector('#compareClose');if(close)modal.querySelector('.compare-head').append(close);}
-            else{const toolbar=document.createElement('div');toolbar.className='care-compare-report-actions';workspace.prepend(toolbar);toolbar.append(report);}
-            report.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7"/></svg>보고서';
+            mountToolbar(workspace, host, options, report);
             report.onclick=async()=>{
                 if(!root.CareRouteReport)await import('./care-route-report.js?v=20261211-report-options1');
                 root.CareRouteReport.open(null,options.rows,{title:'돌봄한눈 비교 보고서',capture:workspace.querySelector('.care-compare-main')});
@@ -217,7 +304,7 @@
         }).catch(()=>{workspace.querySelectorAll('[data-compare-metric="vacancy"] .care-compare-value strong').forEach(node=>node.textContent='미확인');});
         // SOFTM-KEY 날짜:20261121 : 동적 비교표에 공통 공개정보 로더와 집계를 연결
         void import('./care-service-facts.mjs?v=20261121-facts1').then(m=>{m.hydrateFacts(workspace||host);if(options.type==='daycare'&&options.rows.length>1)options.rows.forEach(row=>m.trackPilot('compare',String(row.i)));});
-        try { const costs = await import('./care-comparison-cost.mjs?v=20261122-core-first1'); if(workspace?.isConnected&&host.querySelector('.care-compare-workspace')===workspace)await costs.mount(host, options); } // SOFTM-COMPARE-CORE-FIRST 날짜:20261122 : 비용 입력 위치 변경 모듈 캐시 갱신
+        try { const costs = await import('./care-comparison-cost.mjs?v=20261213-cost-settings1'); if(workspace?.isConnected&&host.querySelector('.care-compare-workspace')===workspace)await costs.mount(host, options); } // SOFTM-COMPARE-CORE-FIRST 날짜:20261122 : 비용 입력 위치 변경 모듈 캐시 갱신
         catch { host.querySelectorAll('[data-cost-index]').forEach(cell => { cell.querySelector('strong').textContent='계산기 연결 필요'; cell.querySelector('span').innerHTML='<a href="care-cost.html">월 예상 비용 계산기로 이동 →</a>'; }); }
     }
     root.CareComparisonWorkspace = Object.freeze({ createSelection, metricsFor, metricValue, render, renderFull, highlightMetrics, highlightFullTables, mountCosts });

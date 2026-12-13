@@ -54,16 +54,6 @@
 .care-compare-report-actions{display:flex;justify-content:flex-end;margin-bottom:12px}.care-compare-report-actions button,[data-route-report]{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 16px;border:1px solid #bcd6cc;border-radius:10px;background:#176c58;color:white;cursor:pointer}.care-compare-report-actions svg,[data-route-report] svg{width:20px;height:20px}.care-saved-footer>[data-route-report]{display:flex;margin:0 0 10px auto}
 .care-report-dialog{width:min(480px,calc(100% - 32px));box-sizing:border-box;border:1px solid #cfe2da;border-radius:18px;padding:24px;color:#203e35}.care-report-dialog::backdrop{background:#102b2666}.care-report-dialog>div{display:flex;gap:8px;flex-wrap:wrap}.care-report-dialog button{display:inline-flex;align-items:center;gap:6px;padding:12px;min-height:44px;border:1px solid #bcd6cc;border-radius:10px;background:#176c58;color:white;cursor:pointer}.care-report-dialog svg{width:20px;height:20px}.care-report-dialog>[data-close]{display:flex;margin:16px auto 0}
 
-.compare-head{position:relative;padding-right:64px}
-.compare-head>#compareClose{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border:1px solid #ffffff70;border-radius:10px;background:#ffffff18;color:white;font-size:26px;cursor:pointer}
-.compare-actions [data-compare-report]{display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.compare-actions [data-compare-report] svg{width:18px;height:18px}
-@media(max-width:640px){
- .compare-head{display:block;padding:12px!important}
- .compare-head h2{padding-right:48px;margin-bottom:12px}
- .compare-head .compare-actions{display:flex;flex-wrap:wrap;gap:6px;padding:0}
- .compare-head .compare-actions button{flex:0 0 auto}
-}
 /* Keep detail actions aligned even when institution names have different lengths. */
 .care-compare-facility{display:flex;flex-direction:column;align-items:flex-start}
 .care-compare-facility p{flex:1;margin-bottom:12px}
@@ -79,3 +69,111 @@
 
 /* Full tables use the same emphasis as the summary comparison. */
 .care-full-compare table td.is-best,.analysis-full-data table td.is-best{background:#e9f8f0;box-shadow:inset 0 0 0 2px #2e9673;font-weight:700}
+
+.care-cost-profile:empty{display:none}
+
+.care-cost-calculation{margin:12px 0;min-width:0;text-align:left;color:#25473d;font-size:13px;line-height:1.5}
+.care-cost-calculation table{width:100%;border-collapse:collapse;table-layout:fixed;background:#fff}
+.care-cost-calculation caption{text-align:left;font-size:15px;font-weight:750;padding:8px 0}
+.care-cost-calculation :is(th,td){padding:10px 8px;border-bottom:1px solid #dce8e2;vertical-align:top;text-align:left;overflow-wrap:anywhere}
+.care-cost-calculation th{width:55%;font-weight:700}.care-cost-calculation td{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.care-cost-calculation small{display:block;margin-top:4px;font-size:12px;font-weight:400;color:#526c61}
+.care-cost-calculation thead{background:#f1f6f3}.care-cost-calculation tfoot{background:#e1f2ea;color:#075b46}
+.care-cost-calculation tfoot td{font-size:15px}.care-cost-calculation .care-cost-conditions{margin:0 0 8px;font-size:13px;color:#345b4e}.care-cost-estimate-note{font-size:12px;color:#65766d}
+
+.care-cost-table-scroll{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.care-cost-calculation .care-cost-table-scroll table{min-width:560px;table-layout:fixed}
+.care-cost-calculation .care-cost-table-scroll th{width:auto}
+.care-cost-calculation .care-cost-table-scroll :is(th,td){font-size:13px;line-height:1.6;padding:12px 10px;text-align:left}
+.care-cost-calculation .care-cost-table-scroll :is(th,td):first-child{width:24%}
+.care-cost-calculation .care-cost-table-scroll :is(th,td):last-child{font-weight:750;width:29%}
+.care-compare-value .care-cost-calculation{width:100%;min-width:0}.care-compare-value .care-cost-calculation span{font:inherit}
+
+/* Cost conditions: one labelled input per table-like row. */
+@media(max-width:640px){
+.care-compare-cost .care-compare-cost-fields{display:block;margin:16px 0;border-top:1px solid #cbded5}
+.care-compare-cost .care-compare-cost-fields>label{display:grid;grid-template-columns:minmax(100px,32%) minmax(0,1fr);align-items:center;gap:12px;margin:0;padding:10px 0;border-bottom:1px solid #cbded5;font-size:14px;line-height:1.5}
+.care-compare-cost .care-compare-cost-fields>label>span{min-width:0;word-break:keep-all;color:#294e42}
+.care-compare-cost .care-compare-cost-fields>label>:is(input,select){width:100%;min-width:0;min-height:44px;margin:0;padding:8px 10px;font-size:16px;line-height:1.5}
+@media(max-width:400px){.care-compare-cost .care-compare-cost-fields>label{grid-template-columns:100px minmax(0,1fr);gap:8px;font-size:13px}.care-compare-cost .care-compare-cost-fields>label>:is(input,select){padding-inline:6px}}
+
+}
+
+/* Edit the shared estimate conditions in a modal, without crowding the result. */
+dialog.care-cost-settings-dialog{box-sizing:border-box;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:0;border:1px solid #d2e1db;border-radius:24px;background:#fff;color:#183f34;overflow:auto;box-shadow:0 18px 60px #12372c40}
+dialog.care-cost-settings-dialog::backdrop{background:rgba(14,35,30,.52)}
+dialog.care-cost-settings-dialog>.care-compare-cost{margin:0;padding:22px;border:0;border-radius:0;background:#fff}
+dialog.care-cost-settings-dialog .care-cost-dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+dialog.care-cost-settings-dialog .care-cost-dialog-heading small{color:#236d59;font-size:13px;font-weight:700}
+dialog.care-cost-settings-dialog .care-cost-dialog-heading h2{margin:6px 0 0;font-size:22px;line-height:1.35}
+body dialog.care-cost-settings-dialog .care-cost-dialog-heading button{flex:none;width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border:0;border-radius:50%;background:#f0f5f2;color:#173e32;font:28px/1 sans-serif;box-shadow:none}
+dialog.care-cost-settings-dialog .care-cost-profile{display:none}
+dialog.care-cost-settings-dialog .care-cost-save-profile{display:flex;justify-content:center;align-items:center;min-height:44px;margin:14px 0;padding:8px 12px;border:1px solid #b8d8cc;border-radius:10px;color:#176c58;background:#f0f8f4;font-size:14px;font-weight:700;text-decoration:none}
+dialog.care-cost-settings-dialog .care-cost-dialog-result{padding:18px;margin-top:18px;border-radius:14px;background:#124d3e;color:#fff}
+dialog.care-cost-settings-dialog .care-cost-dialog-result span{display:block;margin:0 0 8px;color:#cee9de;font-size:13px}
+dialog.care-cost-settings-dialog .care-cost-dialog-result strong{display:block;color:#fff;font-size:23px;line-height:1.5}
+body dialog.care-cost-settings-dialog .care-cost-dialog-done{display:block;width:100%;min-height:48px;margin-top:18px;padding:10px 16px;border:0;border-radius:12px;background:#176c58;color:#fff;font:700 16px/1.5 inherit;box-shadow:none}
+body [data-cost-index]>.care-cost-settings-open{justify-self:end;align-self:start;float:right;max-width:110px;min-height:36px;margin:0 0 8px 8px;padding:7px 9px;border:1px solid #bdd8ce;border-radius:8px;background:#edf7f2;color:#176c58;font-family:inherit;font-size:12px;font-weight:700;line-height:1.4;white-space:normal;box-shadow:none;cursor:pointer}
+.hc-facility-cost-result{grid-template-columns:minmax(0,1fr) auto;align-items:start}
+.hc-facility-cost-result>[data-cost-settings-open]{grid-column:2;grid-row:1}
+.hc-facility-cost-result>strong{grid-column:1;grid-row:1;min-width:0;font-size:20px;line-height:1.5}
+.hc-facility-cost-result>:is(span,.care-cost-calculation,.care-cost-extra){grid-column:1/-1}
+.care-cost-calculation{clear:both}
+@media(max-width:400px){dialog.care-cost-settings-dialog>.care-compare-cost{padding:18px 14px}.hc-facility-cost-result{padding:12px}.hc-facility-cost-result>strong{font-size:18px}}
+
+/* Keep item labels visible while scrolling cost calculations horizontally. */
+.care-cost-calculation .care-cost-table-scroll{position:relative;isolation:isolate}
+.care-cost-calculation .care-cost-table-scroll tr>th:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:1px 0 0 #dce8e2}
+.care-cost-calculation .care-cost-table-scroll thead tr>th:first-child{background:#f1f6f3;z-index:2}
+.care-cost-calculation .care-cost-table-scroll tfoot tr>th:first-child{background:#e1f2ea}
+
+/** SOFTM-COMPARE-TOOLBAR START 날짜:20261213 : 제목 높이를 줄이고 비교 행동·지표 제목을 스크롤 상단에 고정 */
+.compare-modal .compare-scroll{padding-top:0}
+.compare-modal .compare-dialog>.compare-head{display:flex;position:relative;flex:0 0 auto;flex-wrap:nowrap;min-height:56px;box-sizing:border-box;padding:6px 12px;gap:8px}
+.compare-modal .compare-head h2{margin:0;padding:0;font-size:18px;line-height:1.3}
+.compare-modal .compare-head .compare-actions{width:auto;flex-wrap:nowrap;margin-left:auto}
+.compare-modal .compare-head .compare-actions .compare-close{width:44px;min-width:44px;height:44px;min-height:44px;padding:0}
+.care-compare-sticky-tools{display:block;margin:0;position:sticky;top:var(--care-compare-sticky-top,0px);z-index:8;isolation:isolate;padding:8px 0 0;background:#f6f8f7;border-bottom:1px solid #dce7e3}
+.care-compare-sticky-tools-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.has-compare-toolbar .care-compare-sticky-tools .care-compare-sticky-tools-actions :is(button,a){box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;margin:0;padding:8px;border:1px solid #cbded8;border-radius:10px;background:#fff;color:#004541;font:700 14px/1.3 sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer}
+.has-compare-toolbar .care-compare-sticky-tools .care-compare-sticky-tools-actions [data-compare-action="prepare"]{background:#12bc9b;border-color:#12bc9b;color:#003f36}
+.care-compare-sticky-tools-actions svg{flex:none;width:18px;height:18px}
+.has-compare-toolbar .care-compare-sticky-tools .care-compare-sticky-tools-actions :is(button,a):focus-visible{outline:3px solid #218975;outline-offset:2px}
+.care-compare-sticky-tools-actions button:disabled{opacity:.5;cursor:default}
+.care-compare-sticky-tools-title{display:block;padding:8px 12px;background:#edf4f1;font-size:14px;line-height:1.4}
+.care-compare-sticky-tools-status:not(:empty){display:block;padding:6px 12px;font-size:13px}
+.has-compare-toolbar>.care-compare-layout{margin-top:0}
+.has-compare-toolbar .care-compare-head-row>.care-compare-label{font-size:0}
+.analysis-compare-panel>.has-compare-toolbar{--care-compare-sticky-top:72px}
+body.hc-page .has-compare-toolbar{--care-compare-sticky-top:64px}
+@media(max-width:1000px){body.hc-page .has-compare-toolbar{--care-compare-sticky-top:56px}}
+.compare-dialog .has-compare-toolbar{--care-compare-sticky-top:0px}
+@media(max-width:640px){
+ .compare-modal .compare-scroll{padding-top:0}
+ .compare-modal .compare-head .compare-actions>:not(.compare-close){display:none}
+ .care-compare-sticky-tools-actions{gap:6px}
+ .has-compare-toolbar .care-compare-sticky-tools .care-compare-sticky-tools-actions :is(button,a){flex-direction:column;gap:4px;min-height:56px;padding:6px 2px;font-size:12px}
+ .has-compare-toolbar .care-compare-head-row>.care-compare-label{display:none}
+ body.hc-page .has-compare-toolbar,.analysis-compare-panel>.has-compare-toolbar{--care-compare-sticky-top:56px}
+ .analysis-embedded .analysis-compare-panel>.has-compare-toolbar{--care-compare-sticky-top:0px}
+}
+@media print{.care-compare-sticky-tools{display:none}}
+/** SOFTM-COMPARE-TOOLBAR END */
+
+/** SOFTM-COMPARE-PAGE-PARITY START 날짜:20261213 : 독립 비교 화면도 팝업처럼 제목 여백을 줄이고 같은 행동 크기를 유지 */
+body[data-page="care-compare"] .hc-main{margin-top:16px}
+body[data-page="care-compare"] .hc-intro{margin-bottom:12px;gap:8px}
+body[data-page="care-compare"] .hc-intro h1{margin:2px 0 4px;font-size:20px;line-height:1.3}
+body[data-page="care-compare"] .hc-intro p{font-size:12px;line-height:1.4}
+body[data-page="care-compare"] #hcStatus:empty{display:none}
+body[data-page="care-compare"] #hcContent>.hc-grid>.hc-stack>.hc-card:first-child{padding:16px}
+@media(max-width:640px){body[data-page="care-compare"] #hcContent>.hc-grid>.hc-stack>.hc-card:first-child{padding:12px}}
+/** SOFTM-COMPARE-PAGE-PARITY END */
+
+/* SOFTM-COMPARE-LIVE-PATH 날짜:20261213 : 실제 웹 프로젝트에서도 제목은 한 줄, 사진·엑셀은 고정 도구의 보조행으로 유지 */
+.compare-modal .compare-head .compare-actions{display:none}
+.compare-modal .compare-head>#compareClose{display:grid;place-items:center;flex:none;margin-left:auto;width:44px;height:44px;min-height:44px;padding:0;border:1px solid #ffffff70;border-radius:10px;background:#ffffff18;color:white;font-size:26px;cursor:pointer}
+.care-compare-sticky-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#edf4f1}
+.care-compare-secondary-actions{display:flex;gap:4px;padding:2px 4px}
+.has-compare-toolbar .care-compare-secondary-actions button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:4px 8px;border:0;border-radius:8px;background:transparent;color:#176c58;font:700 12px/1.3 sans-serif;cursor:pointer}
+.care-compare-secondary-actions svg{width:16px;height:16px;flex:none}

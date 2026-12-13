@@ -87,6 +87,13 @@
     };
     return { ...base, status: extras.unknown.length ? 'needs-confirmation' : 'ok', unknown: extras.unknown, percent, cap, baseCap: service === 'facility' ? null : rates.monthlyCaps[grade], extensionPercent, low: amount(unitLow), high: amount(unitHigh), isRange: unitLow !== unitHigh };
   }
-  root.CareCostEngine = { calculate, normalizeNonCovered, nonCoveredTotal, resolveInstitutionContext };
+  function calculationTable({result,food,quantity,conditions='',low,high,manual=null}){
+    const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const won=v=>Math.round(v).toLocaleString('ko-KR')+'원',range=(a,b)=>a===b?won(a):won(a)+' ~ '+won(b);
+    const extraLow=manual!==null?manual:food.low??food.total??0,extraHigh=manual!==null?manual:food.high??food.total??0;
+    const rows=[['급여 본인부담',range(result.low.covered,result.high.covered),result.percent+'%',range(result.low.copay,result.high.copay)],['한도 초과액','월 급여비 − 적용 한도','초과분 전액',range(result.low.excess,result.high.excess)],...(manual!==null?[['입력한 비급여',won(manual),'월 1회',won(manual)]]:(food.items||[]).map(item=>[item.label+(item.estimated?' (추정)':''),item.estimated?range(item.low/item.quantity,item.high/item.quantity):won(item.unitAmount),item.quantity+item.unit+(item.unit==='식'?' ('+(item.quantity/quantity)+'식 × '+quantity+'일)':''),item.estimated?range(item.low,item.high):won(item.amount)])),['기본 프로그램비','급여 포함 가정','—','0원'],['비급여 소계','—','—',range(extraLow,extraHigh)],['특별 프로그램·상급침실·이미용·진료·약제비 등','기관별 상이','실비 발생','별도 확인']];
+    return `<div class="care-cost-calculation"><p class="care-cost-conditions">${esc(conditions)}</p><div class="care-cost-table-scroll" tabindex="0" role="region" aria-label="월 예상 비용 계산표, 좌우로 스크롤"><table><caption>월 예상 비용 계산표</caption><thead><tr><th>항목</th><th>단가 기준</th><th>산출 수량</th><th>월 예상 금액</th></tr></thead><tbody>${rows.map(row=>`<tr>${row.map((v,i)=>i===0?`<th scope="row">${esc(v)}</th>`:`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><th scope="row">월 예상 합계</th><td colspan="2">본인부담 + 초과액 + 비급여</td><td>${esc(range(low,high))}</td></tr></tfoot></table></div>${food.estimated&&manual===null?'<p class="care-cost-estimate-note">추정 항목은 예산용 금액이며 기관 확정요금이 아닙니다.</p>':''}</div>`;
+  }
+  root.CareCostEngine = { calculationTable, calculate, normalizeNonCovered, nonCoveredTotal, resolveInstitutionContext };
 })(typeof window !== 'undefined' ? window : globalThis);
 /** SOFTM-CARE-COST-ENGINE END */
