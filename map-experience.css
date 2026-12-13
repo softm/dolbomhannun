@@ -952,3 +952,7 @@ body.stitch-desktop.care-map-page .row .care-row-save-group > button[aria-presse
 .care-saved-footer [data-route-report]::before{display:none}
 .care-saved-footer :is(.care-saved-actions,.care-route-actions)>button{min-width:0;padding:10px 6px;white-space:nowrap;min-height:44px}
 .care-saved-footer button:disabled{background:#eef2f6;color:#66798a;border-color:#dce5ee;cursor:default;opacity:.65}
+
+/* 선택한 지역은 포커스와 관계없이 강조한다. */
+body.care-map-page .filters .filter-grid :is(#province,#city):has(option:checked:not([value=""])){background-color:#e0f3ec;color:#075b49;border:2px solid #21866c;font-weight:800;box-shadow:inset 4px 0 0 #21866c}
+body.care-map-page .filters .filter-grid :is(#province,#city):has(option:checked:not([value=""])):focus-visible{outline:3px solid #86cbb7;outline-offset:2px}

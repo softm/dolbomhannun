@@ -334,3 +334,10 @@ body.hc-page[data-page="care-facility"] .hc-family-address-row [data-copy-facili
 #hcContent .hc-family-detail .care-summary-contact .hc-facility-detail-list{display:block;margin:0;border:0;border-radius:0;background:transparent;overflow:visible}
 #hcContent .hc-family-detail .care-summary-contact .hc-facility-detail-list>div{border-right:0}
 #hcContent .hc-family-detail .care-summary-contact .hc-facility-detail-list>div>dd{font-weight:400}
+
+/* 상세 팝업 주소와 고정 복사 도구 */
+body.care-map-page #detailSheet #detailLocation{display:flex;align-items:center;gap:8px;overflow:hidden}
+body.care-map-page #detailSheet .care-popup-address-text{display:block;flex:1 1 0;min-width:0;white-space:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+body.care-map-page #detailSheet #detailCopyAddress{display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;min-width:36px;height:36px;min-height:36px;margin:0;padding:8px;border:1px solid #bdd8ce;border-radius:9px;background:#edf7f3;color:#176c58;box-sizing:border-box}
+body.care-map-page #detailSheet #detailCopyAddress svg{width:18px;height:18px;flex:none}
+@media(max-width:760px){body.care-map-page #detailSheet .care-detail-location-actions{flex-wrap:wrap}body.care-map-page #detailSheet .care-detail-location-actions #detailLocation{flex:1 1 100%;width:100%}body.care-map-page #detailSheet .care-detail-location-actions .care-detail-icon-actions{margin-left:auto}}

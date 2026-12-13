@@ -232,7 +232,7 @@ body.care-map-page.care-initial-location-loading #mapLoading small { display:blo
  body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active.care-mobile-map-menu-collapsed[data-care-mode="map"] {
   --care-focus-bottom:calc(64px + env(safe-area-inset-bottom));
  }
- body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active.care-mobile-map-menu-collapsed[data-care-mode="map"] :is(.care-mobile-focus-top,.care-mobile-focus-dock,.care-mobile-focus-side,.care-region-research,.care-location-state,.map-status,.care-list-ad-zone) {
+ body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active.care-mobile-map-menu-collapsed[data-care-mode="map"] :is(.care-mobile-focus-top,.care-mobile-focus-side,.care-region-research,.care-location-state,.map-status,.care-list-ad-zone) {
   opacity:0!important;
   visibility:hidden!important;
   pointer-events:none!important;
