@@ -459,3 +459,6 @@ body[data-care-mode="list"] .care-list-data-info > summary:focus-visible { outli
 
 /** SOFTM-LOCATION-BEFORE-TYPE START 날짜:20261126 : 모바일 첫 방문의 위치 우선 행동을 짧고 명확한 카드로 제공 */
 /** SOFTM-LOCATION-BEFORE-TYPE END */
+
+/* 담은기관은 외부 스크롤 영역으로 휠·터치를 전달한다. */
+body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-workspace="saved"] .layout #careSavedItems{height:auto!important;max-height:none;overflow:visible!important;overscroll-behavior:auto}
