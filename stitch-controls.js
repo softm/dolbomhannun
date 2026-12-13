@@ -87,7 +87,8 @@
         tray.innerHTML = '<button type="button" class="care-tray-saved" data-stitch-saved><strong></strong><span class="care-tray-institutions"></span></button><button type="button" data-route-edit>방문 경로</button><button type="button" data-basket-open>비교하기</button><button type="button" data-basket-clear aria-label="비교함 모두 비우기">비우기</button>';
         document.body.append(tray);
         // SOFTM-TRAY-DISMISS 날짜:20261210 : 닫기는 저장 자료를 지우지 않고 요약 트레이만 숨김
-        let dismissedBasket = null, mobileDrawerOpen = false, mobileTrayPosition = 'bottom', previousBasketCount = 0;
+        const restoredTray = root.history.state?.careComparisonTray;
+        let dismissedBasket = restoredTray?.dismissedBasket ?? null, mobileDrawerOpen = restoredTray?.open === true, mobileTrayPosition = restoredTray?.position === 'side' ? 'side' : 'bottom', previousBasketCount = Number(restoredTray?.count) || 0;
         const drawerMedia = matchMedia('(max-width:1000px)');
         tray.id = 'careComparisonDrawer';
         const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='care-tray-close';dismiss.textContent='×';dismiss.setAttribute('aria-label','비교함 요약 닫기');tray.append(dismiss);
@@ -136,6 +137,8 @@
             if (!rows.length) mobileDrawerOpen = false;
             else if (!previousBasketCount) { mobileDrawerOpen = true; mobileTrayPosition = 'bottom'; }
             previousBasketCount = rows.length;
+            // 상세 화면에서 돌아와도 이 방문 기록의 서랍/하단 표시 상태를 복원한다.
+            root.history.replaceState({...root.history.state,careComparisonTray:{open:mobileDrawerOpen,position:mobileTrayPosition,count:previousBasketCount,dismissedBasket}},'');
             tray.hidden = !rows.length || document.body.dataset.careWorkspace !== 'search' || (drawerMedia.matches ? !mobileDrawerOpen : dismissedBasket===JSON.stringify(rows.map(row=>String(row.i))));
             tray.classList.toggle('care-tray-side',drawerMedia.matches&&mobileTrayPosition==='side');
             restore.hidden=!rows.length||document.body.dataset.careWorkspace!=='search'||!tray.hidden;

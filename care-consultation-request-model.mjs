@@ -1,4 +1,4 @@
-export const CONSULTATION_CONSENT='consultation-20261214';
+export const CONSULTATION_CONSENT='institution-consultation-20261214';
 export function prefillConsultation(user,guardian){
  if(!user?.id)return {};
  const own=guardian?.userId===user.id?guardian:null;

@@ -68,14 +68,10 @@
         if (button.disabled) return;
         button.disabled = true;
         const label=button.querySelector('span');
-        const data={title:button.dataset.shareName,url:button.dataset.institutionShare}; // SOFTM-POPUP-SHARE 날짜:20260916 : 공유 앱이 기관명·주소를 URL 뒤에 합쳐 기관기호를 손상하지 않도록 본문 제외
         try {
-            if (navigator.share) {
-                try { await navigator.share(data); label.textContent='공유 완료'; return; }
-                catch(error) { if(error?.name==='AbortError') return; }
-            }
-            await navigator.clipboard.writeText(data.url);
-            label.textContent='복사됨';
+            const {sharePublic}=await import('./care-share-activity.mjs');
+            const url=new URL(button.dataset.institutionShare);
+            await sharePublic({kind:'detail',type:url.searchParams.get('type')||'daycare',ids:[url.searchParams.get('institution')],title:button.dataset.shareName});
         } catch { label.textContent='재시도'; }
         finally { button.disabled=false; setTimeout(()=>{if(button.isConnected)label.textContent='공유';},2500); }
     }

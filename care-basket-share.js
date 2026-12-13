@@ -66,17 +66,7 @@
         button.onclick = async () => {
             const selected = ids(), status = host.querySelector('.care-order-status');
             if (!selected.length) { status.textContent = '먼저 공유할 기관을 담아 주세요.'; return; }
-            let url;
-            try { url = createUrl(root.location.href, type, selected); } catch (error) { status.textContent = error.message; return; }
-            if (root.navigator.share) {
-                const result = await shareLink({ title: `돌봄한눈 · 담은 기관 ${selected.length}곳`, url }); // SOFTM-SHARE-URL 날짜:20260915 : 공유 앱이 안내 문구를 URL에 합치지 않도록 링크만 전달
-                if (result === 'cancelled') return;
-                if (result === 'shared') { status.textContent = '공유를 완료했습니다.'; return; }
-            }
-            if (await copyLink(url)) { status.textContent = '담은 기관 공유 링크를 복사했습니다.'; return; }
-            const panel = show('공유 링크 복사', '자동 복사가 제한되어 있습니다. 아래 링크를 길게 누르거나 Ctrl/Cmd+C로 복사해 주세요.');
-            const input = document.createElement('input'); input.type = 'text'; input.readOnly = true; input.value = url; input.setAttribute('aria-label', '담은 기관 공유 링크');
-            input.onclick = () => input.select(); panel.querySelector('.care-share-content').append(input); input.focus(); input.select();
+            try { const {sharePublic}=await import('./care-share-activity.mjs'); await sharePublic({kind:'basket',type,ids:selected,title:`담은 기관 ${selected.length}곳`}); } catch(error) { status.textContent=error.message; } return;
         };
         // SOFTM-BASKET-SHARE 날짜:20260911 : 초기 검색 렌더 뒤 공유 목록으로 전환해 부팅 조회가 담은 기관을 덮지 않도록 지연
         function receive() {

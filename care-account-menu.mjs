@@ -11,6 +11,8 @@ export function mountCareAccountMenu(){
  slot.style.cssText='padding:0;border:0;width:44px;min-width:44px;height:44px;--softm-account-accent:#087f69;--softm-account-border:#a8e7d8';previous.replaceWith(slot);
  const account={
   externalBrowser:true,
+  manageLabel:'회원정보',
+  myPageUrl:new URL('care-mypage.html',location.href).href,
   accountPageUrl:new URL('care-account.html',location.href).href,
   get currentUser(){return memberIdentity(currentSession())},
   ready:refreshSession,

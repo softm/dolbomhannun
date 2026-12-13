@@ -200,7 +200,7 @@ body.analysis-page[data-care-list-view="rows"] #analysisCards,body.analysis-page
 /* Side-by-side cards allocate 65% to the photograph and 35% to information. */
 body.stitch-desktop.care-map-page[data-care-mode="map"] :is(#list,#careSavedItems) .row.care-list-photo-card:has(>.care-result-photo){grid-template-columns:minmax(0,65fr) minmax(0,35fr)!important}
 @media(max-width:1000px){
- :is(body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="cards"] :is(#list,#careSavedItems) .row,body.analysis-page[data-care-list-view="cards"] #analysisCards .analysis-standard-card).care-list-photo-card:has(>.care-result-photo,>.analysis-standard-photo:not(:empty)){grid-template-columns:minmax(0,65fr) minmax(0,35fr)!important}
+ :is(body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="cards"] :is(#list,#careSavedItems) .row,body.analysis-page[data-care-list-view="cards"] #analysisCards .analysis-standard-card).care-list-photo-card:has(>.care-result-photo,>.analysis-standard-photo:not(:empty)){grid-template-columns:minmax(0,60fr) minmax(0,40fr)!important}
 }
 
 /* Keep the score readable in the 35% information column on small screens. */

@@ -30,3 +30,5 @@ self.addEventListener('fetch',event=>{
  }));
  /** SOFTM-ASSET-VERSION END */
 });
+
+self.addEventListener('notificationclick',event=>{if(event.notification.tag!=='care-institution-consultation')return;event.notification.close();event.waitUntil(self.clients.openWindow(new URL('institution-inbox.html',self.location.href).href));});
