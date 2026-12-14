@@ -140,7 +140,8 @@ async function download(result,rows,format,options){
  else{const sheets=await pages(result,rows,options);if(format==='pdf')blob=pdf(sheets);else{const c=document.createElement('canvas');c.width=1120;c.height=1584*sheets.length;const ctx=c.getContext('2d');sheets.forEach((page,i)=>ctx.drawImage(page,0,i*1584));blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));}}
  if(!blob)throw new Error('파일을 만들지 못했습니다.');
  const {saveBlob}=await import('./care-member-api.mjs');
- await saveBlob(blob,`돌봄한눈_${options.capture?'비교보고서':'방문보고서'}_${new Date().toISOString().slice(0,10)}.${format}`);
+ const now=new Date(),date=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+ await saveBlob(blob,`돌봄한눈_${options.capture?'비교보고서':'방문보고서'}_${date}.${format}`);
 }
 // SOFTM-REPORT-MAP 날짜:20261210 : 로드된 지도 타일을 복사해 실제 지도와 경로를 브라우저 PDF에 유지
 function printReport(result,rows){

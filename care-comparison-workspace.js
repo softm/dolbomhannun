@@ -309,7 +309,7 @@
             const report=document.createElement('button');report.type='button';report.dataset.compareReport='';report.textContent='보고서';workspace.prepend(report);
             mountToolbar(workspace, host, options, report);
             report.onclick=async()=>{
-                if(!root.CareRouteReport)await import('./care-route-report.js?v=20261211-report-options1');
+                if(!root.CareRouteReport)await import('./care-route-report.js?v=20261214-local-date1');
                 root.CareRouteReport.open(null,options.rows,{title:'돌봄한눈 비교 보고서',capture:workspace.querySelector('.care-compare-main')});
             };
         }
