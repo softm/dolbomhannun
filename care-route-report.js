@@ -113,7 +113,7 @@ function detailPageRanges(height,limit,boundaries,blocked=[]){
  }return ranges;
 }
 async function detailLayoutCapture(node,highRes){
- if(!node?.isConnected)throw new Error('기관 상세 화면을 다시 열어 주세요.');
+ if(!node||node.nodeType!==1)throw new Error('기관 보고서 데이터를 준비하지 못했습니다.');
  if(!root.htmlToImage)await import('./assets/vendor/html-to-image-1.11.13.js');
  await document.fonts.ready;
  const holder=document.createElement('div'),clone=node.cloneNode(true),width=760;
