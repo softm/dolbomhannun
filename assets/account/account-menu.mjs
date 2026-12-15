@@ -38,6 +38,14 @@ function attachStyles(root) {
   root.prepend(link);
 }
 
+// Reuse the account portal's existing toast, including its timer and styling.
+export function showAccountToast(message, siteId = 'homecare') {
+  const portal = [...document.querySelectorAll('softm-account-popover')].find(node => node.dataset.site === siteId);
+  if (!portal) return false;
+  portal.dispatchEvent(new CustomEvent('softm:account-toast', {detail: String(message)}));
+  return true;
+}
+
 export function mountSiteAccount({siteId, name = '이 서비스', target = 'header', accountTarget, account, vault} = {}) {
   if (!account || typeof account.subscribe !== 'function') throw new TypeError('계정 연결이 필요합니다.');
   const host = document.createElement('softm-site-account');
@@ -65,6 +73,7 @@ export function mountSiteAccount({siteId, name = '이 서비스', target = 'head
     clearTimeout(noticeTimer); toast.textContent = message; $('feedback').textContent = message;
     if (!persistent) noticeTimer = setTimeout(() => { if (!destroyed) {toast.textContent=''; $('feedback').textContent='';} }, 6000);
   }
+  listen(portal, 'softm:account-toast', event => notice(event.detail));
   function paintAvatar(container, view, version) {
     container.replaceChildren();
     const fallback = document.createElement('span');
