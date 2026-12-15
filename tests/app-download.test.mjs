@@ -48,3 +48,12 @@ test('모든 엑셀 내보내기가 공통 앱 저장 함수를 사용한다', a
   assert.match(index, /saveBlob\(new Blob/);
   assert.match(map, /saveBlob\(new Blob/);
 });
+
+ test('report sharing is explicitly opt-in', async () => {
+ const reader=globalThis.FileReader,bridge=globalThis.hannunSaveFile;
+ let received;
+ globalThis.FileReader=class {readAsDataURL(){this.result='data:application/pdf;base64,cGRm';this.onload();}};
+ globalThis.hannunSaveFile=data=>{received=data;return true;};
+ try {await saveBlob(new Blob(['pdf'],{type:'application/pdf'}),'report.pdf',{share:true});assert.equal(received.share,true);}
+ finally {globalThis.FileReader=reader;globalThis.hannunSaveFile=bridge;}
+ });
