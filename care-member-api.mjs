@@ -72,7 +72,7 @@ export async function saveBlob(blob,name,options={}){
  if(nativeSave){
   if(blob.size>25*1024*1024)throw new Error('25MB 이하 파일을 저장할 수 있습니다.');
   const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(new Error('파일을 읽지 못했습니다.'));reader.readAsDataURL(blob);});
-  if(!nativeSave({name,type:blob.type.split(';')[0],base64:data,share:options.share===true}))throw new Error('파일 저장을 취소했거나 완료하지 못했습니다.');
+  if(!nativeSave({name,type:blob.type.split(';')[0],base64:data,...(options.share===true?{share:true}:{})}))throw new Error('파일 저장을 취소했거나 완료하지 못했습니다.');
   return;
  }
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
