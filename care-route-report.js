@@ -113,7 +113,7 @@ function detailPageRanges(height,limit,boundaries,blocked=[]){
  }return ranges;
 }
 async function detailLayoutCapture(node,highRes){
- if(!node?.isConnected)throw new Error('기관 상세 화면을 다시 열어 주세요.');
+ if(!node||node.nodeType!==1)throw new Error('기관 보고서 데이터를 준비하지 못했습니다.');
  if(!root.htmlToImage)await import('./assets/vendor/html-to-image-1.11.13.js');
  await document.fonts.ready;
  const holder=document.createElement('div'),clone=node.cloneNode(true),width=760;
@@ -135,13 +135,14 @@ async function detailLayoutCapture(node,highRes){
   clone.querySelectorAll('section,article,div,table,tbody').forEach(el=>{if(el.scrollHeight>el.clientHeight)el.style.overflow='visible';});
   clone.querySelectorAll('tr').forEach(tr=>{if(!tr.innerText.replace(/[\s·.\-—]/g,''))tr.remove();});
   await Promise.all([...clone.querySelectorAll('img')].map(async img=>{
-   try{const url=new URL(img.src,location.href);if(url.origin!==location.origin&&url.protocol!=='data:'&&url.protocol!=='blob:'){const response=await fetch(url,{mode:'cors',signal:AbortSignal.timeout(4000)});if(!response.ok)throw Error('image');const blob=await response.blob();img.src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});}await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(Error('image timeout')),4000))]);}catch{img.remove();}
+   try{const url=new URL(img.src,location.href);if(url.origin!==location.origin&&url.protocol!=='data:'&&url.protocol!=='blob:'){const response=await fetch(url,{mode:'cors',signal:AbortSignal.timeout(4000)});if(!response.ok)throw Error('image');const blob=await response.blob();img.src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});}await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(Error('image timeout')),4000))]);}catch{const figure=img.closest('figure');if(figure)figure.remove();else img.remove();}
   }));
+  clone.querySelectorAll('section').forEach(section=>{if(!section.querySelector('figure')&&section.querySelector('h2')?.textContent==='기관 등록사진')section.remove();});
   const height=Math.ceil(clone.scrollHeight),rect=clone.getBoundingClientRect();
   if(height<=0)throw Error('출력할 기관 정보가 없습니다.');
   const bounds=el=>{const r=el.getBoundingClientRect();return [Math.max(0,Math.floor(r.top-rect.top)),Math.ceil(r.bottom-rect.top)];};
-  const blocked=[...clone.querySelectorAll('tr,article')].map(bounds).filter(([a,b])=>b>a&&b-a<1000);
-  const boundaries=[...new Set([...clone.querySelectorAll('section,article,tr,h2,h3')].map(el=>bounds(el)[1]).filter(y=>y>0&&y<height))].sort((a,b)=>a-b);
+  const blocked=[...clone.querySelectorAll('tr,article,figure,.hc-family-section-title')].map(bounds).filter(([a,b])=>b>a&&b-a<1000);
+  const boundaries=[...new Set([...clone.querySelectorAll('section,article,tr,figure')].map(el=>bounds(el)[1]).filter(y=>y>0&&y<height))].sort((a,b)=>a-b);
   const ratio=highRes?2374/width:Math.min(2,Math.sqrt(24000000/(width*height)),16000/height);
   const ranges=highRes?detailPageRanges(height,Math.floor(3402/ratio),boundaries,blocked):[[0,height]];
   const output=[];
