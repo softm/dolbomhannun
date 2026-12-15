@@ -57,3 +57,5 @@ test('모든 엑셀 내보내기가 공통 앱 저장 함수를 사용한다', a
  try {await saveBlob(new Blob(['pdf'],{type:'application/pdf'}),'report.pdf',{share:true});assert.equal(received.share,true);}
  finally {globalThis.FileReader=reader;globalThis.hannunSaveFile=bridge;}
  });
+
+ test('detail report pagination preserves rows and comparison routing',async()=>{await import('../care-route-report.js');const {detailPageRanges,isDetailCapture}=globalThis.CareRouteReport;assert.deepEqual(detailPageRanges(2000,1000,[900,1100],[[900,1100]]),[[0,900],[900,1900],[1900,2000]]);assert.equal(isDetailCapture({id:'detailSheet'}),true);assert.equal(isDetailCapture({matches:()=>true}),true);assert.equal(isDetailCapture({matches:()=>false}),false);});
