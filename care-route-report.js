@@ -52,7 +52,7 @@ async function routeMap(result,options={}){
 }
 // Keep the current comparison layout, with a more compact download size.
 const COMPARISON_REPORT_SCALE=1;
-async function comparisonCanvas(node,title){
+async function comparisonCanvas(node,title,highRes=false){
  if(!node?.isConnected)throw new Error('비교표를 다시 연 뒤 보고서를 만들어 주세요.');
  if(!root.htmlToImage)await import('./assets/vendor/html-to-image-1.11.13.js');
  await document.fonts.ready;
@@ -67,7 +67,7 @@ async function comparisonCanvas(node,title){
  clone.querySelectorAll('.care-cost-table-scroll').forEach(table=>{table.style.overflow='visible';table.style.maxWidth='none';});
  clone.querySelectorAll('.care-cost-calculation table').forEach(table=>{table.style.width='100%';table.style.minWidth='0';});
  holder.append(clone);document.body.append(holder);
- let image;try{image=await root.htmlToImage.toCanvas(clone,{backgroundColor:'#ffffff',pixelRatio:2,width,height:clone.scrollHeight,preferredFontFormat:'woff2'});}finally{holder.remove();}
+ let image;try{image=await root.htmlToImage.toCanvas(clone,{backgroundColor:'#ffffff',pixelRatio:highRes?Math.max(2,2480/width):2,width,height:clone.scrollHeight,preferredFontFormat:'woff2'});}finally{holder.remove();}
  const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height+132;
  const ctx=canvas.getContext('2d');ctx.fillStyle='#164d45';ctx.fillRect(0,0,canvas.width,132);ctx.fillStyle='#fff';ctx.font='bold 32px Pretendard, sans-serif';ctx.fillText(title,24,56);ctx.font='20px Pretendard, sans-serif';ctx.fillText(new Date().toLocaleString('ko-KR'),24,95);ctx.drawImage(image,0,132);
  const compact=document.createElement('canvas');compact.width=Math.round(canvas.width*COMPARISON_REPORT_SCALE);compact.height=Math.round(canvas.height*COMPARISON_REPORT_SCALE);
@@ -97,14 +97,14 @@ async function routeComparisonPages(result,rows,options){
    await root.CareComparisonWorkspace.mountCosts(host,{type,rows:group});
    root.CareComparisonWorkspace.highlightMetrics(host.querySelector('.care-compare-workspace'));
    const table=host.querySelector('.care-compare-main');
-   output.push(...comparisonPages(await comparisonCanvas(table,`방문기관 비교표 · ${start+1}–${start+group.length} / ${ordered.length}곳`),table,options.highRes));
+   output.push(...comparisonPages(await comparisonCanvas(table,`방문기관 비교표 · ${start+1}–${start+group.length} / ${ordered.length}곳`,options.highRes),table,options.highRes));
   }
   return output;
  }finally{host.remove();}
 }
 async function pages(result,rows,options={}){
  if(options.detailText){options={...options,capture:null,lines:options.detailText};}
- if(options.capture)return comparisonPages(await comparisonCanvas(options.capture,options.title),options.capture,options.highRes);
+ if(options.capture)return comparisonPages(await comparisonCanvas(options.capture,options.title,options.highRes),options.capture,options.highRes);
  await document.fonts.ready;
  const output=[];let c,ctx,y;
  function page(){c=document.createElement('canvas');c.width=options.highRes?2480:1120;c.height=options.highRes?3508:1584;ctx=c.getContext('2d');if(options.highRes)ctx.scale(c.width/1120,c.height/1584);ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#176c58';ctx.fillRect(0,0,c.width,12);y=82;output.push(c);}
@@ -145,7 +145,7 @@ async function pages(result,rows,options={}){
  if(result.optimization?.requested){y+=14;line(result.optimization.changed?'최적경로 적용 · 방문 순서 변경':'최적경로 적용 · 방문 순서 유지',{bold:true});if(result.optimization.changed){line('변경 전: '+result.optimization.before.map(x=>x.name).join(' → '),{size:23});line('변경 후: '+result.optimization.after.map(x=>x.name).join(' → '),{size:23});}}
  y+=20;line('자동차 경로 기준의 예상 거리·시간입니다. 실제 교통상황에 따라 달라질 수 있습니다.',{size:21,color:'#65776f'});
  output.push(...await routeComparisonPages(result,rows,options));
- output.forEach((canvas,i)=>{const g=canvas.getContext('2d');g.font='20px sans-serif';g.fillStyle='#65776f';g.fillText(`돌봄한눈 · ${i+1} / ${output.length}`,72,1536);});return output;
+ output.forEach((canvas,i)=>{const g=canvas.getContext('2d');g.font='20px sans-serif';g.fillStyle='#65776f';g.save();g.setTransform(canvas.width/1120,0,0,canvas.height/1584,0,0);g.fillText(`돌봄한눈 · ${i+1} / ${output.length}`,72,1536);g.restore();});return output;
 }
 async function pdf(images){
  const enc=new TextEncoder(),parts=[],offsets=[0];let length=0;const add=x=>{const data=typeof x==='string'?enc.encode(x):x;parts.push(data);length+=data.length;};
