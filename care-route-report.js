@@ -108,7 +108,7 @@ function isDetailCapture(node){return node?.id==='detailSheet'||node?.matches?.(
 function detailPageRanges(height,limit,boundaries,blocked=[]){
  const ranges=[];let top=0;
  while(top<height){let bottom=Math.min(height,top+limit);
-  if(bottom<height){const safe=boundaries.filter(y=>y>top&&y<=bottom&&!blocked.some(([a,b])=>a<y&&y<b)).at(-1);if(safe!==undefined)bottom=safe;}
+  if(bottom<height){const safe=boundaries.filter(y=>y>top+limit*.25&&y<=bottom&&!blocked.some(([a,b])=>a<y&&y<b)).at(-1);if(safe!==undefined)bottom=safe;else{const crossing=blocked.filter(([a,b])=>a>top&&a<bottom&&b>bottom).map(([a])=>a);if(crossing.length)bottom=Math.min(...crossing);}}
   ranges.push([top,bottom]);top=bottom;
  }return ranges;
 }
@@ -132,6 +132,7 @@ async function detailLayoutCapture(node,highRes){
  clone.querySelectorAll('table').forEach(el=>{el.style.width='100%';el.style.minWidth='0';});
  holder.append(clone);document.body.append(holder);
  try{
+  clone.querySelectorAll('section,article,div,table,tbody').forEach(el=>{if(el.scrollHeight>el.clientHeight)el.style.overflow='visible';});
   clone.querySelectorAll('tr').forEach(tr=>{if(!tr.innerText.replace(/[\s·.\-—]/g,''))tr.remove();});
   await Promise.all([...clone.querySelectorAll('img')].map(async img=>{
    try{const url=new URL(img.src,location.href);if(url.origin!==location.origin&&url.protocol!=='data:'&&url.protocol!=='blob:'){const response=await fetch(url,{mode:'cors',signal:AbortSignal.timeout(4000)});if(!response.ok)throw Error('image');const blob=await response.blob();img.src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});}await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(Error('image timeout')),4000))]);}catch{img.remove();}
