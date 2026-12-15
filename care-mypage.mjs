@@ -7,6 +7,14 @@ function paint(){const rows=items.filter(r=>r.kind===kind);host.innerHTML=`<div 
  host.querySelectorAll('[data-detail],[data-link]').forEach(b=>b.onclick=()=>openShare(b.dataset.detail||b.dataset.link).catch(e=>{document.getElementById('hcStatus').textContent=e.message;}));
  host.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{kind=b.dataset.kind;paint();host.querySelector(`[data-kind="${kind}"]`).focus();});host.querySelectorAll('[data-revoke]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await activityApi('/api/activity/shares/'+b.dataset.revoke,{method:'DELETE'});await load();}catch(e){document.getElementById('hcStatus').textContent=e.message;b.disabled=false;}});
 }
+async function publicNames(target){
+ if(!target)return [];
+ const params=new URL(target,location.href).searchParams,type=params.get('type');
+ const ids=params.has('id')?[params.get('id')]:(params.get('basket')||'').replace(/^v1\./,'').split(',').filter(Boolean);
+ if(!type||!ids.length)return [];
+ const rows=await globalThis.CareData.category(type),names=new Map(rows.map(row=>[String(row.i),row.n]));
+ return ids.map(id=>names.get(id)||'기관명 확인 불가 ('+id+')');
+}
 async function openShare(id){
  const path='/api/activity/shares/'+encodeURIComponent(id),r=await activityApi(path);
  const dialog=document.createElement('dialog');dialog.className='care-activity-dialog';
@@ -27,6 +35,7 @@ async function openShare(id){
  const add=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>Promise.resolve().then(fn).catch(e=>{status.textContent=e.message;});actions.append(b);return b;};
  add('닫기',()=>dialog.close());dialog.onclose=()=>dialog.remove();
  document.body.append(dialog);dialog.showModal();
+ if(r.kind!=='family')publicNames(r.target).then(names=>{if(names.length)info.textContent=names.join(', ');}).catch(()=>{info.textContent=r.title+' · 기관 자료 조회 실패';});
  if(r.revoked_at||r.expires_at*1000<=Date.now()){status.textContent='만료되었거나 중단된 공유입니다.';return;}
  let url=r.url;
  const prepare=add('공유 링크 준비',async()=>{prepare.disabled=true;try{if(!url)url=(await activityApi(path+'/reissue',{method:'POST',body:{}})).url;
