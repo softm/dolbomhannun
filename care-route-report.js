@@ -74,8 +74,8 @@ async function comparisonCanvas(node,title){
  const compactContext=compact.getContext('2d');compactContext.imageSmoothingQuality='high';compactContext.drawImage(canvas,0,0,compact.width,compact.height);
  return compact;
 }
-function comparisonPages(canvas,node){
- const output=[],width=1120,height=1584,padding=24,scale=(width-padding*2)*COMPARISON_REPORT_SCALE/canvas.width,available=(height-padding*2)/scale;
+function comparisonPages(canvas,node,highRes=false){
+ const output=[],width=highRes?2480:1120,height=highRes?3508:1584,padding=highRes?53:24,scale=(width-padding*2)*COMPARISON_REPORT_SCALE/canvas.width,available=(height-padding*2)/scale;
  const bounds=node.getBoundingClientRect(),ratio=(canvas.width/node.scrollWidth);
  const breaks=[...node.querySelectorAll('.care-compare-matrix')].map(row=>132*COMPARISON_REPORT_SCALE+(row.getBoundingClientRect().bottom-bounds.top)*ratio);
  let top=0;
@@ -97,17 +97,17 @@ async function routeComparisonPages(result,rows,options){
    await root.CareComparisonWorkspace.mountCosts(host,{type,rows:group});
    root.CareComparisonWorkspace.highlightMetrics(host.querySelector('.care-compare-workspace'));
    const table=host.querySelector('.care-compare-main');
-   output.push(...comparisonPages(await comparisonCanvas(table,`방문기관 비교표 · ${start+1}–${start+group.length} / ${ordered.length}곳`),table));
+   output.push(...comparisonPages(await comparisonCanvas(table,`방문기관 비교표 · ${start+1}–${start+group.length} / ${ordered.length}곳`),table,options.highRes));
   }
   return output;
  }finally{host.remove();}
 }
 async function pages(result,rows,options={}){
  if(options.detailText){options={...options,capture:null,lines:options.detailText};}
- if(options.capture)return comparisonPages(await comparisonCanvas(options.capture,options.title),options.capture);
+ if(options.capture)return comparisonPages(await comparisonCanvas(options.capture,options.title),options.capture,options.highRes);
  await document.fonts.ready;
  const output=[];let c,ctx,y;
- function page(){c=document.createElement('canvas');c.width=1120;c.height=1584;ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#176c58';ctx.fillRect(0,0,c.width,12);y=82;output.push(c);}
+ function page(){c=document.createElement('canvas');c.width=options.highRes?2480:1120;c.height=options.highRes?3508:1584;ctx=c.getContext('2d');if(options.highRes)ctx.scale(c.width/1120,c.height/1584);ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#176c58';ctx.fillRect(0,0,c.width,12);y=82;output.push(c);}
  function line(value,{size=26,bold=false,color='#273d36'}={}){
   ctx.font=`${bold?700:400} ${size}px Pretendard, sans-serif`;let text='';const lines=[];
   for(const ch of String(value??'')){if(ch==='\n'||ctx.measureText(text+ch).width>976){lines.push(text);text=ch==='\n'?'':ch;}else text+=ch;}lines.push(text);
@@ -147,11 +147,21 @@ async function pages(result,rows,options={}){
  output.push(...await routeComparisonPages(result,rows,options));
  output.forEach((canvas,i)=>{const g=canvas.getContext('2d');g.font='20px sans-serif';g.fillStyle='#65776f';g.fillText(`돌봄한눈 · ${i+1} / ${output.length}`,72,1536);});return output;
 }
-function pdf(images){
+async function pdf(images){
  const enc=new TextEncoder(),parts=[],offsets=[0];let length=0;const add=x=>{const data=typeof x==='string'?enc.encode(x):x;parts.push(data);length+=data.length;};
  const object=(id,data)=>{offsets[id]=length;add(`${id} 0 obj\n`);add(data);add('\nendobj\n');};
  add('%PDF-1.4\n');object(1,'<< /Type /Catalog /Pages 2 0 R >>');object(2,`<< /Type /Pages /Count ${images.length} /Kids [${images.map((_,i)=>`${3+i*3} 0 R`).join(' ')}] >>`);
- images.forEach((canvas,i)=>{const id=3+i*3;object(id,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im ${id+1} 0 R >> >> /Contents ${id+2} 0 R >>`);const raw=atob(canvas.toDataURL('image/jpeg',.98).split(',')[1]),bytes=Uint8Array.from(raw,ch=>ch.charCodeAt(0));offsets[id+1]=length;add(`${id+1} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`);add(bytes);add('\nendstream\nendobj\n');const stream='q 595.28 0 0 841.89 0 0 cm /Im Do Q';object(id+2,`<< /Length ${enc.encode(stream).length} >>\nstream\n${stream}\nendstream`);});
+ for(let i=0;i<images.length;i++){
+ const canvas=images[i],id=3+i*3;
+ object(id,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im ${id+1} 0 R >> >> /Contents ${id+2} 0 R >>`);
+ const rgba=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+ const rgb=new Uint8Array(canvas.width*canvas.height*3);
+ for(let j=0,k=0;j<rgba.length;j+=4){rgb[k++]=rgba[j];rgb[k++]=rgba[j+1];rgb[k++]=rgba[j+2];}
+ const compressed=typeof CompressionStream==='function';
+ const bytes=compressed?new Uint8Array(await new Response(new Blob([rgb]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()):rgb;
+ offsets[id+1]=length;add(`${id+1} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 ${compressed?'/Filter /FlateDecode':''} /Length ${bytes.length} >>\nstream\n`);add(bytes);add('\nendstream\nendobj\n');
+ const stream='q 595.28 0 0 841.89 0 0 cm /Im Do Q';object(id+2,`<< /Length ${enc.encode(stream).length} >>\nstream\n${stream}\nendstream`);
+ }
  const start=length;add(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);for(const offset of offsets.slice(1))add(`${String(offset).padStart(10,'0')} 00000 n \n`);add(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF`);return new Blob(parts,{type:'application/pdf'});
 }
 async function download(result,rows,format,options){
@@ -160,7 +170,7 @@ async function download(result,rows,format,options){
  await stage(2,'고해상도 보고서 생성 중');
  let blob;
  if(options.capture&&!options.detailText&&format==='png'){const canvas=await comparisonCanvas(options.capture,options.title);blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));}
- else{const sheets=await pages(result,rows,options);await stage(3,'PDF·이미지 파일 변환 중');if(format==='pdf')blob=pdf(sheets);else{const c=document.createElement('canvas');c.width=1120;c.height=1584*sheets.length;const ctx=c.getContext('2d');sheets.forEach((page,i)=>ctx.drawImage(page,0,i*1584));blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));}}
+ else{const sheets=await pages(result,rows,{...options,highRes:format==='pdf'});await stage(3,'PDF·이미지 파일 변환 중');if(format==='pdf')blob=await pdf(sheets);else{const c=document.createElement('canvas');c.width=1120;c.height=1584*sheets.length;const ctx=c.getContext('2d');sheets.forEach((page,i)=>ctx.drawImage(page,0,i*1584));blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));}}
  if(!blob)throw new Error('파일을 만들지 못했습니다.');
  await stage(4,'파일 저장 및 공유 중');
  const {saveBlob}=await import('./care-member-api.mjs');
