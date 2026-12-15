@@ -64,10 +64,15 @@ export async function resumeNativeSocial() {
 }
 export function safeReturn(value){try{const url=new URL(value||'care-account.html',location.href);return url.origin===location.origin&&/\/(?:index|care-[\w-]+|institution-[\w-]+)\.html$/.test(url.pathname)?url.pathname+url.search+(url.pathname.endsWith('/care-account.html')&&url.hash==='#careRecipient'?'#careRecipient':''):'care-account.html';}catch{return 'care-account.html';}} // SOFTM-RECIPIENT-RETURN 날짜:20261121 : 로그인 뒤 명시적인 대상자 입력 위치만 보존하며 외부 주소와 기타 해시는 계속 차단
 export async function saveBlob(blob,name){
- if(typeof globalThis.hannunSaveFile==='function'){
+ const nativeSave=typeof globalThis.hannunSaveFile==='function'
+  ? globalThis.hannunSaveFile
+  : /\bAdMobNative\/1\b/.test(globalThis.navigator?.userAgent||'') && typeof globalThis.prompt==='function'
+   ? data=>globalThis.prompt('SOFTM_SAVE_FILE',JSON.stringify(data))==='saved'
+   : null;
+ if(nativeSave){
   if(blob.size>25*1024*1024)throw new Error('25MB 이하 파일을 저장할 수 있습니다.');
   const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(new Error('파일을 읽지 못했습니다.'));reader.readAsDataURL(blob);});
-  if(!globalThis.hannunSaveFile({name,type:blob.type.split(';')[0],base64:data}))throw new Error('파일 저장을 취소했거나 완료하지 못했습니다.');
+  if(!nativeSave({name,type:blob.type.split(';')[0],base64:data}))throw new Error('파일 저장을 취소했거나 완료하지 못했습니다.');
   return;
  }
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
