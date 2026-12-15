@@ -115,7 +115,26 @@ async function pages(result,rows,options={}){
  }
  page();line(options.title||(result?'돌봄한눈 · 방문 경로 보고서':'돌봄한눈 · 담은기관 보고서'),{size:40,bold:true});line(new Date().toLocaleString('ko-KR'),{size:20,color:'#65776f'});y+=24;
  if(!result){
-  if(options.lines)options.lines.forEach(text=>line(text,{size:24}));
+  if(options.detailRows?.length){
+   for(const row of options.detailRows){
+    const label=String(row[0]||''),value=String(row[1]||'');
+    ctx.font='24px Pretendard, sans-serif';
+    const wrap=(text,max)=>{const out=[];let part='';for(const ch of text){if(ch==='\n'||ctx.measureText(part+ch).width>max){out.push(part);part='';}if(ch!=='\n')part+=ch;}out.push(part);return out;};
+    const labels=wrap(label,250),values=wrap(value,680);
+    const count=Math.max(labels.length,values.length);
+    for(let start=0;start<count;){
+     if(y+72>1480)page();
+     const n=Math.min(count-start,Math.max(1,Math.floor((1480-y-24)/34)));
+     const h=n*34+24;
+     ctx.fillStyle='#edf5f2';ctx.fillRect(72,y,280,h);
+     ctx.fillStyle='#fff';ctx.fillRect(352,y,696,h);
+     ctx.strokeStyle='#b8cbc5';ctx.lineWidth=1;ctx.strokeRect(72,y,976,h);ctx.strokeRect(72,y,280,h);
+     ctx.font='24px Pretendard, sans-serif';ctx.fillStyle='#273d36';
+     for(let i=0;i<n;i++){ctx.fillText(labels[start+i]||'',84,y+32+i*34);ctx.fillText(values[start+i]||'',364,y+32+i*34);}
+     y+=h;start+=n;
+    }
+   }
+  }else if(options.lines)options.lines.forEach(text=>line(text,{size:24}));
   else{line(`담은 기관 ${rows.length}곳`,{size:30,bold:true});rows.forEach((row,i)=>{line(`${i+1}. ${row.n}`,{bold:true});line(row.a||'주소 미확인',{size:23});line(`전화: ${row.tel||row.phone||'미확인'} · 평가: ${row.g||row.ev?.grade||'미확인'}`,{size:23});y+=20;});line('경로 미탐색 · 거리와 예상 시간은 포함하지 않습니다.',{size:21,color:'#65776f'});}if(!options.detailText)output.push(...await routeComparisonPages(null,rows,options));return output;
  }
  line(`${(result.distance/1000).toFixed(1)} km · 약 ${Math.round(result.duration/60000)}분 · ${result.stops.length}곳 방문`,{size:32,bold:true});line(`출발: ${result.origin.label}`);y+=20;
@@ -163,6 +182,6 @@ function printReport(result,rows){
  const list=doc.createElement('ol');result.stops.forEach(stop=>{const item=doc.createElement('li');item.textContent=stop.name;list.append(item);});doc.body.append(list);
  const credit=doc.createElement('p');credit.textContent='지도: NAVER · 현재 탐색 경로 · '+new Date().toLocaleString('ko-KR');doc.body.append(credit);doc.close();
 }
-function open(result,rows,options={}){if(options.capture?.id==='detailSheet' && /\bAdMobNative\/1\b/.test(navigator.userAgent)){options={...options,detailText:options.capture.innerText.split(/\n+/).map(x=>x.trim()).filter(Boolean)};}const dialog=document.createElement('dialog');dialog.className='care-report-dialog';dialog.innerHTML=`<h2>${options.title||(result?'방문 경로 보고서':'담은기관 보고서')}</h2><p>${options.description?esc(options.description):options.capture?'현재 비교표의 배치와 색상을 유지하여 저장합니다.':options.lines?'선택한 기관의 비교 정보를 저장합니다.':result?'경로 지도·방문 순서·예상 거리와 시간·기관 비교표를 함께 저장합니다.':'담은 기관 정보를 저장합니다.'}</p><div><button data-format="png">${icon('image')}이미지 다운로드</button><button data-format="pdf">${icon('pdf')}PDF 다운로드</button></div><progress max="4" value="0" hidden style="width:100%;height:12px;accent-color:#176c58"></progress><p role="status" aria-live="polite"></p><button data-close>닫기</button>`;document.body.append(dialog);dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.querySelectorAll('[data-format]').forEach(button=>button.onclick=async()=>{if(dialog.dataset.busy)return;dialog.dataset.busy='true';const status=dialog.querySelector('[role="status"]');const bar=dialog.querySelector('progress');bar.hidden=false;const progress=(n,label)=>{bar.value=n;status.textContent=`${n}/4 · ${label}`;};progress(1,'기관 정보 준비 중');try{await download(result,rows,button.dataset.format,{...options,progress});status.textContent='다운로드 파일을 만들었습니다.';}catch(error){bar.hidden=true;status.textContent=error.message;}finally{delete dialog.dataset.busy;}});dialog.showModal();}
+function open(result,rows,options={}){if(options.capture?.id==='detailSheet' && /\bAdMobNative\/1\b/.test(navigator.userAgent)){options={...options,detailText:options.capture.innerText.split(/\n+/).map(x=>x.trim()).filter(Boolean),detailRows:[...options.capture.querySelectorAll('dl,table')].flatMap(el=>el.tagName==='DL'?[...el.querySelectorAll('dt')].map(dt=>[dt.innerText,dt.nextElementSibling?.tagName==='DD'?dt.nextElementSibling.innerText:'']):[...el.querySelectorAll('tr')].map(tr=>{const cells=[...tr.querySelectorAll('th,td')].map(c=>c.innerText);return [cells.shift()||'',cells.join(' · ')];}))};}const dialog=document.createElement('dialog');dialog.className='care-report-dialog';dialog.innerHTML=`<h2>${options.title||(result?'방문 경로 보고서':'담은기관 보고서')}</h2><p>${options.description?esc(options.description):options.capture?'현재 비교표의 배치와 색상을 유지하여 저장합니다.':options.lines?'선택한 기관의 비교 정보를 저장합니다.':result?'경로 지도·방문 순서·예상 거리와 시간·기관 비교표를 함께 저장합니다.':'담은 기관 정보를 저장합니다.'}</p><div><button data-format="png">${icon('image')}이미지 다운로드</button><button data-format="pdf">${icon('pdf')}PDF 다운로드</button></div><progress max="4" value="0" hidden style="width:100%;height:12px;accent-color:#176c58"></progress><p role="status" aria-live="polite"></p><button data-close>닫기</button>`;document.body.append(dialog);dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.querySelectorAll('[data-format]').forEach(button=>button.onclick=async()=>{if(dialog.dataset.busy)return;dialog.dataset.busy='true';const status=dialog.querySelector('[role="status"]');const bar=dialog.querySelector('progress');bar.hidden=false;const progress=(n,label)=>{bar.value=n;status.textContent=`${n}/4 · ${label}`;};progress(1,'기관 정보 준비 중');try{await download(result,rows,button.dataset.format,{...options,progress});status.textContent='다운로드 파일을 만들었습니다.';}catch(error){bar.hidden=true;status.textContent=error.message;}finally{delete dialog.dataset.busy;}});dialog.showModal();}
 root.CareRouteReport={open,pages,pdf,icon,routeMap,printReport,routeComparisonPages};
 })(globalThis);
