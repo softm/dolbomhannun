@@ -1,10 +1,11 @@
+import {evaluationsFor,evaluationHtml} from './care-evaluation-history.mjs';
 import {facilityDetailHtml,sortDetailPhotos} from './care-detail-content.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export async function loadReportParts(row,{type,serviceCode,sourceDate,source}={},api=globalThis.NhisStaticData){
  if(source!=='nhis')return null;
  if(!api)throw Error('기관 자료 조회 기능을 사용할 수 없습니다.');
  const [payload,evaluations,photoData]=await Promise.all([api.detail(row.i,serviceCode),api.evaluations(row.i),api.photos?api.photos(row.i).catch(()=>null):null]);
- return {...facilityDetailHtml(row,{...payload,evaluations},{type,serviceCode,sourceDate}),evaluations,photos:sortDetailPhotos(photoData?.photos||[])};
+ return {...facilityDetailHtml(row,{...payload,evaluations},{type,serviceCode,sourceDate}),evaluation:evaluationsFor(row,type,evaluations)[0],photos:sortDetailPhotos(photoData?.photos||[])};
 }
 function photoHtml(photos=[]){
  const valid=photos.filter(p=>/^https:\/\//i.test(p.thumbnailUrl||p.url||'')).slice(0,6);
@@ -13,12 +14,12 @@ function photoHtml(photos=[]){
 export function reportHtml(row,parts,{sourceDate,source}={}){
  const section=(title,body)=>body?'<section class="hc-family-section"><div class="hc-family-section-title"><h2>'+esc(title)+'</h2></div>'+body+'</section>':'';
  return '<header><h1>'+esc(row.n)+'</h1><p>'+esc(row.tn)+' · '+esc(row.a)+'</p><p>기관 상세 보고서 · '+esc(new Date().toLocaleDateString('ko-KR'))+'</p></header>'+
- (parts?section('핵심 정보',parts.capacityTop)+section('공단 평가 세부정보','<div data-report-evaluation></div>')+section('이용 현황',parts.capacityBody)+section('돌봄 인력',parts.staffBody)+section('시설 현황',parts.facilityBody)+section('프로그램',parts.programBody)+section('공개 비급여',parts.nonCoveredBody)+section('운영 및 연락처',parts.contact)+section('기관 등록사진',photoHtml(parts.photos)):section('공개 기관정보','<p>기관 유형: '+esc(row.tn||'미확인')+'</p><p>주소: '+esc(row.a||'미확인')+'</p>'))+
+ (parts?section('핵심 정보',parts.capacityTop)+section('공단 평가 세부정보',parts.evaluation?evaluationHtml(parts.evaluation):'')+section('이용 현황',parts.capacityBody)+section('돌봄 인력',parts.staffBody)+section('시설 현황',parts.facilityBody)+section('프로그램',parts.programBody)+section('공개 비급여',parts.nonCoveredBody)+section('운영 및 연락처',parts.contact)+section('기관 등록사진',photoHtml(parts.photos)):section('공개 기관정보','<p>기관 유형: '+esc(row.tn||'미확인')+'</p><p>주소: '+esc(row.a||'미확인')+'</p>'))+
  '<footer>돌봄한눈 · '+esc(source==='nhis'?'국민건강보험공단':'공개 기관자료')+' · 자료 기준 '+esc(parts?.collected||sourceDate||'미확인')+'</footer>';
 }
 export async function prepareDetailReport(row,options){
  const parts=await loadReportParts(row,options);
- const node=document.createElement('div');node.className='hc-family-detail';node.innerHTML=reportHtml(row,parts,options);
+ const node=document.createElement('div');node.className='hc-family-detail';node.style.cssText='color:#173f36;background:white;font-size:15px;line-height:1.5';node.innerHTML=reportHtml(row,parts,options);
  node.querySelectorAll('button,[role="button"],[role="status"],.hc-facility-detail-loading,nav,iframe').forEach(el=>el.remove());
  node.querySelectorAll('details').forEach(el=>el.open=true);
  return node;
