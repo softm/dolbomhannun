@@ -102,7 +102,60 @@ async function routeComparisonPages(result,rows,options){
   return output;
  }finally{host.remove();}
 }
+
+// Detail reports retain the existing DOM layout; comparison exports use their original renderer.
+function isDetailCapture(node){return node?.id==='detailSheet'||node?.matches?.('.hc-family-detail');}
+function detailPageRanges(height,limit,boundaries,blocked=[]){
+ const ranges=[];let top=0;
+ while(top<height){let bottom=Math.min(height,top+limit);
+  if(bottom<height){const safe=boundaries.filter(y=>y>top&&y<=bottom&&!blocked.some(([a,b])=>a<y&&y<b)).at(-1);if(safe!==undefined)bottom=safe;}
+  ranges.push([top,bottom]);top=bottom;
+ }return ranges;
+}
+async function detailLayoutCapture(node,highRes){
+ if(!node?.isConnected)throw new Error('기관 상세 화면을 다시 열어 주세요.');
+ if(!root.htmlToImage)await import('./assets/vendor/html-to-image-1.11.13.js');
+ await document.fonts.ready;
+ const holder=document.createElement('div'),clone=node.cloneNode(true),width=760;
+ holder.style.cssText='position:fixed;left:-30000px;top:0;width:760px;background:white;pointer-events:none';
+ holder.setAttribute('aria-hidden','true');
+ clone.style.cssText+=';position:static!important;transform:none!important;inset:auto!important;width:760px!important;max-width:none!important;height:auto!important;max-height:none!important;overflow:visible!important;display:block!important;visibility:visible!important;box-sizing:border-box!important;padding:16px!important';
+ clone.hidden=false;
+ const sources=[...node.querySelectorAll('*')],targets=[...clone.querySelectorAll('*')];
+ sources.forEach((source,i)=>{const target=targets[i];if(!target)return;
+ if(source.tagName==='IMG'){target.removeAttribute('srcset');target.loading='eager';target.src=source.currentSrc||source.src;}
+ if(source.matches('input,select,textarea')){const value=source.tagName==='SELECT'?source.selectedOptions[0]?.textContent:source.value;const span=document.createElement('span');span.textContent=value||'';target.replaceWith(span);}
+ });
+ clone.querySelectorAll('button,[role="button"],dialog,iframe,script,nav,[hidden],.hc-family-report-row,.care-detail-icon-actions,[data-facility-map],.hc-family-hero-empty').forEach(el=>el.remove());
+ clone.querySelectorAll('details').forEach(el=>el.open=true);
+ clone.querySelectorAll('section,article,div,table,tbody').forEach(el=>{el.style.maxHeight='none';if(el.scrollHeight>el.clientHeight||el.matches('.care-cost-table-scroll'))el.style.overflow='visible';if(el.matches('.care-cost-table-scroll'))el.style.maxWidth='none';});
+ clone.querySelectorAll('table').forEach(el=>{el.style.width='100%';el.style.minWidth='0';});
+ holder.append(clone);document.body.append(holder);
+ try{
+  clone.querySelectorAll('tr').forEach(tr=>{if(!tr.innerText.replace(/[\s·.\-—]/g,''))tr.remove();});
+  await Promise.all([...clone.querySelectorAll('img')].map(async img=>{
+   try{const url=new URL(img.src,location.href);if(url.origin!==location.origin&&url.protocol!=='data:'&&url.protocol!=='blob:'){const response=await fetch(url,{mode:'cors',signal:AbortSignal.timeout(4000)});if(!response.ok)throw Error('image');const blob=await response.blob();img.src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});}await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(Error('image timeout')),4000))]);}catch{img.remove();}
+  }));
+  const height=Math.ceil(clone.scrollHeight),rect=clone.getBoundingClientRect();
+  if(height<=0)throw Error('출력할 기관 정보가 없습니다.');
+  const bounds=el=>{const r=el.getBoundingClientRect();return [Math.max(0,Math.floor(r.top-rect.top)),Math.ceil(r.bottom-rect.top)];};
+  const blocked=[...clone.querySelectorAll('tr,article')].map(bounds).filter(([a,b])=>b>a&&b-a<1000);
+  const boundaries=[...new Set([...clone.querySelectorAll('section,article,tr,h2,h3')].map(el=>bounds(el)[1]).filter(y=>y>0&&y<height))].sort((a,b)=>a-b);
+  const ratio=highRes?2374/width:Math.min(2,Math.sqrt(24000000/(width*height)),16000/height);
+  const ranges=highRes?detailPageRanges(height,Math.floor(3402/ratio),boundaries,blocked):[[0,height]];
+  const output=[];
+  for(const [top,bottom] of ranges){
+   const frame=document.createElement('div');frame.style.cssText='width:760px;height:'+(bottom-top)+'px;overflow:hidden;background:white;position:relative';
+   const copy=clone.cloneNode(true);copy.style.setProperty('position','absolute','important');copy.style.setProperty('top',-top+'px','important');copy.style.setProperty('left','0','important');frame.append(copy);holder.append(frame);
+   try{const canvas=await root.htmlToImage.toCanvas(frame,{backgroundColor:'#ffffff',width,height:bottom-top,pixelRatio:ratio,preferredFontFormat:'woff2',skipAutoScale:true,imagePlaceholder:'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='});
+    if(highRes){const page=document.createElement('canvas');page.width=2480;page.height=3508;const ctx=page.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,2480,3508);ctx.drawImage(canvas,53,53);output.push(page);}else output.push(canvas);
+   }finally{frame.remove();}
+  }return output;
+ }finally{holder.remove();}
+}
+
 async function pages(result,rows,options={}){
+ if(options.detailLayout)return detailLayoutCapture(options.capture,options.highRes);
  if(options.detailText){options={...options,capture:null,lines:options.detailText};}
  if(options.capture)return comparisonPages(await comparisonCanvas(options.capture,options.title,options.highRes),options.capture,options.highRes);
  await document.fonts.ready;
@@ -169,13 +222,14 @@ async function download(result,rows,format,options){
  const stage=async(n,label)=>{progress(n,label);await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));};
  await stage(2,'고해상도 보고서 생성 중');
  let blob;
- if(options.capture&&!options.detailText&&format==='png'){const canvas=await comparisonCanvas(options.capture,options.title);blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));}
+ if(options.detailLayout){const sheets=await detailLayoutCapture(options.capture,format==='pdf');await stage(3,'PDF·이미지 파일 변환 중');blob=format==='pdf'?await pdf(sheets):await new Promise(resolve=>sheets[0].toBlob(resolve,'image/png'));}
+ else if(options.capture&&!options.detailText&&format==='png'){const canvas=await comparisonCanvas(options.capture,options.title);blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));}
  else{const sheets=await pages(result,rows,{...options,highRes:format==='pdf'});await stage(3,'PDF·이미지 파일 변환 중');if(format==='pdf')blob=await pdf(sheets);else{const c=document.createElement('canvas');c.width=1120;c.height=1584*sheets.length;const ctx=c.getContext('2d');sheets.forEach((page,i)=>ctx.drawImage(page,0,i*1584));blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));}}
  if(!blob)throw new Error('파일을 만들지 못했습니다.');
  await stage(4,'파일 저장 및 공유 중');
  const {saveBlob}=await import('./care-member-api.mjs');
  const now=new Date(),date=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
- await saveBlob(blob,`돌봄한눈_${options.detailText?'기관상세보고서':options.capture?'비교보고서':'방문보고서'}_${date}.${format}`,{share:true});
+ await saveBlob(blob,`돌봄한눈_${(options.detailLayout||options.detailText)?'기관상세보고서':options.capture?'비교보고서':'방문보고서'}_${date}.${format}`,{share:true});
 }
 // SOFTM-REPORT-MAP 날짜:20261210 : 로드된 지도 타일을 복사해 실제 지도와 경로를 브라우저 PDF에 유지
 function printReport(result,rows){
@@ -192,6 +246,6 @@ function printReport(result,rows){
  const list=doc.createElement('ol');result.stops.forEach(stop=>{const item=doc.createElement('li');item.textContent=stop.name;list.append(item);});doc.body.append(list);
  const credit=doc.createElement('p');credit.textContent='지도: NAVER · 현재 탐색 경로 · '+new Date().toLocaleString('ko-KR');doc.body.append(credit);doc.close();
 }
-function open(result,rows,options={}){if((options.capture?.id==='detailSheet'||options.capture?.matches('.hc-family-detail'))){options={...options,detailText:options.capture.innerText.split(/\n+/).map(x=>x.trim()).filter(Boolean),detailRows:[...options.capture.querySelectorAll('dl,table')].flatMap(el=>el.tagName==='DL'?[...el.querySelectorAll('dt')].map(dt=>[dt.innerText,dt.nextElementSibling?.tagName==='DD'?dt.nextElementSibling.innerText:'']):[...el.querySelectorAll('tr')].map(tr=>{const cells=[...tr.querySelectorAll('th,td')].map(c=>c.innerText);return [cells.shift()||'',cells.join(' · ')];}))};}const dialog=document.createElement('dialog');dialog.className='care-report-dialog';dialog.innerHTML=`<h2>${options.title||(result?'방문 경로 보고서':'담은기관 보고서')}</h2><p>${options.description?esc(options.description):options.capture?'현재 비교표의 배치와 색상을 유지하여 저장합니다.':options.lines?'선택한 기관의 비교 정보를 저장합니다.':result?'경로 지도·방문 순서·예상 거리와 시간·기관 비교표를 함께 저장합니다.':'담은 기관 정보를 저장합니다.'}</p><div><button data-format="png">${icon('image')}이미지 다운로드</button><button data-format="pdf">${icon('pdf')}PDF 다운로드</button></div><progress max="4" value="0" hidden style="width:100%;height:12px;accent-color:#176c58"></progress><p role="status" aria-live="polite"></p><button data-close>닫기</button>`;document.body.append(dialog);dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.querySelectorAll('[data-format]').forEach(button=>button.onclick=async()=>{if(dialog.dataset.busy)return;dialog.dataset.busy='true';const status=dialog.querySelector('[role="status"]');const bar=dialog.querySelector('progress');bar.hidden=false;const progress=(n,label)=>{bar.value=n;status.textContent=`${n}/4 · ${label}`;};progress(1,'기관 정보 준비 중');try{await download(result,rows,button.dataset.format,{...options,progress});status.textContent='다운로드 파일을 만들었습니다.';}catch(error){bar.hidden=true;status.textContent=error.message;}finally{delete dialog.dataset.busy;}});dialog.showModal();}
-root.CareRouteReport={open,pages,pdf,icon,routeMap,printReport,routeComparisonPages};
+function open(result,rows,options={}){if(isDetailCapture(options.capture))options={...options,detailLayout:true};const dialog=document.createElement('dialog');dialog.className='care-report-dialog';dialog.innerHTML=`<h2>${options.title||(result?'방문 경로 보고서':'담은기관 보고서')}</h2><p>${options.description?esc(options.description):options.capture?'현재 비교표의 배치와 색상을 유지하여 저장합니다.':options.lines?'선택한 기관의 비교 정보를 저장합니다.':result?'경로 지도·방문 순서·예상 거리와 시간·기관 비교표를 함께 저장합니다.':'담은 기관 정보를 저장합니다.'}</p><div><button data-format="png">${icon('image')}이미지 다운로드</button><button data-format="pdf">${icon('pdf')}PDF 다운로드</button></div><progress max="4" value="0" hidden style="width:100%;height:12px;accent-color:#176c58"></progress><p role="status" aria-live="polite"></p><button data-close>닫기</button>`;document.body.append(dialog);dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.querySelectorAll('[data-format]').forEach(button=>button.onclick=async()=>{if(dialog.dataset.busy)return;dialog.dataset.busy='true';const status=dialog.querySelector('[role="status"]');const bar=dialog.querySelector('progress');bar.hidden=false;const progress=(n,label)=>{bar.value=n;status.textContent=`${n}/4 · ${label}`;};progress(1,'기관 정보 준비 중');try{await download(result,rows,button.dataset.format,{...options,progress});status.textContent='다운로드 파일을 만들었습니다.';}catch(error){bar.hidden=true;status.textContent=error.message;}finally{delete dialog.dataset.busy;}});dialog.showModal();}
+root.CareRouteReport={open,pages,pdf,icon,routeMap,printReport,routeComparisonPages,detailPageRanges,isDetailCapture};
 })(globalThis);
