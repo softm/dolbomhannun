@@ -51,7 +51,7 @@ async function routeMap(result,options={}){
  }finally{try{map?.destroy();}finally{host.remove();}}
 }
 // Keep the current comparison layout, with a more compact download size.
-const COMPARISON_REPORT_SCALE=.8;
+const COMPARISON_REPORT_SCALE=1;
 async function comparisonCanvas(node,title){
  if(!node?.isConnected)throw new Error('비교표를 다시 연 뒤 보고서를 만들어 주세요.');
  if(!root.htmlToImage)await import('./assets/vendor/html-to-image-1.11.13.js');
@@ -75,7 +75,7 @@ async function comparisonCanvas(node,title){
  return compact;
 }
 function comparisonPages(canvas,node){
- const output=[],width=1120,height=1584,padding=40,scale=(width-padding*2)*COMPARISON_REPORT_SCALE/canvas.width,available=(height-padding*2)/scale;
+ const output=[],width=1120,height=1584,padding=24,scale=(width-padding*2)*COMPARISON_REPORT_SCALE/canvas.width,available=(height-padding*2)/scale;
  const bounds=node.getBoundingClientRect(),ratio=(canvas.width/node.scrollWidth);
  const breaks=[...node.querySelectorAll('.care-compare-matrix')].map(row=>132*COMPARISON_REPORT_SCALE+(row.getBoundingClientRect().bottom-bounds.top)*ratio);
  let top=0;
@@ -132,14 +132,18 @@ function pdf(images){
  const enc=new TextEncoder(),parts=[],offsets=[0];let length=0;const add=x=>{const data=typeof x==='string'?enc.encode(x):x;parts.push(data);length+=data.length;};
  const object=(id,data)=>{offsets[id]=length;add(`${id} 0 obj\n`);add(data);add('\nendobj\n');};
  add('%PDF-1.4\n');object(1,'<< /Type /Catalog /Pages 2 0 R >>');object(2,`<< /Type /Pages /Count ${images.length} /Kids [${images.map((_,i)=>`${3+i*3} 0 R`).join(' ')}] >>`);
- images.forEach((canvas,i)=>{const id=3+i*3;object(id,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im ${id+1} 0 R >> >> /Contents ${id+2} 0 R >>`);const raw=atob(canvas.toDataURL('image/jpeg',.94).split(',')[1]),bytes=Uint8Array.from(raw,ch=>ch.charCodeAt(0));offsets[id+1]=length;add(`${id+1} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`);add(bytes);add('\nendstream\nendobj\n');const stream='q 595.28 0 0 841.89 0 0 cm /Im Do Q';object(id+2,`<< /Length ${enc.encode(stream).length} >>\nstream\n${stream}\nendstream`);});
+ images.forEach((canvas,i)=>{const id=3+i*3;object(id,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im ${id+1} 0 R >> >> /Contents ${id+2} 0 R >>`);const raw=atob(canvas.toDataURL('image/jpeg',.98).split(',')[1]),bytes=Uint8Array.from(raw,ch=>ch.charCodeAt(0));offsets[id+1]=length;add(`${id+1} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`);add(bytes);add('\nendstream\nendobj\n');const stream='q 595.28 0 0 841.89 0 0 cm /Im Do Q';object(id+2,`<< /Length ${enc.encode(stream).length} >>\nstream\n${stream}\nendstream`);});
  const start=length;add(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);for(const offset of offsets.slice(1))add(`${String(offset).padStart(10,'0')} 00000 n \n`);add(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF`);return new Blob(parts,{type:'application/pdf'});
 }
 async function download(result,rows,format,options){
+ const progress=options.progress||(()=>{});
+ const stage=async(n,label)=>{progress(n,label);await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));};
+ await stage(2,'고해상도 보고서 생성 중');
  let blob;
  if(options.capture&&!options.detailText&&format==='png'){const canvas=await comparisonCanvas(options.capture,options.title);blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));}
- else{const sheets=await pages(result,rows,options);if(format==='pdf')blob=pdf(sheets);else{const c=document.createElement('canvas');c.width=1120;c.height=1584*sheets.length;const ctx=c.getContext('2d');sheets.forEach((page,i)=>ctx.drawImage(page,0,i*1584));blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));}}
+ else{const sheets=await pages(result,rows,options);await stage(3,'PDF·이미지 파일 변환 중');if(format==='pdf')blob=pdf(sheets);else{const c=document.createElement('canvas');c.width=1120;c.height=1584*sheets.length;const ctx=c.getContext('2d');sheets.forEach((page,i)=>ctx.drawImage(page,0,i*1584));blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));}}
  if(!blob)throw new Error('파일을 만들지 못했습니다.');
+ await stage(4,'파일 저장 및 공유 중');
  const {saveBlob}=await import('./care-member-api.mjs');
  const now=new Date(),date=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
  await saveBlob(blob,`돌봄한눈_${options.detailText?'기관상세보고서':options.capture?'비교보고서':'방문보고서'}_${date}.${format}`,{share:true});
@@ -159,6 +163,6 @@ function printReport(result,rows){
  const list=doc.createElement('ol');result.stops.forEach(stop=>{const item=doc.createElement('li');item.textContent=stop.name;list.append(item);});doc.body.append(list);
  const credit=doc.createElement('p');credit.textContent='지도: NAVER · 현재 탐색 경로 · '+new Date().toLocaleString('ko-KR');doc.body.append(credit);doc.close();
 }
-function open(result,rows,options={}){if(options.capture?.id==='detailSheet' && /\bAdMobNative\/1\b/.test(navigator.userAgent)){options={...options,detailText:options.capture.innerText.split(/\n+/).map(x=>x.trim()).filter(Boolean)};}const dialog=document.createElement('dialog');dialog.className='care-report-dialog';dialog.innerHTML=`<h2>${options.title||(result?'방문 경로 보고서':'담은기관 보고서')}</h2><p>${options.description?esc(options.description):options.capture?'현재 비교표의 배치와 색상을 유지하여 저장합니다.':options.lines?'선택한 기관의 비교 정보를 저장합니다.':result?'경로 지도·방문 순서·예상 거리와 시간·기관 비교표를 함께 저장합니다.':'담은 기관 정보를 저장합니다.'}</p><div><button data-format="png">${icon('image')}이미지 다운로드</button><button data-format="pdf">${icon('pdf')}PDF 다운로드</button></div><p role="status"></p><button data-close>닫기</button>`;document.body.append(dialog);dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.querySelectorAll('[data-format]').forEach(button=>button.onclick=async()=>{if(dialog.dataset.busy)return;dialog.dataset.busy='true';const status=dialog.querySelector('[role="status"]');status.textContent='보고서를 만들고 있습니다…';try{await download(result,rows,button.dataset.format,options);status.textContent='다운로드 파일을 만들었습니다.';}catch(error){status.textContent=error.message;}finally{delete dialog.dataset.busy;}});dialog.showModal();}
+function open(result,rows,options={}){if(options.capture?.id==='detailSheet' && /\bAdMobNative\/1\b/.test(navigator.userAgent)){options={...options,detailText:options.capture.innerText.split(/\n+/).map(x=>x.trim()).filter(Boolean)};}const dialog=document.createElement('dialog');dialog.className='care-report-dialog';dialog.innerHTML=`<h2>${options.title||(result?'방문 경로 보고서':'담은기관 보고서')}</h2><p>${options.description?esc(options.description):options.capture?'현재 비교표의 배치와 색상을 유지하여 저장합니다.':options.lines?'선택한 기관의 비교 정보를 저장합니다.':result?'경로 지도·방문 순서·예상 거리와 시간·기관 비교표를 함께 저장합니다.':'담은 기관 정보를 저장합니다.'}</p><div><button data-format="png">${icon('image')}이미지 다운로드</button><button data-format="pdf">${icon('pdf')}PDF 다운로드</button></div><progress max="4" value="0" hidden style="width:100%;height:12px;accent-color:#176c58"></progress><p role="status" aria-live="polite"></p><button data-close>닫기</button>`;document.body.append(dialog);dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.querySelectorAll('[data-format]').forEach(button=>button.onclick=async()=>{if(dialog.dataset.busy)return;dialog.dataset.busy='true';const status=dialog.querySelector('[role="status"]');const bar=dialog.querySelector('progress');bar.hidden=false;const progress=(n,label)=>{bar.value=n;status.textContent=`${n}/4 · ${label}`;};progress(1,'기관 정보 준비 중');try{await download(result,rows,button.dataset.format,{...options,progress});status.textContent='다운로드 파일을 만들었습니다.';}catch(error){bar.hidden=true;status.textContent=error.message;}finally{delete dialog.dataset.busy;}});dialog.showModal();}
 root.CareRouteReport={open,pages,pdf,icon,routeMap,printReport,routeComparisonPages};
 })(globalThis);
