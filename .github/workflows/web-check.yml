@@ -1,0 +1,22 @@
+name: Web regression checks
+on:
+  push:
+    branches: [feature/web-detail-report-fix]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Print regenerated shell for review
+        run: |
+          node scripts/build-member-shell.mjs
+          cat member-shell.js
+          git restore member-shell.js
+      - run: npm run check
