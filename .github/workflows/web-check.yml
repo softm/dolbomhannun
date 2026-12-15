@@ -1,7 +1,7 @@
 name: Web regression checks
 on:
   push:
-    branches: [feature/web-detail-report-fix, feature/family-share-comparison]
+    branches: [feature/web-detail-report-fix, feature/detail-report-layout, feature/family-share-comparison]
   pull_request:
     branches: [main]
 permissions:
