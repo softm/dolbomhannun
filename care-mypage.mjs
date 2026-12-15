@@ -12,6 +12,16 @@ async function openShare(id){
  const dialog=document.createElement('dialog');dialog.className='care-activity-dialog';
  const heading=document.createElement('h2');heading.textContent=r.title;dialog.append(heading);
  const info=document.createElement('p');info.textContent=(r.payload?.records||[]).map(x=>x.name).filter(Boolean).join(', ')||r.title;dialog.append(info);
+ if(r.payload?.records?.length){
+ const preview=document.createElement('section');
+ for(const record of r.payload.records){
+  const h=document.createElement('h3');h.textContent=record.name||record.institutionId;preview.append(h);
+  for(const value of [record.notes,...(record.questions||[]).map(q=>[q.text,q.answer].filter(Boolean).join(' — ')),...(record.checklist||[]).map(q=>q.text)].filter(Boolean)){
+   const p=document.createElement('p');p.textContent=value;preview.append(p);
+  }
+ }
+ dialog.append(preview);
+ }
  const status=document.createElement('p');status.setAttribute('role','status');dialog.append(status);
  const actions=document.createElement('div');dialog.append(actions);
  const add=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>Promise.resolve().then(fn).catch(e=>{status.textContent=e.message;});actions.append(b);return b;};
