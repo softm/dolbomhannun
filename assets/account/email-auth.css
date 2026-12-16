@@ -1,0 +1,9 @@
+.hc-otp-row{display:grid;grid-template-columns:minmax(132px,.7fr) minmax(0,1.3fr);gap:12px;align-items:end}
+.hc-otp-row>button{width:100%;white-space:nowrap}
+.hc-otp-row>label{min-width:0}
+.hc-otp-row input{text-align:center;letter-spacing:.18em}
+#emailAuthSection{scroll-margin-top:84px}
+#emailAuthSection>[data-email-auth-status]{margin-bottom:16px}
+#emailAuthSection>[data-email-auth-status] p{margin:8px 0}
+#emailAuthSection>.hc-action{margin-top:16px}
+@media(max-width:560px){.hc-otp-row{grid-template-columns:1fr;gap:10px}.hc-otp-row>button{min-height:48px}}
