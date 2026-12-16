@@ -1,6 +1,6 @@
 import {finishLoading} from './care-shell.mjs';
 import {activityApi} from './care-share-activity.mjs?v=20261216-share-stability1';
-import {beginShareDelivery,validatedShareUrl} from './care-share-delivery.mjs?v=20261216-share-stability1';
+import {beginShareAction,shareUrlUnavailableReason,validatedShareUrl} from './care-share-delivery.mjs?v=20261216-share-status2';
 import {currentSession} from './care-member-api.mjs';
 import {escapeHtml as esc} from './care-photos-common.js';
 
@@ -21,14 +21,23 @@ function serverUrl(r){
 
 function paint(){
  const rows=items.filter(r=>r.kind===kind),urls=new Map();
- let invalidUrl=false;
+ let invalidUrl=false,securityUnavailable=false,missingUrl=false;
  for(const r of rows){
   if(!active(r))continue;
-  try{urls.set(r.id,serverUrl(r));}
+  try{
+   const url=serverUrl(r);
+   urls.set(r.id,url);
+   if(!url){
+    if(shareUrlUnavailableReason(r)==='security')securityUnavailable=true;
+    else missingUrl=true;
+   }
+  }
   catch{invalidUrl=true;}
  }
  if(invalidUrl)status('공유 주소를 확인할 수 없습니다. 새로고침 후 다시 시도해 주세요.',true);
- else if(rows.some(r=>active(r)&&!urls.get(r.id)))status('서버에서 활성 공유 주소를 받지 못했습니다. 새로고침 후 다시 시도해 주세요.',true);
+ else if(securityUnavailable&&missingUrl)status('공유 링크 보안 설정을 확인해 주세요. 일부 링크 주소를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.',true);
+ else if(securityUnavailable)status('공유 링크 보안 설정을 확인해 주세요.');
+ else if(missingUrl)status('공유 링크를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.',true);
  else status('');
  host.innerHTML=`<div class="mypage-tabs" role="tablist" aria-label="공유 종류">${Object.entries(labels).map(([key,label])=>`<button type="button" role="tab" aria-selected="${kind===key}" data-kind="${key}">${label} <span>${items.filter(r=>r.kind===key).length}</span></button>`).join('')}</div><p class="hc-help">링크 방문 횟수이며 사람 수나 실제 상담 수를 의미하지 않습니다. 비로그인 기록은 이 브라우저에서 확인할 수 있습니다.</p><section role="tabpanel" aria-label="${labels[kind]} 공유목록">${rows.length?rows.map(r=>{const url=urls.get(r.id),isActive=active(r),title=isActive&&url?`<a href="${esc(url)}">${esc(r.title)}</a>`:esc(r.title),view=isActive?(url?`<a class="hc-action secondary" href="${esc(url)}">다시 보기</a>`:'<button type="button" disabled>다시 보기</button>'):'';return `<article class="mypage-row"><div><h2>${title}</h2><p data-summary="${esc(r.id)}">${esc(r.title)}</p><p>${new Date(r.created_at*1000).toLocaleDateString('ko-KR')} · ${delivery[r.delivery]||'링크 생성'}</p><small>${r.revoked_at?'공유 중단':r.expires_at*1000<Date.now()?'만료됨':new Date(r.expires_at*1000).toLocaleDateString('ko-KR')+' 만료'}${r.viewed_at?' · 최근 방문 '+new Date(r.viewed_at*1000).toLocaleDateString('ko-KR'):''}</small></div><div class="mypage-count"><strong>${r.visits??'—'}</strong><span>방문</span></div>${isActive?`${view}<button type="button" data-copy="${esc(r.id)}" ${url?'':'disabled'}>링크 복사</button><button type="button" data-share="${esc(r.id)}" ${url?'':'disabled'}>다시 공유</button><button type="button" data-revoke="${esc(r.id)}">공유 중단</button>`:''}</article>`;}).join(''):'<p class="hc-card">아직 공유 기록이 없습니다.</p>'}</section>`;
  host.querySelectorAll('[data-summary]').forEach(el=>{
@@ -37,17 +46,20 @@ function paint(){
  });
  host.querySelectorAll('[data-copy],[data-share]').forEach(button=>{
   button.onclick=()=>{
-   button.disabled=true;
    try{
     const id=button.dataset.copy||button.dataset.share,r=items.find(x=>x.id===id);
     if(!active(r))throw new Error('만료되었거나 중단된 공유입니다.');
-    const url=serverUrl(r);
-    if(!url)throw new Error('공유 링크를 서버에서 받지 못했습니다. 새로고침 후 다시 시도해 주세요.');
-    const {delivery:result,action}=beginShareDelivery({
-     url,title:r.title,mode:button.dataset.share?'share':'copy',
+    const started=beginShareAction({
+     button,record:r,location,
      share:typeof navigator.share==='function'?navigator.share.bind(navigator):undefined,
      copy:typeof navigator.clipboard?.writeText==='function'?navigator.clipboard.writeText.bind(navigator.clipboard):undefined,
     });
+    if(!started){
+     if(button.disabled)return;
+     throw new Error('공유 링크 보안 설정을 확인해 주세요.');
+    }
+    button.disabled=true;
+    const {delivery:result,action}=started;
     void Promise.resolve(action).then(()=>{
      status(result==='shared'?'공유 창에서 전달했습니다.':'링크를 복사했습니다.');
     },error=>{
