@@ -1,15 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {beginShareDelivery,validatedShareUrl} from '../care-share-delivery.mjs';
+import {beginShareAction,beginShareDelivery,validatedShareUrl} from '../care-share-delivery.mjs';
 
 const mypage=readFileSync(new URL('../care-mypage.mjs',import.meta.url),'utf8');
+const deliverySource=readFileSync(new URL('../care-share-delivery.mjs',import.meta.url),'utf8');
 const activity=readFileSync(new URL('../care-share-activity.mjs',import.meta.url),'utf8');
 
 test('My Page invokes the one-click delivery helper without awaiting a link lookup',()=>{
  const handler=mypage.slice(mypage.indexOf("host.querySelectorAll('[data-copy],[data-share]')"),mypage.indexOf("host.querySelectorAll('[data-kind]')"));
  assert.match(handler,/button\.onclick=\(\)=>/);
- assert.match(handler,/beginShareDelivery\(\{/);
+ assert.match(handler,/beginShareAction\(\{/);
  assert.doesNotMatch(handler,/\bawait\b/);
  assert.match(mypage,/activityApi\('\/api\/activity\/shares'\)/);
  assert.doesNotMatch(mypage,/\/reissue|sessionStorage|localStorage|ready\.get|links\.has/);
@@ -20,6 +21,13 @@ test('My Page invokes the one-click delivery helper without awaiting a link look
  assert.match(mypage,/care:session/);
  assert.match(mypage,/shareOwner=currentSession\(\)\?\.user\?\.id\|\|null/);
  assert.match(mypage,/shareOwner=nextOwner;items=\[\];paint\(\);/);
+ assert.match(mypage,/rows\.map\(r=>\{/);
+ assert.match(mypage,/data-copy="\$\{esc\(r\.id\)\}" \$\{url\?'':'disabled'\}/);
+ assert.match(mypage,/data-share="\$\{esc\(r\.id\)\}" \$\{url\?'':'disabled'\}/);
+ assert.match(mypage,/공유 링크 보안 설정을 확인해 주세요/);
+ assert.match(mypage,/summary\(r\)\.then/);
+ assert.match(mypage,/detail\.payload\?\.records/);
+ assert.match(mypage,/detail\.target/);
  assert.match(activity,/\/api\/activity\/visit/);
 });
 
@@ -31,7 +39,35 @@ test('only active, server-provided same-origin URLs can be used',()=>{
  assert.equal(validatedShareUrl({...active,revoked_at:now/1000},origin,now),null);
  assert.equal(validatedShareUrl({...active,expires_at:now/1000},origin,now),null);
  assert.equal(validatedShareUrl({...active,url:null},origin,now),null);
+ assert.equal(validatedShareUrl({...active,urlStatus:'unavailable'},origin,now),null);
+ assert.equal(validatedShareUrl({...active,urlStatus:'unavailable',url:active.url},origin,now),null);
  assert.throws(()=>validatedShareUrl({...active,url:'https://evil.example/share'},origin,now),/공유 주소가 올바르지 않습니다/);
+});
+
+test('URL-unavailable list response keeps share metadata visible and disables link actions',()=>{
+ const origin={href:'https://dolbomhannun.kr/care-mypage.html',origin:'https://dolbomhannun.kr'};
+ const now=1_800_000_000_000;
+ const item={id:'locked-share',kind:'detail',title:'기관 공유',created_at:now/1000-86400,expires_at:now/1000+86400,visits:4,url:null,urlStatus:'unavailable',target:'https://dolbomhannun.kr/index.html?type=daycare&id=101'};
+ assert.equal(validatedShareUrl(item,origin,now),null);
+ let calls=0;
+ const lockedButton={disabled:true,dataset:{share:'locked-share'}};
+ assert.equal(beginShareAction({button:lockedButton,record:item,location:origin,share:()=>calls++,copy:()=>calls++}),null);
+ assert.equal(beginShareAction({button:{disabled:false,dataset:{copy:'locked-share'}},record:item,location:origin,share:()=>calls++,copy:()=>calls++}),null);
+ assert.equal(calls,0);
+ assert.match(deliverySource,/if\(button\?\.disabled\)return null/);
+ assert.equal(item.title,'기관 공유');
+ assert.equal(item.visits,4);
+ assert.equal(new Date(item.created_at*1000).getTime(),now-86400000);
+ assert.equal(new Date(item.expires_at*1000).getTime(),now+86400000);
+ assert.match(mypage,/const rows=items\.filter\(r=>r\.kind===kind\)/);
+ assert.match(mypage,/rows\.length\?rows\.map/);
+ assert.match(mypage,/title=isActive&&url/);
+ assert.match(mypage,/new Date\(r\.created_at\*1000\)/);
+ assert.match(mypage,/new Date\(r\.expires_at\*1000\)/);
+ assert.match(mypage,/공유 링크 보안 설정을 확인해 주세요/);
+ assert.match(mypage,/data-copy="\$\{esc\(r\.id\)\}" \$\{url\?'':'disabled'\}/);
+ assert.match(mypage,/data-share="\$\{esc\(r\.id\)\}" \$\{url\?'':'disabled'\}/);
+ assert.match(mypage,/beginShareAction\(\{/);
 });
 
 test('native sharing starts synchronously in the initiating click stack',async()=>{
@@ -49,6 +85,22 @@ test('native sharing starts synchronously in the initiating click stack',async()
  assert.equal(delivery.delivery,'shared');
  resolveAction();
  await delivery.action;
+});
+
+test('enabled My Page share actions use the current server URL synchronously',async()=>{
+ const origin={href:'https://dolbomhannun.kr/care-mypage.html',origin:'https://dolbomhannun.kr'};
+ const record={title:'기관 공유',expires_at:4_100_000_000,url:'/care-share.html#stable-token'};
+ let inActivation=true,calledWith;
+ const started=beginShareAction({
+  button:{disabled:false,dataset:{share:'share-id'}},
+  record,location:origin,
+  share:data=>{assert.equal(inActivation,true);calledWith=data;return Promise.resolve();},
+  copy:()=>assert.fail('native share is available'),
+ });
+ inActivation=false;
+ assert.equal(started.delivery,'shared');
+ assert.deepEqual(calledWith,{title:'기관 공유',url:'https://dolbomhannun.kr/care-share.html#stable-token'});
+ await started.action;
 });
 
 test('unsupported native sharing falls back to one synchronous clipboard request',()=>{
