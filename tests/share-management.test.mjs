@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {beginShareAction,beginShareDelivery,validatedShareUrl} from '../care-share-delivery.mjs';
+import {beginShareAction,beginShareDelivery,shareUrlUnavailableReason,validatedShareUrl} from '../care-share-delivery.mjs';
 
 const mypage=readFileSync(new URL('../care-mypage.mjs',import.meta.url),'utf8');
+const mypageHtml=readFileSync(new URL('../care-mypage.html',import.meta.url),'utf8');
 const deliverySource=readFileSync(new URL('../care-share-delivery.mjs',import.meta.url),'utf8');
 const activity=readFileSync(new URL('../care-share-activity.mjs',import.meta.url),'utf8');
 
@@ -14,6 +15,8 @@ test('My Page invokes the one-click delivery helper without awaiting a link look
  assert.doesNotMatch(handler,/\bawait\b/);
  assert.match(mypage,/activityApi\('\/api\/activity\/shares'\)/);
  assert.doesNotMatch(mypage,/\/reissue|sessionStorage|localStorage|ready\.get|links\.has/);
+ assert.match(mypage,/care-share-delivery\.mjs\?v=20261216-share-status2/);
+ assert.match(mypageHtml,/care-mypage\.mjs\?v=20261216-share-status2/);
  assert.match(mypage,/data-kind/);
  assert.match(mypage,/다시 보기/);
  assert.match(mypage,/data-summary/);
@@ -25,6 +28,8 @@ test('My Page invokes the one-click delivery helper without awaiting a link look
  assert.match(mypage,/data-copy="\$\{esc\(r\.id\)\}" \$\{url\?'':'disabled'\}/);
  assert.match(mypage,/data-share="\$\{esc\(r\.id\)\}" \$\{url\?'':'disabled'\}/);
  assert.match(mypage,/공유 링크 보안 설정을 확인해 주세요/);
+ assert.match(mypage,/공유 링크를 불러오지 못했습니다/);
+ assert.match(mypage,/shareUrlUnavailableReason\(r\)==='security'/);
  assert.match(mypage,/summary\(r\)\.then/);
  assert.match(mypage,/detail\.payload\?\.records/);
  assert.match(mypage,/detail\.target/);
@@ -41,6 +46,8 @@ test('only active, server-provided same-origin URLs can be used',()=>{
  assert.equal(validatedShareUrl({...active,url:null},origin,now),null);
  assert.equal(validatedShareUrl({...active,urlStatus:'unavailable'},origin,now),null);
  assert.equal(validatedShareUrl({...active,urlStatus:'unavailable',url:active.url},origin,now),null);
+ assert.equal(shareUrlUnavailableReason({...active,url:null,urlStatus:'unavailable'}),'security');
+ assert.equal(shareUrlUnavailableReason({...active,url:null}),'missing');
  assert.throws(()=>validatedShareUrl({...active,url:'https://evil.example/share'},origin,now),/공유 주소가 올바르지 않습니다/);
 });
 
@@ -49,6 +56,7 @@ test('URL-unavailable list response keeps share metadata visible and disables li
  const now=1_800_000_000_000;
  const item={id:'locked-share',kind:'detail',title:'기관 공유',created_at:now/1000-86400,expires_at:now/1000+86400,visits:4,url:null,urlStatus:'unavailable',target:'https://dolbomhannun.kr/index.html?type=daycare&id=101'};
  assert.equal(validatedShareUrl(item,origin,now),null);
+ assert.equal(shareUrlUnavailableReason(item),'security');
  let calls=0;
  const lockedButton={disabled:true,dataset:{share:'locked-share'}};
  assert.equal(beginShareAction({button:lockedButton,record:item,location:origin,share:()=>calls++,copy:()=>calls++}),null);
@@ -68,6 +76,16 @@ test('URL-unavailable list response keeps share metadata visible and disables li
  assert.match(mypage,/data-copy="\$\{esc\(r\.id\)\}" \$\{url\?'':'disabled'\}/);
  assert.match(mypage,/data-share="\$\{esc\(r\.id\)\}" \$\{url\?'':'disabled'\}/);
  assert.match(mypage,/beginShareAction\(\{/);
+});
+
+test('a null URL without explicit unavailable status gets a generic notice, not the security notice',()=>{
+ const item={url:null};
+ assert.equal(shareUrlUnavailableReason(item),'missing');
+ assert.notEqual(shareUrlUnavailableReason(item),'security');
+ assert.match(mypage,/else if\(missingUrl\)status\('공유 링크를 불러오지 못했습니다/);
+ assert.match(mypage,/else if\(securityUnavailable\)status\('공유 링크 보안 설정을 확인해 주세요/);
+ assert.match(mypage,/data-copy="\$\{esc\(r\.id\)\}" \$\{url\?'':'disabled'\}/);
+ assert.match(mypage,/data-share="\$\{esc\(r\.id\)\}" \$\{url\?'':'disabled'\}/);
 });
 
 test('native sharing starts synchronously in the initiating click stack',async()=>{
