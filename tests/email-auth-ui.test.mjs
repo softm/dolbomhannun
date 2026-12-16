@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 
 const account=readFileSync(new URL('../care-account.mjs',import.meta.url),'utf8');
 const emailAuth=readFileSync(new URL('../care-email-auth.mjs',import.meta.url),'utf8');
+const mypage=readFileSync(new URL('../care-mypage.html',import.meta.url),'utf8');
 
 test('institution signup uses the confirmed email challenge contract',()=>{
  assert.match(emailAuth,/\/api\/auth\/email\/signup\/request/);
@@ -41,4 +42,10 @@ test('password change uses a separate screen and recovery codes are not shown',(
 test('personal Google, Kakao and Naver login flow remains unchanged',()=>{
  assert.match(account,/const socialProviders=\[\['google','Google','G'\],\['kakao','카카오','●'\],\['naver','네이버','N'\]\]/);
  assert.match(account,/startSocial\(button\.dataset\.social,returnTo\)/);
+});
+
+test('My Page links directly to account security settings and the target scrolls into view',()=>{
+ assert.match(mypage,/href="care-account\.html\?view=security#emailAuthSection"/);
+ assert.match(mypage,/회원정보·계정 보안 설정/);
+ assert.match(emailAuth,/location\.hash==='#emailAuthSection'\)section\.scrollIntoView/);
 });

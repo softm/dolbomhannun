@@ -161,6 +161,7 @@ export async function mountEmailSecurity(data){
  root.querySelector('#passwordForm')?.closest('section')?.remove();
  const section=document.createElement('section');section.id='emailAuthSection';section.className='hc-card white';section.innerHTML='<h2>계정 보안</h2><div data-email-auth-status class="hc-help" role="status" aria-live="polite">이메일 인증 정보를 불러오는 중…</div>';
  profile.insertAdjacentElement('afterend',section);
+ if(location.hash==='#emailAuthSection')section.scrollIntoView({block:'start'});
  const status=section.querySelector('[data-email-auth-status]');
  const passwordLink=document.createElement('a');passwordLink.className='hc-action secondary';passwordLink.href=`care-account.html?view=password&kind=${data.isAdmin?'admin':'institution'}`;passwordLink.textContent='비밀번호 변경';section.append(passwordLink);
  let emailState;
