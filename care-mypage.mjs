@@ -1,10 +1,22 @@
 import {finishLoading} from './care-shell.mjs';
 import {activityApi} from './care-share-activity.mjs?v=20261216-share-stability1';
 import {beginShareDelivery,validatedShareUrl} from './care-share-delivery.mjs?v=20261216-share-stability1';
-import {currentSession} from './care-member-api.mjs';
+import {currentSession,refreshSession} from './care-member-api.mjs';
 import {escapeHtml as esc} from './care-photos-common.js';
 
 const host=document.getElementById('hcContent');
+const navigation=document.getElementById('mypageNavigation'),inbox=document.getElementById('mypageInbox'),shareTab=document.getElementById('mypageShareTab'),inboxTab=document.getElementById('mypageInboxTab');
+let inboxModule=null,selectedTab='share';
+function institutionMember(){return currentSession()?.user?.kind==='institution'&&currentSession()?.user?.onboarding==='complete';}
+async function selectTab(tab){
+ if(tab==='inbox'&&!institutionMember())tab='share';
+ selectedTab=tab;host.hidden=tab==='inbox';inbox.hidden=tab!=='inbox';
+ shareTab.setAttribute('aria-selected',String(tab==='share'));inboxTab.setAttribute('aria-selected',String(tab==='inbox'));
+ const url=new URL(location.href);if(tab==='inbox')url.searchParams.set('tab','inbox');else url.searchParams.delete('tab');history.replaceState(null,'',url);
+ if(tab==='inbox'){try{inboxModule??=await import('./institution-inbox.mjs?v=20261217-inbox1');if(selectedTab==='inbox'&&institutionMember())await inboxModule.openInbox();}catch(error){status(error.message,true);}}
+}
+function syncNavigation(){navigation.hidden=!institutionMember();if(!institutionMember()&&selectedTab==='inbox')void selectTab('share');}
+shareTab.onclick=()=>void selectTab('share');inboxTab.onclick=()=>void selectTab('inbox');
 let items=[],kind='detail',loadRevision=0,shareOwner=currentSession()?.user?.id||null;
 const labels={detail:'상세',basket:'담은기관',family:'가족공유'};
 const delivery={prepared:'링크 생성',copied:'링크 복사',shared:'공유 창 전달',cancelled:'공유 취소',failed:'공유 실패'};
@@ -93,12 +105,14 @@ async function load(){
 }
 
 globalThis.addEventListener?.('care:session',event=>{
+ syncNavigation();
  const nextOwner=event.detail?.user?.id||null;
  if(shareOwner===nextOwner)return;
+ if(selectedTab==='inbox')void selectTab('share');
  shareOwner=nextOwner;items=[];paint();
  void load().catch(error=>status(error.message,true));
 });
 
-try{await load();}
+try{const requested=new URLSearchParams(location.search).get('tab');await refreshSession();syncNavigation();if(requested==='inbox'&&institutionMember())await selectTab('inbox');await load();}
 catch(error){host.textContent=error.message;const button=document.createElement('button');button.textContent='다시 불러오기';button.onclick=()=>location.reload();host.append(button);}
 finally{finishLoading();}
