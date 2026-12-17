@@ -7,7 +7,7 @@ const states={new:'새 상담',read:'확인함',in_progress:'상담 중',complet
 let opening=null,owner='',generation=0,nextBefore=null,loading=false;
 const chosen=()=>$('inboxInstitution').value;
 function message(text,error=false){$('inboxMessage').textContent=text;$('inboxMessage').dataset.error=String(error);}
-function clear(){generation++;loading=false;owner='';nextBefore=null;$('inboxMore').hidden=true;$('inboxRefresh').disabled=false;$('inboxMore').disabled=false;$('inboxWorkspace').hidden=true;$('inboxList').replaceChildren();$('inboxInstitution').replaceChildren();$('inboxReceiver').reset();$('inboxCount').textContent='';$('inboxReceiverStatus').textContent='';}
+function clear(){generation++;loading=false;owner='';nextBefore=null;$('inboxMore').hidden=true;$('inboxRefresh').disabled=false;$('inboxMore').disabled=false;$('inboxWorkspace').hidden=true;$('inboxList').replaceChildren();$('inboxInstitution').replaceChildren();$('inboxReceiver').reset();$('inboxCount').textContent='';for(const id of ['inboxUnread','inboxTotal'])if($(id))$(id).textContent='—';$('inboxReceiverStatus').textContent='';}
 function loggedOut(){clear();$('inboxLogin').hidden=false;message('');}
 function alertLabel(){$('inboxAlerts').textContent=alertsEnabled()?'기기 알림 끄기':'기기 알림 켜기';}
 function card(item){const p=item.payload,article=document.createElement('article');article.className='inbox-card';article.dataset.id=item.id;
@@ -22,7 +22,7 @@ async function load(more=false){
  const result=await api(`/api/institution-inbox/${encodeURIComponent(id)}?${query}`);if(ticket!==generation)return;
  if(!result.items.length&&!more)$('inboxList').textContent='아직 해당 상담이 없습니다. 기관 제공에 동의한 상담이 이곳에 표시됩니다.';
  for(const item of result.items)$('inboxList').append(card(item));nextBefore=result.nextBefore;$('inboxMore').hidden=!nextBefore;
- const rows=await api('/api/institution-inbox');if(ticket!==generation)return;const row=rows.find(x=>x.id===id);if(!row)throw Object.assign(new Error('기관 관리 권한을 확인해 주세요.'),{status:403});$('inboxCount').textContent=`새 상담 ${row.unread}건 · 전체 ${row.total}건`;message('최신 상담을 확인했습니다.');
+ const rows=await api('/api/institution-inbox');if(ticket!==generation)return;const row=rows.find(x=>x.id===id);if(!row)throw Object.assign(new Error('기관 관리 권한을 확인해 주세요.'),{status:403});$('inboxCount').textContent=`새 상담 ${row.unread}건 · 전체 ${row.total}건`;if($('inboxUnread'))$('inboxUnread').textContent=row.unread;if($('inboxTotal'))$('inboxTotal').textContent=row.total;message('최신 상담을 확인했습니다.');
  }catch(e){if(ticket!==generation)return;if([401,403].includes(e.status))loggedOut();message(e.message,true);}finally{if(ticket===generation){loading=false;$('inboxRefresh').disabled=false;$('inboxMore').disabled=false;}}
 }
 async function settings(){const id=chosen(),ticket=generation;$('inboxReceiver').reset();try{const r=await api(`/api/institution-inbox/${encodeURIComponent(id)}/receivers`);if(ticket===generation&&id===chosen())$('inboxReceiver').elements.phone.value=r.phone;}catch(e){if(ticket===generation)message(e.message,true);}}
