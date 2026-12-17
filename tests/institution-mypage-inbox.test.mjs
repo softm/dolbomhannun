@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
+test('institution inbox moves out of account and into mypage',()=>{
+ assert.doesNotMatch(read('care-account.mjs'),/href="institution-inbox\.html"/);
+ const html=read('care-mypage.html');
+ assert.match(html,/id="mypageInboxTab"[^>]*aria-controls="mypageInbox"/);
+ assert.match(html,/id="mypageInbox"[^>]*hidden/);
+ for(const id of ['inboxLogin','inboxWorkspace','inboxInstitution','inboxReceiver','inboxList'])assert.equal(html.split('id="'+id+'"').length,2);
+ assert.match(read('care-mypage.css'),/#mypageNavigation\[hidden\]/);
+});
+test('mypage checks member type and reuses existing inbox module',()=>{
+ const js=read('care-mypage.mjs');
+ assert.match(js,/function institutionMember\(\).*kind==='institution'.*onboarding==='complete'/);
+ assert.match(js,/if\(tab==='inbox'&&!institutionMember\(\)\)tab='share'/);
+ assert.match(js,/import\('\.\/institution-inbox\.mjs\?/);
+ const inbox=read('institution-inbox.mjs');
+ assert.match(inbox,/export async function openInbox/);
+ assert.match(inbox,/session\?\.user\?\.kind!=='institution'/);
+ assert.match(inbox,/api\('\/api\/institution-inbox'\)/);
+});
