@@ -4,7 +4,7 @@ import {alertsEnabled,enableInstitutionAlerts,disableInstitutionAlerts} from './
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const typeNames={'daycare':'주·야간보호','facility':'시설 요양','home-care':'방문요양','home-nursing':'방문간호','home-bath':'방문목욕','short-stay':'단기보호','welfare-equipment':'복지용구','dementia':'치매전담','nursing-hospital':'요양병원'};
 const states={new:'새 상담',read:'확인함',in_progress:'상담 중',completed:'완료'};
-let owner='',generation=0,nextBefore=null,loading=false;
+let opening=null,owner='',generation=0,nextBefore=null,loading=false;
 const chosen=()=>$('inboxInstitution').value;
 function message(text,error=false){$('inboxMessage').textContent=text;$('inboxMessage').dataset.error=String(error);}
 function clear(){generation++;loading=false;owner='';$('inboxRefresh').disabled=false;$('inboxMore').disabled=false;$('inboxWorkspace').hidden=true;$('inboxList').replaceChildren();$('inboxInstitution').replaceChildren();$('inboxReceiver').reset();$('inboxCount').textContent='';$('inboxReceiverStatus').textContent='';}
@@ -33,10 +33,10 @@ async function boot(){try{const session=await refreshSession();if(session?.user?
 $('inboxRefresh').onclick=()=>load();$('inboxMore').onclick=()=>load(true);$('inboxStatus').onchange=()=>{generation++;loading=false;void load();};$('inboxInstitution').onchange=async()=>{generation++;loading=false;await load();await settings();};
 $('inboxAlerts').onclick=async()=>{try{if(alertsEnabled()){disableInstitutionAlerts();message('이 기기의 시스템 알림을 껐습니다.');}else{const result=await enableInstitutionAlerts();message(result==='requested'?'앱의 알림 허용 여부를 선택해 주세요.':'기기 알림을 켰습니다.');}alertLabel();}catch(e){message(e.message,true);}};
 $('inboxReceiver').onsubmit=async event=>{event.preventDefault();const id=chosen(),ticket=generation,button=event.submitter;button.disabled=true;try{await api(`/api/institution-inbox/${encodeURIComponent(id)}/receivers`,{method:'PUT',body:{phone:event.target.elements.phone.value,smsEnabled:false}});if(ticket===generation){$('inboxReceiverStatus').textContent='휴대폰 정보를 저장했습니다. 문자 발송은 아직 연결되지 않았습니다.';$('inboxReceiverStatus').dataset.error='false';}}catch(e){if(ticket===generation){$('inboxReceiverStatus').textContent=e.message;$('inboxReceiverStatus').dataset.error='true';}}finally{button.disabled=false;}};
-addEventListener('care:session',()=>{if(owner&&currentSession()?.user?.id!==owner)loggedOut();});
+addEventListener('care:session',()=>{if(owner&&(currentSession()?.user?.id!==owner||currentSession()?.user?.kind!=='institution'||currentSession()?.user?.onboarding!=='complete'))loggedOut();});
 addEventListener('care:inbox-updated',()=>{message('새 상담이 도착했습니다. 새로고침하면 확인할 수 있어요.');});
 addEventListener('care:inbox-access',event=>{if(owner&&chosen()&&!event.detail.institutionIds.includes(chosen())){loggedOut();message('기관 관리 권한이 변경되었습니다. 기관 가입·심사 현황을 확인해 주세요.',true);}});
-export async function openInbox(){if(owner&&owner===currentSession()?.user?.id)return;clear();await boot();}
+export async function openInbox(){if(opening)return opening;if(owner&&owner===currentSession()?.user?.id)return;clear();opening=boot().finally(()=>{opening=null;});return opening;}
 if(!document.getElementById('mypageInbox'))void openInbox();
 
 addEventListener('care:notification-permission',event=>{alertLabel();message(event.detail?.granted?'기기 알림을 켰습니다.':'알림을 허용하지 않았습니다. 화면 안의 새 상담 안내는 계속 표시됩니다.');});
