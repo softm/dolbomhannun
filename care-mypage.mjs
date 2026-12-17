@@ -108,6 +108,7 @@ globalThis.addEventListener?.('care:session',event=>{
  syncNavigation();
  const nextOwner=event.detail?.user?.id||null;
  if(shareOwner===nextOwner)return;
+ if(selectedTab==='inbox')void selectTab('share');
  shareOwner=nextOwner;items=[];paint();
  void load().catch(error=>status(error.message,true));
 });
