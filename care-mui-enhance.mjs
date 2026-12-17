@@ -1,0 +1,19 @@
+// Progressive MUI enhancement: existing forms and event handlers remain authoritative.
+const urls=['https://unpkg.com/react@18.3.1/umd/react.production.min.js','https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js','https://unpkg.com/@mui/material@5.16.14/umd/material-ui.production.min.js'];
+let ready;
+function script(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=resolve;s.onerror=reject;document.head.append(s);});}
+function libraries(){return ready??=urls.reduce((p,url)=>p.then(()=>script(url)),Promise.resolve()).then(()=>{const {React,ReactDOM,MaterialUI:M}=globalThis;if(!React||!ReactDOM||!M)throw Error('MUI unavailable');return {React,ReactDOM,M,theme:M.createTheme({palette:{primary:{main:'#087f69'}},typography:{fontFamily:'Pretendard, sans-serif'},shape:{borderRadius:12}})};});}
+const mounted=new Map();
+function mount(original,render,lib){if(mounted.has(original))return;const {React,ReactDOM,M,theme}=lib,h=React.createElement;const slot=document.createElement('div');slot.className='care-mui-slot';original.after(slot);const root=ReactDOM.createRoot(slot);const paint=()=>root.render(h(M.ThemeProvider,{theme},render(h,M)));mounted.set(original,{root,slot,paint});paint();original.style.display='none';}
+function scan(lib){
+ for(const [node,entry] of mounted){if(!node.isConnected){entry.root.unmount();entry.slot.remove();mounted.delete(node);}}
+ const nav=document.getElementById('mypageNavigation');
+ if(nav&&!nav.hidden){mount(nav,(h,M)=>h(M.Tabs,{value:nav.querySelector('[aria-selected=true]')?.id||'mypageShareTab',onChange:(_,id)=>document.getElementById(id)?.click(),variant:'fullWidth','aria-label':'마이페이지'},...Array.from(nav.querySelectorAll('button')).map(b=>h(M.Tab,{key:b.id,value:b.id,label:b.textContent}))),lib);}
+ if(nav&&mounted.has(nav)){const entry=mounted.get(nav);entry.slot.hidden=nav.hidden;entry.paint();}
+ const form=document.querySelector('#profileForm');
+ if(form&&document.querySelector('#logout'))for(const input of form.querySelectorAll('input:not([type=checkbox])')){
+ if(input.hasAttribute('list'))continue;
+ mount(input,(h,M)=>h(M.TextField,{fullWidth:true,size:'small',defaultValue:input.value,type:input.type,required:input.required,placeholder:input.placeholder,inputProps:{maxLength:input.maxLength,autoComplete:input.autocomplete,'aria-label':input.parentElement.firstChild?.textContent?.trim()},onChange:e=>{input.value=e.target.value;input.dispatchEvent(new Event('input',{bubbles:true}));}}),lib);
+ }
+}
+export async function enhanceMui(){try{const lib=await libraries();scan(lib);let queued=false;new MutationObserver(records=>{if(records.every(r=>r.target.closest?.('.care-mui-slot')))return;if(!queued){queued=true;queueMicrotask(()=>{queued=false;scan(lib);});}}).observe(document.getElementById('hcMain'),{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','aria-selected']});}catch(error){console.warn('MUI unavailable; native UI retained',error);}}
