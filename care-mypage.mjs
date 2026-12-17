@@ -12,8 +12,8 @@ async function selectTab(tab){
  if(tab==='inbox'&&!institutionMember())tab='share';
  selectedTab=tab;host.hidden=tab==='inbox';inbox.hidden=tab!=='inbox';
  shareTab.setAttribute('aria-selected',String(tab==='share'));inboxTab.setAttribute('aria-selected',String(tab==='inbox'));
- const url=new URL(location.href);if(tab==='inbox')url.searchParams.set('tab','inbox');else url.searchParams.delete('tab');history.replaceState(null,'',url);
- if(tab==='inbox'){try{inboxModule??=await import('./institution-inbox.mjs?v=20261217-inbox1');if(selectedTab==='inbox'&&institutionMember())await inboxModule.openInbox();}catch(error){status(error.message,true);}}
+ const url=new URL(location.href);if(tab==='inbox')url.searchParams.set('tab','inbox');else if(institutionMember())url.searchParams.set('tab','share');else url.searchParams.delete('tab');history.replaceState(null,'',url);
+ if(tab==='inbox'){try{inboxModule??=await import('./institution-inbox.mjs?v=20261217-inboxdesign1');if(selectedTab==='inbox'&&institutionMember())await inboxModule.openInbox();}catch(error){status(error.message,true);}}
 }
 function syncNavigation(){navigation.hidden=!institutionMember();if(!institutionMember()&&selectedTab==='inbox')void selectTab('share');}
 shareTab.onclick=()=>void selectTab('share');inboxTab.onclick=()=>void selectTab('inbox');
@@ -113,6 +113,6 @@ globalThis.addEventListener?.('care:session',event=>{
  void load().catch(error=>status(error.message,true));
 });
 
-try{const requested=new URLSearchParams(location.search).get('tab');await refreshSession();syncNavigation();if(requested==='inbox'&&institutionMember())await selectTab('inbox');await load();}
+try{const requested=new URLSearchParams(location.search).get('tab');await refreshSession();syncNavigation();if(requested!=='share'&&institutionMember())await selectTab('inbox');await load();}
 catch(error){host.textContent=error.message;const button=document.createElement('button');button.textContent='다시 불러오기';button.onclick=()=>location.reload();host.append(button);}
 finally{finishLoading();}
