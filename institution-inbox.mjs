@@ -7,7 +7,7 @@ const states={new:'새 상담',read:'확인함',in_progress:'상담 중',complet
 let opening=null,owner='',generation=0,nextBefore=null,loading=false;
 const chosen=()=>$('inboxInstitution').value;
 function message(text,error=false){$('inboxMessage').textContent=text;$('inboxMessage').dataset.error=String(error);}
-function clear(){generation++;loading=false;owner='';$('inboxRefresh').disabled=false;$('inboxMore').disabled=false;$('inboxWorkspace').hidden=true;$('inboxList').replaceChildren();$('inboxInstitution').replaceChildren();$('inboxReceiver').reset();$('inboxCount').textContent='';$('inboxReceiverStatus').textContent='';}
+function clear(){generation++;loading=false;owner='';nextBefore=null;$('inboxMore').hidden=true;$('inboxRefresh').disabled=false;$('inboxMore').disabled=false;$('inboxWorkspace').hidden=true;$('inboxList').replaceChildren();$('inboxInstitution').replaceChildren();$('inboxReceiver').reset();$('inboxCount').textContent='';$('inboxReceiverStatus').textContent='';}
 function loggedOut(){clear();$('inboxLogin').hidden=false;message('');}
 function alertLabel(){$('inboxAlerts').textContent=alertsEnabled()?'기기 알림 끄기':'기기 알림 켜기';}
 function card(item){const p=item.payload,article=document.createElement('article');article.className='inbox-card';article.dataset.id=item.id;
@@ -26,17 +26,17 @@ async function load(more=false){
  }catch(e){if(ticket!==generation)return;if([401,403].includes(e.status))loggedOut();message(e.message,true);}finally{if(ticket===generation){loading=false;$('inboxRefresh').disabled=false;$('inboxMore').disabled=false;}}
 }
 async function settings(){const id=chosen(),ticket=generation;$('inboxReceiver').reset();try{const r=await api(`/api/institution-inbox/${encodeURIComponent(id)}/receivers`);if(ticket===generation&&id===chosen())$('inboxReceiver').elements.phone.value=r.phone;}catch(e){if(ticket===generation)message(e.message,true);}}
-async function boot(){try{const session=await refreshSession();if(session?.user?.kind!=='institution'||session.user.onboarding!=='complete'){loggedOut();return;}owner=session.user.id;const ticket=++generation,rows=await api('/api/institution-inbox');if(ticket!==generation)return;
+async function boot(){const start=++generation;try{const session=await refreshSession();if(start!==generation)return;if(session?.user?.kind!=='institution'||session.user.onboarding!=='complete'){loggedOut();return;}owner=session.user.id;const ticket=++generation,rows=await api('/api/institution-inbox');if(ticket!==generation)return;
  if(!rows.length){loggedOut();message('승인된 기관 담당자 권한이 없습니다. 기관 가입·심사 현황을 확인해 주세요.');return;}
- $('inboxLogin').hidden=true;$('inboxWorkspace').hidden=false;for(const row of rows){const option=document.createElement('option');option.value=row.id;option.textContent=`${row.name} · ${row.id}`;$('inboxInstitution').append(option);}alertLabel();await load();await settings();
- }catch(e){loggedOut();message(e.message,true);}finally{finishLoading();}}
+ $('inboxLogin').hidden=true;$('inboxWorkspace').hidden=false;for(const row of rows){const option=document.createElement('option');option.value=row.id;option.textContent=`${row.name} · ${row.id}`;$('inboxInstitution').append(option);}alertLabel();await load();if(owner===session.user.id&&chosen())await settings();
+ }catch(e){if(start===generation||owner===currentSession()?.user?.id){loggedOut();message(e.message,true);}}finally{finishLoading();}}
 $('inboxRefresh').onclick=()=>load();$('inboxMore').onclick=()=>load(true);$('inboxStatus').onchange=()=>{generation++;loading=false;void load();};$('inboxInstitution').onchange=async()=>{generation++;loading=false;await load();await settings();};
 $('inboxAlerts').onclick=async()=>{try{if(alertsEnabled()){disableInstitutionAlerts();message('이 기기의 시스템 알림을 껐습니다.');}else{const result=await enableInstitutionAlerts();message(result==='requested'?'앱의 알림 허용 여부를 선택해 주세요.':'기기 알림을 켰습니다.');}alertLabel();}catch(e){message(e.message,true);}};
 $('inboxReceiver').onsubmit=async event=>{event.preventDefault();const id=chosen(),ticket=generation,button=event.submitter;button.disabled=true;try{await api(`/api/institution-inbox/${encodeURIComponent(id)}/receivers`,{method:'PUT',body:{phone:event.target.elements.phone.value,smsEnabled:false}});if(ticket===generation){$('inboxReceiverStatus').textContent='휴대폰 정보를 저장했습니다. 문자 발송은 아직 연결되지 않았습니다.';$('inboxReceiverStatus').dataset.error='false';}}catch(e){if(ticket===generation){$('inboxReceiverStatus').textContent=e.message;$('inboxReceiverStatus').dataset.error='true';}}finally{button.disabled=false;}};
 addEventListener('care:session',()=>{if(owner&&(currentSession()?.user?.id!==owner||currentSession()?.user?.kind!=='institution'||currentSession()?.user?.onboarding!=='complete'))loggedOut();});
 addEventListener('care:inbox-updated',()=>{message('새 상담이 도착했습니다. 새로고침하면 확인할 수 있어요.');});
 addEventListener('care:inbox-access',event=>{if(owner&&chosen()&&!event.detail.institutionIds.includes(chosen())){loggedOut();message('기관 관리 권한이 변경되었습니다. 기관 가입·심사 현황을 확인해 주세요.',true);}});
-export async function openInbox(){if(opening)return opening;if(owner&&owner===currentSession()?.user?.id)return;clear();opening=boot().finally(()=>{opening=null;});return opening;}
+export async function openInbox(){if(opening)await opening;clear();opening=boot().finally(()=>{opening=null;});return opening;}
 if(!document.getElementById('mypageInbox'))void openInbox();
 
 addEventListener('care:notification-permission',event=>{alertLabel();message(event.detail?.granted?'기기 알림을 켰습니다.':'알림을 허용하지 않았습니다. 화면 안의 새 상담 안내는 계속 표시됩니다.');});
