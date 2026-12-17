@@ -36,6 +36,7 @@ $('inboxReceiver').onsubmit=async event=>{event.preventDefault();const id=chosen
 addEventListener('care:session',()=>{if(owner&&currentSession()?.user?.id!==owner)loggedOut();});
 addEventListener('care:inbox-updated',()=>{message('새 상담이 도착했습니다. 새로고침하면 확인할 수 있어요.');});
 addEventListener('care:inbox-access',event=>{if(owner&&chosen()&&!event.detail.institutionIds.includes(chosen())){loggedOut();message('기관 관리 권한이 변경되었습니다. 기관 가입·심사 현황을 확인해 주세요.',true);}});
-void boot();
+export async function openInbox(){if(owner&&owner===currentSession()?.user?.id)return;clear();await boot();}
+if(!document.getElementById('mypageInbox'))void openInbox();
 
 addEventListener('care:notification-permission',event=>{alertLabel();message(event.detail?.granted?'기기 알림을 켰습니다.':'알림을 허용하지 않았습니다. 화면 안의 새 상담 안내는 계속 표시됩니다.');});
