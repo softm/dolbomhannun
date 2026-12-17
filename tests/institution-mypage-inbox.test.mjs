@@ -20,3 +20,10 @@ test('mypage checks member type and reuses existing inbox module',()=>{
  assert.match(inbox,/session\?\.user\?\.kind!=='institution'/);
  assert.match(inbox,/api\('\/api\/institution-inbox'\)/);
 });
+
+test('institution inbox is first and defaults to inbox unless share explicitly selected',()=>{
+ const html=read('care-mypage.html'),js=read('care-mypage.mjs');
+ assert.ok(html.indexOf('id="mypageInboxTab"')<html.indexOf('id="mypageShareTab"'));
+ assert.match(js,/if\(requested!=='share'&&institutionMember\(\)\)await selectTab\('inbox'\)/);
+ assert.match(html,/id="inboxUnread"/);assert.match(html,/id="inboxTotal"/);
+});
