@@ -137,15 +137,19 @@ async function summary(r){
 }
 
 async function load(){
- const revision=++loadRevision,nextItems=await activityApi('/api/activity/shares');
- if(revision!==loadRevision||isAdmin()||institutionMember())return;
- items=nextItems;paint();
+ const revision=++loadRevision,owner=shareOwner;
+ const stale=()=>revision!==loadRevision||owner!==shareOwner||owner!==(currentSession()?.user?.id||null)||isAdmin()||institutionMember();
+ try{
+  const nextItems=await activityApi('/api/activity/shares');
+  if(stale())return;
+  items=nextItems;paint();
+ }catch(error){if(!stale())throw error;}
 }
 
 globalThis.addEventListener?.('care:session',event=>{
  const nextOwner=event.detail?.user?.id||null;
  if(shareOwner===nextOwner){syncNavigation();return;}
- shareOwner=nextOwner;items=[];requestItems=[];recordTicket++;recordPanel.querySelector('#mypageRecordList').replaceChildren();
+ shareOwner=nextOwner;loadRevision++;items=[];host.replaceChildren();requestItems=[];recordTicket++;recordPanel.querySelector('#mypageRecordList').replaceChildren();
  syncNavigation();
  if(selectedTab==='records')void loadRecords();
  if(selectedTab==='share'){paint();void load().catch(error=>status(error.message,true));}

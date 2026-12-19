@@ -31,8 +31,14 @@ test('OTP forms guard duplicate requests, bind inputs, expire challenges and con
  assert.match(emailAuth,/재발송 가능/);
 });
 
-test('password change uses a separate screen and recovery codes are not shown',()=>{
- assert.match(account,/view==='password'\)emailPasswordView\(data\)/);
+test('password change uses the institution password tab or the separate administrator screen and recovery codes are not shown',()=>{
+ assert.match(account,/\['password','비밀번호 변경','accountPasswordPanel'\]/);
+ assert.match(account,/if\(panels\[2\]\)emailPasswordView\(data,panels\[2\]\)/);
+ assert.match(account,/const requested=params.get\('tab'\)\|\|params.get\('view'\);/);
+ assert.match(account,/requested==='password'\?2:0/);
+ assert.match(account,/view==='password'&&data.user.kind!=='institution'\)emailPasswordView\(data\)/);
+ assert.match(emailAuth,/if\(\(data.user.kind!=='institution'&&!data.isAdmin\)\|\|!data.user.username\)/);
+ assert.match(account,/isAdminPreviewWindow\(\)\?0:/);
  assert.match(emailAuth,/\/api\/auth\/password/);
  assert.match(emailAuth,/body:\{currentPassword:value\(form,'currentPassword'\),password:value\(form,'password'\)\}/);
  assert.doesNotMatch(account,/recoveryDisplay|\/api\/auth\/recover|name="recoveryCode"/);
