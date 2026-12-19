@@ -52,7 +52,7 @@
         const metrics = [{ key: 'distance', label: '기준지 거리', help: '직선거리' }];
         if (type !== 'nursing-hospital' && source !== 'hira') metrics.push({ key: 'evaluation', label: '공공 평가', help: '평가연도 함께 확인' });
         if (institutionTypes.has(type)) metrics.push({ key: 'capacity', label: '공개 정원', help: '시설 수용 규모' }); // SOFTM-CAPACITY-NOTE 날짜:20261205 : 부정형 남은자리 안내 대신 정원이 뜻하는 시설 규모를 설명
-        if (institutionTypes.has(type)) metrics.push({key:'staffRatio',label:'돌봄인력',help:'공개 정원·등록 인력 기준'});
+        if (institutionTypes.has(type)) metrics.push({key:'staffRatio',label:'돌봄인력',help:'이용 현원·등록 인력 기준'});
         if (staffTypes.has(type)) metrics.push({ key: 'nursing', label: '간호 인력', help: '공개 인력 현황' }, { key: 'caregiver', label: '요양보호사', help: '공개 인력 현황' });
         metrics.push({ key: 'designated', label: type === 'nursing-hospital' ? '개설일' : '지정·개설일', help: '공개자료 기준' });
         if (type === 'welfare-equipment') metrics.push({ key: 'availability', label: '품목·배송', help: '재고와 배송지역' });

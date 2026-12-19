@@ -246,6 +246,7 @@ function photos(profile) {
         const button = node('button');
         button.type = 'button';
         button.dataset.photoViewer = '';
+        button.dataset.photoSrc = photo.url;
         button.setAttribute('aria-label', `${photo.altText} 크게 보기`);
         const image = node('img');
         image.src = photo.url;
@@ -363,14 +364,16 @@ export function bindDetailTracking(host, institutionId, institutionType = '') {
 }
 
 // A cover is only sourced from publicly published institution content.
-const coverCache=new Map();
+const photoCache=new Map();
+export async function institutionPhotos(value,type=''){
+ const id=memberInstitutionId(value,type);if(!INSTITUTION_ID.test(id))return [];
+ const cached=photoCache.get(id);if(cached&&Date.now()-cached.time<60000)return cached.photos;
+ try{const profile=await readPublicProfile(id),photos=(profile?.photos||[]).map(photo=>({url:photo.url,thumbnailUrl:photo.url,title:photo.altText||'기관 등록사진',isInstitutionCover:photo.isCover===true}));
+  photoCache.set(id,{time:Date.now(),photos});if(photoCache.size>1500)photoCache.delete(photoCache.keys().next().value);return photos;
+ }catch{return [];}
+}
 export async function institutionCover(value,type=''){
- const id=memberInstitutionId(value,type);if(!INSTITUTION_ID.test(id))return null;
- const cached=coverCache.get(id);if(cached&&Date.now()-cached.time<60000)return cached.photo;
- try{const profile=await readPublicProfile(id),photo=profile?.photos?.find(item=>item.isCover)||null;
-  const result=photo?{url:photo.url,thumbnailUrl:photo.url,title:photo.altText||'기관 대표사진',isInstitutionCover:true}:null;
-  coverCache.set(id,{time:Date.now(),photo:result});if(coverCache.size>1500)coverCache.delete(coverCache.keys().next().value);return result;
- }catch{return null;}
+ return (await institutionPhotos(value,type)).find(photo=>photo.isInstitutionCover)||null;
 }
 if (typeof window !== 'undefined') {
     window.InstitutionContent = Object.freeze({
