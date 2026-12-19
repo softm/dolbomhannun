@@ -7,7 +7,7 @@ const states={draft:'작성 중',pending:'심사 대기',approved:'승인 완료
 const townOf=row=>String(row.a||'').match(/(?:^|[\s(,])([가-힣0-9·]+(?:읍|면|동))(?:[\s),]|$)/)?.[1]||'';
 const options=(values,label)=>'<option value="">'+label+'</option>'+[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')).map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
 const detail=row=>'care-facility.html?'+new URLSearchParams({type:row.type,id:row.code});
-const manageInfo=row=>'institution-portal.html?'+new URLSearchParams({manageInstitution:memberInstitutionId(row.code,row.type),name:row.name});
+const manageInfo=row=>'institution-portal.html?'+new URLSearchParams({manageInstitution:memberInstitutionId(row.code,row.type),name:row.name,type:row.type});
 let mui;
 export async function gridLib(){
  return mui??=Promise.all([import('https://esm.sh/react@18.3.1'),import('https://esm.sh/react-dom@18.3.1/client?deps=react@18.3.1'),import('https://esm.sh/@mui/x-data-grid@7.29.0?deps=react@18.3.1,react-dom@18.3.1,@mui/material@5.16.14')]).then(([React,dom,grid])=>({h:React.createElement,createRoot:dom.createRoot,DataGrid:grid.DataGrid})).catch(error=>{mui=null;throw error;});
