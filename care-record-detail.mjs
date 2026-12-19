@@ -43,7 +43,7 @@ export function enhanceRecordDetail(form,record){
  if(check){
   const raw=document.createElement('div');raw.className='rd-call-source';raw.hidden=true;
   raw.append(...check.childNodes);check.append(raw);
-  const summary=document.createElement('div');summary.className='rd-call-summary';summary.innerHTML=`<button type="button" class="rd-condition" id="recordConditions">${icon('settings')}<span><small>내 이용 조건</small><strong data-condition-text></strong><small data-condition-needs></small></span>${icon('chevron')}</button><p class="rd-warning" data-record-warning hidden></p><div class="rd-section-heading"><h2>통화 확인</h2><span data-call-count></span></div><div class="rd-call-rows">${FACT_KEYS.map(key=>`<button type="button" data-record-outcome="${key}">${icon(key)}<span>${FACT_LABELS[key]}</span><small data-result="${key}"></small>${icon('chevron')}</button>`).join('')}</div><button type="button" class="rd-date" id="recordCheckDate"><span>${icon('calendar')}확인일</span><span data-check-date-text></span>${icon('down')}</button><button type="button" class="rd-date" id="recordCheckSnapshot" hidden>저장 당시 이용 조건 ${icon('chevron')}</button><p class="rd-call-draft" aria-live="polite" data-call-draft></p>`;check.prepend(summary);
+  const summary=document.createElement('div');summary.className='rd-call-summary';summary.innerHTML=`<button type="button" class="rd-condition" id="recordConditions">${icon('settings')}<span><small>내 이용 조건</small><strong data-condition-text></strong><small data-condition-needs></small></span>${icon('chevron')}</button><p class="rd-warning" data-record-warning hidden></p><div class="rd-section-heading"><h2>통화 확인</h2><span data-call-count></span></div><div class="rd-call-rows">${FACT_KEYS.map(key=>`<div class="rd-inline-outcome" data-record-outcome="${key}"><div>${icon(key)}<span>${FACT_LABELS[key]}</span><small data-result="${key}"></small></div></div>`).join('')}</div><button type="button" class="rd-date" id="recordCheckDate"><span>${icon('calendar')}확인일</span><span data-check-date-text></span>${icon('down')}</button><button type="button" class="rd-date" id="recordCheckSnapshot" hidden>저장 당시 이용 조건 ${icon('chevron')}</button><p class="rd-call-draft" aria-live="polite" data-call-draft></p>`;check.prepend(summary);
  }
  questions.classList.add('rd-questions');questions.querySelector(':scope > p')?.remove();
  questions.querySelector('h2').outerHTML='<div class="rd-section-heading"><h2>기관에 확인할 질문</h2><span data-question-count></span></div>';
@@ -108,13 +108,12 @@ export function enhanceRecordDetail(form,record){
  visitHeader.onclick=()=>openSheet('방문 일정',[...(visitSelect?[visitSelect.closest('label')]:[]),controls.visitAt],{apply:()=>{if(visitSelect?.value==='scheduled'&&!form.elements.visitAt.value){message('방문 예정일을 입력해 주세요.',true);return false;}if(visitSelect?.value==='scheduled'){form.elements.status.value='scheduled';form.elements.status.dispatchEvent(new Event('input',{bubbles:true}));}sync();}});
  if(check){
   check.querySelector('#recordConditions').onclick=()=>openSheet('내 이용 조건',[conditions],{apply:()=>{const c=cleanUseConditions(record.useConditions);if(c.start&&c.end&&c.start>=c.end){message('종료 시간을 시작 시간 이후로 선택해 주세요.',true);return false;}sync();}});
-  check.querySelectorAll('[data-record-outcome]').forEach(button=>button.onclick=()=>{
-   const input=callInputs.find(el=>el.dataset.outcome===button.dataset.recordOutcome),label=input.closest('label');label.classList.add('rd-source-control');
-   const {body}=openSheet(FACT_LABELS[input.dataset.outcome],[label],{apply:sync}),choices=document.createElement('div');choices.className='rd-options';
-   choices.innerHTML=Object.entries(OUTCOMES).map(([value,text])=>`<label><span>${text}</span><input type="radio" name="rd-outcome-choice" value="${value}" ${input.value===value?'checked':''}></label>`).join('');
-   choices.onchange=event=>{input.value=event.target.value;input.dispatchEvent(new Event('input',{bubbles:true}));};body.append(choices);
-  });
-  check.querySelector('#recordCheckDate').onclick=()=>openSheet('통화 확인 날짜',[checkDate.closest('label')],{apply:()=>{if(!checkDate.value||checkDate.value>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'})){message('오늘 또는 이전 확인 날짜를 입력해 주세요.',true);return false;}sync();}});
+  check.querySelectorAll('[data-record-outcome]').forEach(row=>{
+    const input=callInputs.find(el=>el.dataset.outcome===row.dataset.recordOutcome);
+    input.setAttribute('aria-label',FACT_LABELS[input.dataset.outcome]);
+    row.append(input);
+   });
+   check.querySelector('#recordCheckDate').onclick=()=>openSheet('통화 확인 날짜',[checkDate.closest('label')],{apply:()=>{if(!checkDate.value||checkDate.value>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'})){message('오늘 또는 이전 확인 날짜를 입력해 주세요.',true);return false;}sync();}});
   check.querySelector('#recordCheckSnapshot').onclick=()=>{const {body}=openSheet('저장 당시 이용 조건');const c=cleanUseConditions(record.useCheck?.conditions);body.innerHTML=`<p>${esc(record.useCheck.confirmedDate)}</p><strong>${esc(conditionText(c))}</strong><p>${esc(c.needs||'추가 지원 조건 없음')}</p>`;};
   const phoneHost=check.querySelector('#consultationPhone');
   const updatePhone=()=>{const link=phoneHost.querySelector('a[href^="tel:"]');if(!link)return;const text=link.textContent;link.id='recordPhoneAction';link.className='rd-phone';link.setAttribute('aria-label',text);link.innerHTML=icon('phone')+'전화';dock.querySelector('.rd-phone').replaceWith(link);phoneObserver?.disconnect();};

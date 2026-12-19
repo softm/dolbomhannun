@@ -1,3 +1,4 @@
+import {mergeConsultationFields} from './care-consultation-model.mjs';
 import {api,currentSession} from './care-member-api.mjs';
 import {records,write} from './care-workspace.mjs';
 import {guestHeaders,guestToken} from './care-share-activity.mjs';
@@ -14,7 +15,7 @@ function pendingSave(){try{const rows=records(),old=pendingRead(),keys=new Set(r
 function pendingClear(rows){try{const queued=pendingRead();if(!queued||JSON.stringify(queued.records)===JSON.stringify(rows))localStorage.removeItem(outboxKey());}catch{}}
 
 function status(message,error=false){document.dispatchEvent(new CustomEvent('care:guest-save',{detail:{message,error}}));const node=document.getElementById('hcStatus');if(node&&/^care-record/.test(document.body.dataset.page||'')){node.textContent=message;node.dataset.error=String(error);}}
-function merge(remote,local){const map=new Map(remote.map(r=>[r.key,r]));for(const row of local)if(!map.has(row.key)||(row.updatedAt||0)>=(map.get(row.key).updatedAt||0))map.set(row.key,row);return [...map.values()];}
+function merge(remote,local){const map=new Map(remote.map(r=>[r.key,r]));for(const row of local){const old=map.get(row.key);if(!old){map.set(row.key,row);continue;}const latest=(row.updatedAt||0)>=(old.updatedAt||0)?row:old;const earlier=latest===row?old:row;map.set(row.key,{...latest,...mergeConsultationFields(row.type,earlier,latest)});}return [...map.values()];}
 export async function syncGuestRecords(){
  if(embedded||!guest()||busy)return;const ticket=generation;busy=true;
  try{

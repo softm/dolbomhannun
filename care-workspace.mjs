@@ -1,3 +1,4 @@
+import {mergeConsultationFields} from './care-consultation-model.mjs';
 /** SOFTM-MEMBERS START 날짜:20261120 : 기존 지도 담기 키와 신규 상담 기록을 같은 작업공간으로 연결 */
 export const LABELS={daycare:'주·야간보호센터',facility:'요양원·공동생활가정','home-care':'방문요양센터','home-nursing':'방문간호센터','home-bath':'방문목욕기관','short-stay':'단기보호센터','welfare-equipment':'복지용구사업소',dementia:'치매전담형 기관','nursing-hospital':'요양병원'};
 export const TYPES=Object.keys(LABELS);
@@ -90,7 +91,7 @@ export function mergeSnapshots(remote,local){
   for(const row of selected.slice(3))map.set(row.institutionId,{...row,isCompare:false});
   states[type]=[...map.values()];
  }
- const map=new Map((remote?.consultations||[]).map(r=>[r.key,r]));for(const record of local.consultations)map.set(record.key,record);
+ const map=new Map((remote?.consultations||[]).map(r=>[r.key,r]));for(const record of local.consultations){const old=map.get(record.key);map.set(record.key,old?{...record,...mergeConsultationFields(record.type,old,record)}:record);}
  return projectStates({...local,conditions:local.conditions||remote?.conditions||null,consultations:[...map.values()]},states);
 }
 export function clearWorkspace(){const s=store();if(!s)return;for(let i=s.length-1;i>=0;i--){const key=s.key(i);if(/^(careSavedState:|careCompare:|careCompareRemoved:|careCompareActive:|careConsultation:|careMember|careUnifiedConditions:|careMatch:|careAnalysisDraft:|careInstitutionDraft:|careOAuthProof$)/.test(key))s.removeItem(key);}globalThis.dispatchEvent?.(new CustomEvent('care:workspace-change'));}
