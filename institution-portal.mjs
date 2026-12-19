@@ -72,6 +72,8 @@ export function validateProfile(value) {
         transportation: text(value?.transportation, 500),
         capacity: optionalCount(value?.capacity, '정원'),
         availableSlots: optionalCount(value?.availableSlots, '기관 확인 가능 인원'),
+        availableSlotsMale: optionalCount(value?.availableSlotsMale, '남성 이용 가능 인원'),
+        availableSlotsFemale: optionalCount(value?.availableSlotsFemale, '여성 이용 가능 인원'),
         programs: Array.isArray(value?.programs) ? value.programs.flatMap(item => {
             const title = text(item?.title || item?.name, 120);
             if (!title) return [];
@@ -81,6 +83,9 @@ export function validateProfile(value) {
     if (websiteInput && !profile.website) throw new Error('홈페이지는 로그인 정보가 없는 HTTPS 주소로 입력해 주세요.');
     if (profile.email && !email(profile.email)) throw new Error('업무 이메일 주소를 확인해 주세요.');
     if (profile.phone && !phone(profile.phone)) throw new Error('대표 전화번호를 확인해 주세요.');
+    const knownTotal=(profile.availableSlotsMale??0)+(profile.availableSlotsFemale??0);
+    if(knownTotal>100000||(profile.capacity!==null&&knownTotal>profile.capacity))throw Error('남녀 확인 가능 인원 합계는 정원을 초과할 수 없습니다.');
+    if(profile.availableSlotsMale!==null||profile.availableSlotsFemale!==null)profile.availableSlots=profile.availableSlotsMale!==null&&profile.availableSlotsFemale!==null?knownTotal:null;
     if (profile.capacity !== null && profile.availableSlots !== null && profile.availableSlots > profile.capacity) throw new Error('기관 확인 가능 인원은 정원을 초과할 수 없습니다.');
     if (!profile.displayName || (!profile.summary && !profile.operatingHours.note && !profile.phone && !profile.programs.length))
         throw new Error('공개할 운영정보를 한 항목 이상 입력해 주세요.');
@@ -424,13 +429,15 @@ async function mountPortal() {
         form.elements.operatingHours.value = operatingHoursNote(profile.operatingHours);
         form.elements.operatingHours.dataset.initialValue = form.elements.operatingHours.value;
         form.elements.capacity.value = profile.capacity !== null && profile.capacity !== undefined && profile.capacity !== '' && Number.isSafeInteger(Number(profile.capacity)) && Number(profile.capacity) >= 0 ? String(profile.capacity) : '';
-        form.elements.availableSlots.value = profile.availableSlots !== null && profile.availableSlots !== undefined && profile.availableSlots !== '' && Number.isSafeInteger(Number(profile.availableSlots)) && Number(profile.availableSlots) >= 0 ? String(profile.availableSlots) : '';
+        for(const key of ['availableSlotsMale','availableSlotsFemale'])form.elements[key].value=profile[key] == null?'':String(profile[key]);
+        const legacy=$('legacyAvailableSlots'),oldTotal=profile.availableSlotsMale==null&&profile.availableSlotsFemale==null&&profile.availableSlots!=null;
+        legacy.hidden=!oldTotal;legacy.textContent=oldTotal?`기존 확인 가능 인원: ${profile.availableSlots}명 (남녀 미구분). 남녀 인원을 입력하면 새 정보로 변경됩니다.`:'';
         $('programList').replaceChildren();
         for (const program of Array.isArray(profile.programs) ? profile.programs.slice(0, 10) : []) addProgram(program);
         countTextareas();
     }
     function collectProfile() {
-        const form = $('profileForm'), raw = values(form); raw.programs = programs();
+        const form = $('profileForm'), raw = values(form); raw.programs = programs();if(raw.availableSlotsMale===''&&raw.availableSlotsFemale===''&&state.profile?.availableSlotsMale==null&&state.profile?.availableSlotsFemale==null)raw.availableSlots=state.profile?.availableSlots??null;
         const profile = validateProfile(raw), originalHours = state.profile?.operatingHours;
         if (raw.operatingHours === form.elements.operatingHours.dataset.initialValue && originalHours && typeof originalHours === 'object' && !Array.isArray(originalHours)) profile.operatingHours = originalHours;
         return profile;

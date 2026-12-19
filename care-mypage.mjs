@@ -41,7 +41,7 @@ async function selectTab(tab,registrationId=''){
  if(tab==='inbox'){try{inboxModule??=await import('./institution-inbox.mjs?v=20261217-inboxdesign1');if(selectedTab==='inbox'&&institutionMember())await inboxModule.openInbox();}catch(error){status(error.message,true);}}
  if(tab==='records')await loadRecords();
  if(tab==='share')await load().catch(error=>status(error.message,true));
- if(tab==='institutions'){try{const mod=await import('./care-admin-institutions.mjs?v=20261220-admin-grid1');if(selectedTab===tab&&isAdmin())await mod.mountAdminInstitutions(institutionsPanel,{openReview:id=>void selectTab('review',id)});}catch(error){status(error.message,true);}}
+ if(tab==='institutions'){try{const mod=await import('./care-admin-institutions.mjs?v=20261220-admin-grid2');if(selectedTab===tab&&isAdmin())await mod.mountAdminInstitutions(institutionsPanel,{openReview:id=>void selectTab('review',id)});}catch(error){status(error.message,true);}}
  if(tab==='review'){try{const mod=await import('./care-institution-review.mjs');if(selectedTab===tab&&isAdmin()){reviewPanel.innerHTML='<h2>운영자 기관 심사</h2><div data-review-host></div>';await mod.renderInstitutionReviews(reviewPanel.querySelector('[data-review-host]'),{registrationId});}}catch(error){status(error.message,true);}}
 }
 function syncNavigation(){

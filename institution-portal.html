@@ -110,7 +110,7 @@
             <label class="wide">기관 주소 <input name="address" maxlength="300" autocomplete="street-address" placeholder="기관에서 확인한 방문 주소"></label>
             <label class="wide">교통·방문 안내 <textarea name="transportation" rows="3" maxlength="500" placeholder="대중교통, 주차, 출입 방법 등을 안내해 주세요."></textarea></label>
             <label>정원 <input name="capacity" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="명"></label>
-            <label>기관 확인 가능 인원 <input name="availableSlots" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="명"></label>
+            <label>기관 확인 가능 인원 (남)<input name="availableSlotsMale" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="명"></label><label>기관 확인 가능 인원 (여)<input name="availableSlotsFemale" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="명"></label><p id="legacyAvailableSlots" class="portal-muted" hidden></p>
           </div>
           <fieldset class="program-fieldset"><legend>프로그램 안내 <span>최대 10개</span></legend><div id="programList"></div><button id="addProgramButton" class="secondary-button" type="button">프로그램 추가</button></fieldset>
           <div class="form-actions"><button id="saveProfileButton" class="secondary-button" type="submit">임시 저장</button><button id="submitProfileButton" class="primary-button" type="button">공개하기</button></div>
@@ -139,7 +139,7 @@
     </section>
   </main>
   <footer class="portal-footer"><a href="privacy.html">개인정보처리방침</a><span>기관 시범운영 문의: <a href="mailto:softm@nate.com">softm@nate.com</a></span></footer>
-  <script type="module" src="institution-portal.mjs?v=20261121-facts1"></script>
+  <script type="module" src="institution-portal.mjs?v=20261220-gender-slots1"></script>
 </body>
 </html>
 <!-- SOFTM-INSTITUTION-PORTAL END -->

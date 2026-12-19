@@ -284,7 +284,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <!-- SOFTM-INSTITUTION-CONTENT START 날짜:20261118 : 공개 프로필 렌더링과 익명 이용 집계를 토큰 없는 모듈로 연결 -->
 <!-- SOFTM-KEY 날짜:20261121 : 목록·팝업의 동일한 최신 운영정보 렌더러 -->
 <script type="module" src="care-service-facts.mjs?v=20261121-facts1"></script>
-<script type="module" src="institution-content.js?v=20261118-1"></script>
+<script type="module" src="institution-content.js?v=20261220-cover1"></script>
 <!-- SOFTM-INSTITUTION-CONTENT END -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="advanced-search.js?v=20261205-facility-filters1"></script><!-- SOFTM-FACILITY-SEARCH-FILTERS 날짜:20261205 : 평가·인력·프로그램·입소현황 조건과 압축 인덱스 연결 -->
@@ -309,7 +309,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <script src="map-marker-placement.js?v=20260930-1"></script> <!-- SOFTM-MARKER-PLACEMENT 날짜:20260930 : 이름표가 위쪽 충돌만으로 숨지 않도록 주변 배치 계산을 먼저 연결 -->
 <script src="map-marker-labels.js?v=20261121-saved1"></script> <!-- SOFTM-SAVED-MARKER 날짜:20261121 : 마커 생성·선택·복원 시 담기 배지 동기화 -->
 <script src="care-route-report.js?v=20261215-detachedfix9"></script>
-<script src="map-experience.js?v=20261214-app-download1"></script> <!-- SOFTM-BASKET-REMOVE 날짜:20261206 : 비교함에서 제거한 기관이 계정 저장본 병합 후 다시 나타나지 않도록 삭제 상태 보존 -->
+<script src="map-experience.js?v=20261220-cover1"></script> <!-- SOFTM-BASKET-REMOVE 날짜:20261206 : 비교함에서 제거한 기관이 계정 저장본 병합 후 다시 나타나지 않도록 삭제 상태 보존 -->
 <!-- SOFTM-MAP-EXPERIENCE END -->
 <!-- SOFTM-LIST-MODE START 날짜:20260930 : 기존 지도와 별개인 목록 탐색 모드를 공용 상태에 연결 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-list-mode.css?v=20261211-saved-layout1"> <!-- SOFTM-LIST-COST-STAT 날짜:20261206 : 독립 목록 카드의 정원·인력·예상금액을 한 비교행으로 배치 -->
@@ -1337,8 +1337,7 @@ function bindDetailPageHero(c){
 async function mountDetailPageEntry(c){
  const host=document.querySelector('[data-detail-page-entry]');if(!host)return;
  const token=++detailPageEntryToken;host.innerHTML=detailPageEntryHtml(c);
- if(CONFIG.source!=='nhis')return;
- try{const [data,photoModule]=await Promise.all([NhisStaticData.photos(c.i),import('./care-detail-content.mjs')]);if(token!==detailPageEntryToken||activeDetail?.i!==c.i||!host.isConnected)return;const photos=photoModule.sortDetailPhotos(Array.isArray(data?.photos)?data.photos:[]);photoModule.registerDetailPhotos(host,photos);host.innerHTML=detailPageEntryHtml(c,photos);bindDetailPageHero(c);}
+ try{const [data,photoModule,contentModule]=await Promise.all([CONFIG.source==='nhis'?NhisStaticData.photos(c.i).catch(()=>null):Promise.resolve(null),import('./care-detail-content.mjs'),import('./institution-content.js?v=20261220-cover1')]);const cover=await contentModule.institutionCover(c.i,TYPE);if(token!==detailPageEntryToken||activeDetail?.i!==c.i||!host.isConnected)return;const official=photoModule.sortDetailPhotos(Array.isArray(data?.photos)?data.photos:[]),photos=cover?[cover,...official.filter(p=>p.url!==cover.url)]:official;photoModule.registerDetailPhotos(host,photos);host.innerHTML=detailPageEntryHtml(c,photos);bindDetailPageHero(c);}
  catch{if(token!==detailPageEntryToken||activeDetail?.i!==c.i||!host.isConnected)return;host.innerHTML=detailPageEntryHtml(c);}
 }
 /** SOFTM-DETAIL-PAGE-ENTRY END */
@@ -1538,7 +1537,7 @@ function openDetail(c,reveal=true){
  if(!hospital){const summaryToken=popupSectionToken;Promise.all([import('./care-detail-content.mjs'),NhisStaticData.detail(c.i,officialType(c)),NhisStaticData.evaluations(c.i).catch(()=>[])]).then(([module,payload,evaluations])=>{if(activeDetail?.i!==c.i||popupSectionToken!==summaryToken)return;CareFacilityState.registerServices(c,payload);renderDetailService(c);const node=$('detailDecision').querySelector('[data-popup-capacity-summary]');if(node)node.innerHTML=module.facilityDetailHtml(c,{...payload,evaluations},{type:TYPE,serviceCode:officialType(c)}).capacityTop;}).catch(()=>{const node=$('detailDecision').querySelector('[data-popup-capacity-summary]');if(node&&activeDetail?.i===c.i)node.textContent='정원·남은자리 미확인';});}
  /** SOFTM-DETAIL-PRIORITY END */
  /** SOFTM-INSTITUTION-CONTENT START 날짜:20261118 : 공개자료 영역 뒤에 기관이 직접 확인한 운영정보 전용 자리를 둠 */
- basic+=`<div data-institution-content data-institution-id="${esc(c.i)}" hidden></div>`;
+ basic=`<div data-institution-content data-institution-id="${esc(c.i)}" hidden></div>`+basic;
  /** SOFTM-INSTITUTION-CONTENT END */
  $('detailBasketAction').innerHTML=CareMapExperience.button(c)+`<button type="button" class="care-popup-saved" data-popup-saved>담은 기관 <span data-popup-saved-count>${CareMapExperience.rows().length}</span> →</button>`; // SOFTM-POPUP-SAVED 날짜:20260917 : 팝업 안에서 담은 목록으로 바로 이동 // SOFTM-INSTITUTION-SHARE 날짜:20260914 : 기관 단위 공유와 길안내를 오른쪽 행동 묶음으로 제공
  $('detailBody').innerHTML=popupFamilyHtml(c,basic);
