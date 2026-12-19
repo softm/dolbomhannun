@@ -1,10 +1,11 @@
 import {finishLoading} from './care-shell.mjs';
 import {activityApi} from './care-share-activity.mjs?v=20261216-share-stability1';
 import {beginShareDelivery,validatedShareUrl} from './care-share-delivery.mjs?v=20261216-share-stability1';
-import {currentSession,refreshSession} from './care-member-api.mjs';
+import {currentSession,refreshSession,isAdminPreviewWindow,previewPage} from './care-member-api.mjs';
 import {escapeHtml as esc} from './care-photos-common.js';
 
 const host=document.getElementById('hcContent');
+if(isAdminPreviewWindow())for(const link of document.querySelectorAll('a[href^="care-account.html"],a[href^="institution-portal.html"],a[href^="institution-signup.html"]')){link.href=previewPage(link.getAttribute('href'));link.target='_self';}
 const navigation=document.getElementById('mypageNavigation'),inbox=document.getElementById('mypageInbox'),shareTab=document.getElementById('mypageShareTab'),inboxTab=document.getElementById('mypageInboxTab'),recordsTab=document.getElementById('mypageRecordsTab'),recordPanel=document.getElementById('mypageRecords');
 let inboxModule=null,recordModule=null,requestModule=null,requestItems=[],selectedTab=null,recordTicket=0;
 function institutionMember(){return currentSession()?.user?.kind==='institution'&&currentSession()?.user?.onboarding==='complete';}
@@ -41,7 +42,7 @@ async function selectTab(tab,registrationId=''){
  if(tab==='inbox'){try{inboxModule??=await import('./institution-inbox.mjs?v=20261217-inboxdesign1');if(selectedTab==='inbox'&&institutionMember())await inboxModule.openInbox();}catch(error){status(error.message,true);}}
  if(tab==='records')await loadRecords();
  if(tab==='share')await load().catch(error=>status(error.message,true));
- if(tab==='institutions'){try{const mod=await import('./care-admin-institutions.mjs?v=20261220-admin-grid2');if(selectedTab===tab&&isAdmin())await mod.mountAdminInstitutions(institutionsPanel,{openReview:id=>void selectTab('review',id)});}catch(error){status(error.message,true);}}
+ if(tab==='institutions'){try{const mod=await import('./care-admin-institutions.mjs?v=20261220-admin-context1');if(selectedTab===tab&&isAdmin())await mod.mountAdminInstitutions(institutionsPanel,{openReview:id=>void selectTab('review',id)});}catch(error){status(error.message,true);}}
  if(tab==='review'){try{const mod=await import('./care-institution-review.mjs');if(selectedTab===tab&&isAdmin()){reviewPanel.innerHTML='<h2>운영자 기관 심사</h2><div data-review-host></div>';await mod.renderInstitutionReviews(reviewPanel.querySelector('[data-review-host]'),{registrationId});}}catch(error){status(error.message,true);}}
 }
 function syncNavigation(){
