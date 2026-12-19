@@ -67,3 +67,10 @@ body.hc-page .cr-request-badge{display:flex;align-items:center;gap:5px;min-heigh
 .cr-request-badge svg{width:20px;height:20px;flex:none}
 .cr-request-dialog{max-height:calc(100dvh - 32px);overflow:auto;width:min(520px,calc(100% - 24px))}
 @media(max-width:760px){.cr-request-row .cr-record{grid-template-columns:minmax(0,1fr) auto 16px;gap:6px 8px}.cr-request-badge{flex-direction:column;max-width:76px;text-align:center;white-space:normal}.cr-request-row .cr-date{white-space:normal}}
+
+.cr-record-actions{display:grid;gap:6px;align-items:center;justify-items:stretch;padding-block:6px}
+body.hc-page .cr-institution-link{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:7px 9px;box-sizing:border-box;border:1px solid #bedbd2;border-radius:10px;background:#fff;color:#08765b;font-size:12px;font-weight:750;text-decoration:none}
+.cr-institution-link svg{width:20px;height:20px;flex:none}
+.cr-institution-link:hover{background:#edf9f5}
+.cr-institution-link:focus-visible{outline:2px solid #08765b;outline-offset:2px}
+@media(max-width:760px){body.hc-page .cr-institution-link{max-width:76px;flex-direction:column;text-align:center;font-size:11px;padding:6px 4px}.cr-record-actions{max-width:76px}}
