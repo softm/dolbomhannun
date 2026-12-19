@@ -286,7 +286,7 @@ async function mountPortal() {
     const client = { get currentUser(){const user=currentSession()?.user;return user?.kind==='institution'&&user.onboarding==='complete'?{uid:user.id}:null;}, request:memberApi, fetchBlob:path=>memberApi(path,{blob:true}), login:async()=>{location.href='care-account.html?return=institution-portal.html';}, logout:memberLogout };
     try { await refreshSession(); } catch { /* 로그인 화면에서 연결 오류를 다시 안내합니다. */ }
     const panels = ['authPanel', 'claimPanel', 'claimPendingPanel', 'agreementPanel', 'workspace'];
-    const state = { membership: null, institution: null, profile: null, photos: [], statsLoaded: false, publishStatus: 'draft', contentRevision: null, conflict: false, canManage: false, canEdit: false, photoRenderToken: 0, photoObjectUrls: new Map(), photoBusy: false, profileBusy: false };
+    const state = { membership: null, institution: null, profile: null, photos: [], statsLoaded: false, publishStatus: 'draft', contentRevision: null, conflict: false, canManage: false, canEdit: false, photoRenderToken: 0, photoObjectUrls: new Map(), photoBusy: false, profileBusy: false, savedPhotos: new Map(), photoDirty: false };
     const setGlobal = (message, kind = '') => { $('globalStatus').textContent = message; $('globalStatus').dataset.state = kind; };
     const formStatus = (id, message = '', kind = '') => { const element = $(id); element.textContent = message; element.dataset.state = kind; };
     const busy = (button, value) => { if (button) button.disabled = value; };
@@ -368,10 +368,13 @@ async function mountPortal() {
         clearContentConflict();
         state.profile = { ...(data.profile || {}), programs: Array.isArray(data.programs) ? data.programs : [] };
         state.photos = Array.isArray(data.photos) ? data.photos.slice(0, MAX_PHOTOS) : [];
+        state.savedPhotos = new Map(state.photos.map((photo,index)=>{const normalized=normalizePhoto(photo,index);return [normalized.id,photoMetadata(normalized)];}));
         fillProfile(state.profile);
         setPublishStatus(data.status || 'draft');
         applyAccessMode();
         renderPhotos();
+        updatePhotoDraftStatus();
+        formStatus('photoSaveStatus');
         void mountFactsEditor($('serviceFactsEditor'),institutionId,{readOnly:!state.canEdit}); // SOFTM-KEY 날짜:20261121 : 소개글과 분리한 확인일 관리
         setGlobal(state.canEdit ? '기관 관리 화면을 불러왔습니다.' : data.status === 'suspended' ? '운영 중지 상태로 조회만 할 수 있습니다.' : '조회 전용 권한으로 기관 정보를 불러왔습니다.', 'success');
     }
@@ -449,7 +452,7 @@ async function mountPortal() {
         const payload = collectProfile();
         const data = await mutate(`/api/institutions/${state.institution.id}/profile`, { method: 'PUT', body: payload });
         state.profile = { ...(data.profile || payload), programs: Array.isArray(data.programs) ? data.programs : payload.programs };
-        if (Array.isArray(data.photos)) state.photos = data.photos;
+        // 운영정보 저장 응답의 사진 목록으로 사진 탭의 미저장 편집 내용을 덮어쓰지 않는다.
         setPublishStatus(data.status || 'draft');
         if (announce) formStatus('profileStatus', '운영정보를 임시 저장했습니다.', 'success');
         return data;
@@ -516,7 +519,7 @@ async function mountPortal() {
         const ordered = [...state.photos];
         const [photo] = ordered.splice(from, 1);
         ordered.splice(targetIndex, 0, photo);
-        void savePhotoOrder(ordered);
+        stagePhotoOrder(ordered);
     }
     function updatePhotoActionButtons() {
         $('photoFormActions').hidden = !state.canEdit;
@@ -530,35 +533,35 @@ async function mountPortal() {
         $('photoUploadForm').querySelector('button[type=submit]').disabled = value || !state.canEdit;
         for (const control of $('photoManager').querySelectorAll('button,input')) control.disabled = value || !state.canEdit || control.dataset.orderLocked === 'true';
     }
-    async function savePhotoOrder(ordered) {
-        // 순서만 변경하여 저장하지 않은 사진 설명이나 공개 여부는 덮어쓰지 않는다.
-        const drafts = new Map([...$('photoManager').querySelectorAll('.managed-photo')].map(card => [card.dataset.photoId, card.querySelector('[name=altText]').value]));
-        setPhotoBusy(true);
-        formStatus('photoUploadStatus', '사진 순서를 저장하고 있습니다.');
-        try {
-            for (const [index, photo] of ordered.entries()) {
-                if (photo.sortOrder === index) continue;
-                const data = await mutate(`/api/institutions/${state.institution.id}/photos/${encodeURIComponent(photo.id)}`, { method: 'PATCH', body: { sortOrder: index } });
-                Object.assign(photo, data, { sortOrder: index });
-                setPublishStatus('draft');
-            }
-            state.photos = ordered;
-            formStatus('photoUploadStatus', '사진 순서를 저장했습니다. 사진 탭의 공개하기 버튼으로 다시 공개해 주세요.', 'success');
-        } catch (error) {
-            if (!handleContentConflict(error, 'photoUploadStatus')) {
-                // 여러 저장 요청 중 일부가 적용되었을 수 있으므로 최신 정보 확인 전에는 추가 변경을 막는다.
-                state.conflict = true;
-                $('revisionConflict').hidden = false;
-                applyAccessMode();
-                formStatus('photoUploadStatus', `사진 순서를 모두 저장하지 못했습니다. 서버 최신 내용을 다시 불러와 주세요. ${error.message}`, 'error');
-            }
-        } finally {
-            renderPhotos();
-            for (const card of $('photoManager').querySelectorAll('.managed-photo')) {
-                if (drafts.has(card.dataset.photoId)) card.querySelector('[name=altText]').value = drafts.get(card.dataset.photoId);
-            }
-            setPhotoBusy(false);
+    function photoMetadata(photo) {
+        return { altText: text(photo.altText,300), sortOrder: Number(photo.sortOrder)||0, isCover: photo.isCover===true, published: photo.published!==false };
+    }
+    function changedPhotoFields(photo) {
+        const saved=state.savedPhotos.get(photo.id),desired=photoMetadata(photo);
+        return Object.fromEntries(Object.entries(desired).filter(([key,value])=>!saved||saved[key]!==value));
+    }
+    function warnUnsavedPhotos(event) {
+        event.preventDefault();event.returnValue='';
+    }
+    function updatePhotoDraftStatus() {
+        const dirty=state.photos.some(photo=>Object.keys(changedPhotoFields(photo)).length>0);
+        if(dirty!==state.photoDirty){
+            state.photoDirty=dirty;
+            if(dirty)window.addEventListener('beforeunload',warnUnsavedPhotos);
+            else window.removeEventListener('beforeunload',warnUnsavedPhotos);
         }
+        if(dirty)formStatus('photoSaveStatus','저장되지 않은 변경사항이 있습니다. 임시 저장 또는 공개하기를 눌러 주세요.');
+        else if($('photoSaveStatus').textContent.startsWith('저장되지 않은 변경사항'))formStatus('photoSaveStatus');
+        return dirty;
+    }
+    function stagePhotoOrder(ordered) {
+        state.photos=ordered.map((photo,index)=>({...photo,sortOrder:index}));
+        renderPhotos();updatePhotoDraftStatus();
+    }
+    function stagePhotoCover(id) {
+        const selected=state.photos.find(photo=>photo.id===id);
+        if(!selected||selected.isCover)return;
+        stagePhotoOrder([selected,...state.photos.filter(photo=>photo.id!==id)].map(photo=>({...photo,isCover:photo.id===id})));
     }
     // 담은기관과 같은 그립·이동 미리보기·놓을 위치를 제공하고 대표사진은 경계로 고정한다.
     function installPhotoDrag(host) {
@@ -660,7 +663,7 @@ async function mountPortal() {
             const image = document.createElement('img'); image.alt = photo.altText || `기관 등록사진 ${index + 1}`; image.loading = 'lazy'; image.addEventListener('load', () => visual.classList.remove('is-loading'), { once: true }); image.addEventListener('error', () => { visual.classList.remove('is-loading'); visual.classList.add('is-error'); }, { once: true }); visual.append(image); void setManagedPhotoSource(image, visual, photo, renderToken);
             if (photo.isCover || !photo.published) { const badge = document.createElement('span'); badge.textContent = photo.isCover ? '대표사진' : '비공개'; visual.append(badge); }
             const fields = document.createElement('div'); fields.className = 'managed-photo-fields';
-            const wrapper = document.createElement('label'); wrapper.textContent = '대체 설명'; const input = document.createElement('input'); input.name = 'altText'; input.maxLength = 300; input.value = photo.altText; input.disabled = !state.canEdit; wrapper.append(input); fields.append(wrapper);
+            const wrapper = document.createElement('label'); wrapper.textContent = '대체 설명'; const input = document.createElement('input'); input.name = 'altText'; input.maxLength = 300; input.value = photo.altText; input.disabled = !state.canEdit; input.addEventListener('input',()=>{photo.altText=input.value;image.alt=text(input.value,300)||`기관 등록사진 ${index+1}`;updatePhotoDraftStatus();}); wrapper.append(input); fields.append(wrapper);
             const order = document.createElement('div'); order.className = 'managed-photo-order'; order.hidden = !state.canEdit;
             const position = document.createElement('span'); position.className = 'managed-photo-position'; position.textContent = photo.isCover ? '대표사진 · 첫 번째 고정' : `${index+1}번째`; order.append(position);
             if (!photo.isCover) {
@@ -674,7 +677,9 @@ async function mountPortal() {
             }
             fields.append(order);
             const actions = document.createElement('div'); actions.className = 'managed-photo-actions';
-            actions.append(photoActionButton('설명 저장', 'save'), photoActionButton(photo.isCover ? '대표사진' : '대표로 지정', 'cover'), photoActionButton(photo.published ? '비공개로 전환' : '공개로 전환', 'published'), photoActionButton('삭제', 'delete', 'danger'));
+            const coverButton=photoActionButton(photo.isCover ? '대표사진' : '대표로 지정','cover');
+            coverButton.disabled=photo.isCover;coverButton.dataset.orderLocked=String(photo.isCover);
+            actions.append(coverButton,photoActionButton(photo.published ? '비공개로 전환' : '공개로 전환', 'published'),photoActionButton('삭제','delete','danger'));
             actions.hidden = !state.canEdit;
             fields.append(actions);
             const grip = photo.isCover ? document.createElement('span') : photoActionButton('⠿','drag','photo-drag-handle');
@@ -685,16 +690,6 @@ async function mountPortal() {
     }
     window.addEventListener('pagehide', revokePhotoObjectUrls);
     window.addEventListener('pageshow', event => { if (event.persisted && state.institution && !state.conflict) renderPhotos(); });
-    async function patchPhoto(card, changes) {
-        const id = card.dataset.photoId;
-        const photo = state.photos.find(item => item.id === id);
-        if (!photo) return;
-        const payload = { altText: text(card.querySelector('[name=altText]').value, 300), isCover: photo.isCover, published: photo.published, ...changes };
-        const data = await mutate(`/api/institutions/${state.institution.id}/photos/${encodeURIComponent(id)}`, { method: 'PATCH', body: payload });
-        if (payload.isCover) state.photos.forEach(item => { item.isCover = item.id === id; });
-        Object.assign(photo, payload, data || {});
-        setPublishStatus('draft'); renderPhotos(); formStatus('photoUploadStatus', '사진 정보를 저장했습니다. 사진 탭의 공개하기 버튼으로 다시 공개해 주세요.', 'success');
-    }
     async function savePhotosFromTab(publish = false) {
         if (!state.canEdit || state.photoBusy || state.profileBusy) return;
         // 업로드 버튼으로 전송하지 않은 파일은 공개 대상이 아니므로 먼저 알려 준다.
@@ -703,19 +698,19 @@ async function mountPortal() {
             $('photoFiles').focus();
             return;
         }
-        const drafts = [...$('photoManager').querySelectorAll('.managed-photo')].map(card => ({
-            id: card.dataset.photoId, altText: text(card.querySelector('[name=altText]').value, 300),
-        }));
         setPhotoBusy(true);
         formStatus('photoSaveStatus', publish ? '사진을 저장하고 공개 상태를 처리하고 있습니다.' : '사진 정보를 저장하고 있습니다.');
         try {
-            for (const draft of drafts) {
-                const photo = state.photos.find(item => item.id === draft.id);
-                if (!photo || text(photo.altText, 300) === draft.altText) continue;
-                const data = await mutate(`/api/institutions/${state.institution.id}/photos/${encodeURIComponent(photo.id)}`, { method: 'PATCH', body: { altText: draft.altText } });
-                Object.assign(photo, data || {}, { altText: draft.altText });
+            // 새 대표사진을 먼저 저장하면 서버가 이전 대표사진 표시를 자동 해제한다.
+            for (const photo of state.photos) {
+                const changes=changedPhotoFields(photo);
+                if (!Object.keys(changes).length) continue;
+                await mutate(`/api/institutions/${state.institution.id}/photos/${encodeURIComponent(photo.id)}`, { method: 'PATCH', body: changes });
+                if(changes.isCover===true)for(const [id,saved] of state.savedPhotos)if(id!==photo.id)saved.isCover=false;
+                state.savedPhotos.set(photo.id,photoMetadata(photo));
                 setPublishStatus('draft');
             }
+            updatePhotoDraftStatus();
             if (publish) {
                 // 사진 전용 공개 API가 아니라 현재 저장된 기관 운영정보 및 사진을 함께 공개한다.
                 const data = state.publishStatus === 'published' ? { status: 'published' } : await publishSavedInstitution();
@@ -724,7 +719,8 @@ async function mountPortal() {
                 formStatus('photoSaveStatus', state.publishStatus === 'published' ? '사진 정보가 저장되어 공개 중입니다.' : '사진 정보를 임시 저장했습니다.', 'success');
             }
         } catch (error) {
-            if (!handleContentConflict(error, 'photoSaveStatus')) formStatus('photoSaveStatus', error.message, 'error');
+            updatePhotoDraftStatus();
+            if (!handleContentConflict(error, 'photoSaveStatus')) formStatus('photoSaveStatus', '사진 변경을 모두 저장하지 못했습니다. '+error.message, 'error');
         } finally {
             // 입력 중이던 다른 탭의 운영정보 및 사진 설명은 다시 렌더링하지 않는다.
             setPhotoBusy(false);
@@ -777,7 +773,7 @@ async function mountPortal() {
     };
     $('profileForm').addEventListener('input', countTextareas);
     $('profileForm').onsubmit = async event => { event.preventDefault(); if(state.photoBusy||state.profileBusy||!state.canEdit)return; state.profileBusy=true; updatePhotoActionButtons(); busy(event.submitter, true); formStatus('profileStatus', '운영정보를 저장하고 있습니다.'); try { await saveProfile(); } catch (error) { if (!handleContentConflict(error, 'profileStatus')) formStatus('profileStatus', error.message, 'error'); } finally { state.profileBusy=false; updatePhotoActionButtons(); busy(event.submitter, false); } };
-    $('submitProfileButton').onclick = async () => { if(state.photoBusy||state.profileBusy||!state.canEdit)return; state.profileBusy=true; updatePhotoActionButtons(); busy($('submitProfileButton'), true); formStatus('profileStatus', '운영정보를 저장하고 공개 상태를 처리하고 있습니다.'); try { await saveProfile({ announce: false }); const data = await publishSavedInstitution(); formStatus('profileStatus', data.status === 'pending' ? '공개 처리를 확인하고 있습니다.' : '기관 운영정보를 공개했습니다.', 'success'); } catch (error) { if (!handleContentConflict(error, 'profileStatus')) formStatus('profileStatus', error.message, 'error'); } finally { state.profileBusy=false; updatePhotoActionButtons(); busy($('submitProfileButton'), false); } };
+    $('submitProfileButton').onclick = async () => { if(state.photoBusy||state.profileBusy||!state.canEdit)return; if(state.photoDirty){formStatus('profileStatus','사진 탭의 변경사항을 임시 저장한 뒤 공개해 주세요.','error');return;} state.profileBusy=true; updatePhotoActionButtons(); busy($('submitProfileButton'), true); formStatus('profileStatus', '운영정보를 저장하고 공개 상태를 처리하고 있습니다.'); try { await saveProfile({ announce: false }); const data = await publishSavedInstitution(); formStatus('profileStatus', data.status === 'pending' ? '공개 처리를 확인하고 있습니다.' : '기관 운영정보를 공개했습니다.', 'success'); } catch (error) { if (!handleContentConflict(error, 'profileStatus')) formStatus('profileStatus', error.message, 'error'); } finally { state.profileBusy=false; updatePhotoActionButtons(); busy($('submitProfileButton'), false); } };
     $('addProgramButton').onclick = () => addProgram();
     $('photoUploadForm').onsubmit = async event => {
         event.preventDefault();
@@ -793,20 +789,20 @@ async function mountPortal() {
                 body.append('photo', files[index], files[index].name);
                 body.append('altText', text(files[index].name.replace(/\.[^.]+$/, ''), 300));
                 body.append('published', 'true');
-                body.append('sortOrder', String(Math.min(10000,Math.max(-1,...state.photos.map(photo=>Number(photo.sortOrder)||0))+1)));
+                body.append('sortOrder', String(Math.min(10000,Math.max(-1,...state.photos.map(photo=>Number(photo.sortOrder)||0),...Array.from(state.savedPhotos.values(),photo=>photo.sortOrder))+1)));
                 if (!state.photos.length) body.append('isCover', 'true');
                 const data = await mutate(`/api/institutions/${state.institution.id}/photos`, { method: 'POST', body });
-                if (data?.id) { state.photos.push(data); uploaded++; }
+                if (data?.id) { state.photos.push(data);state.savedPhotos.set(data.id,photoMetadata(normalizePhoto(data,state.photos.length-1))); uploaded++; }
             }
             $('photoFiles').value = '';
             setPublishStatus('draft');
-            renderPhotos();
+            renderPhotos();updatePhotoDraftStatus();
             formStatus('photoUploadStatus', '선택한 사진을 등록했습니다. 설명과 대표사진을 확인한 뒤 사진 탭의 공개하기 버튼으로 다시 공개해 주세요.', 'success');
         } catch (error) {
             const recovery = photoUploadFailurePlan(uploaded, error);
             const conflict = handleContentConflict(error, 'photoUploadStatus');
             if (recovery.completed) setPublishStatus('draft');
-            if (recovery.refreshPhotoManager) { $('photoFiles').value = ''; renderPhotos(); applyAccessMode(); }
+            if (recovery.refreshPhotoManager) { $('photoFiles').value = ''; renderPhotos(); applyAccessMode(); updatePhotoDraftStatus(); }
             if (!conflict) formStatus('photoUploadStatus', uploaded ? `${uploaded}장은 등록됐습니다. 나머지 사진: ${error.message}` : error.message, 'error');
         } finally {
             setPhotoBusy(false);
@@ -819,7 +815,20 @@ async function mountPortal() {
         const action=button.dataset.action;
         if(action==='drag') return;
         if(action==='up'||action==='down'){movePhotoOrder(card.dataset.photoId,state.photos.findIndex(photo=>photo.id===card.dataset.photoId)+(action==='up'?-1:1));return;}
-        setPhotoBusy(true); try { const photo = state.photos.find(item => item.id === card.dataset.photoId); if (!photo) return; if (button.dataset.action === 'delete') { if (!confirm('이 사진을 삭제할까요? 삭제한 사진은 복구할 수 없습니다.')) return; await mutate(`/api/institutions/${state.institution.id}/photos/${encodeURIComponent(photo.id)}`, { method: 'DELETE' }); state.photos = state.photos.filter(item => item.id !== photo.id); setPublishStatus('draft'); renderPhotos(); formStatus('photoUploadStatus', '사진을 삭제했습니다. 사진 탭의 공개하기 버튼으로 다시 공개해 주세요.', 'success'); return; } if (button.dataset.action === 'cover') await patchPhoto(card, { isCover: true }); else if (button.dataset.action === 'published') await patchPhoto(card, { published: !photo.published }); else await patchPhoto(card, {}); } catch (error) { if (!handleContentConflict(error, 'photoUploadStatus')) formStatus('photoUploadStatus', error.message, 'error'); } finally { setPhotoBusy(false); } };
+        const photo=state.photos.find(item=>item.id===card.dataset.photoId);
+        if(!photo)return;
+        if(action==='cover'){stagePhotoCover(photo.id);return;}
+        if(action==='published'){photo.published=!photo.published;renderPhotos();updatePhotoDraftStatus();return;}
+        if(action!=='delete'||!confirm('이 사진을 삭제할까요? 삭제한 사진은 복구할 수 없습니다.'))return;
+        setPhotoBusy(true);
+        try {
+            await mutate(`/api/institutions/${state.institution.id}/photos/${encodeURIComponent(photo.id)}`,{method:'DELETE'});
+            state.savedPhotos.delete(photo.id);state.photos=state.photos.filter(item=>item.id!==photo.id);
+            setPublishStatus('draft');renderPhotos();updatePhotoDraftStatus();
+            formStatus('photoUploadStatus','사진을 삭제했습니다. 사진 탭의 공개하기 버튼으로 다시 공개해 주세요.','success');
+        } catch(error){if(!handleContentConflict(error,'photoUploadStatus'))formStatus('photoUploadStatus',error.message,'error');}
+        finally{setPhotoBusy(false);}
+    };
     const tabButtons = [...document.querySelectorAll('[data-tab]')];
     function selectTab(button, focus = false) {
         const selected = button.dataset.tab;
