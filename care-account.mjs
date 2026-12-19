@@ -1,7 +1,7 @@
 import {regionFields,mountRegionSelect} from './care-region-select.mjs';
 // SOFTM-PERSONAL-COST 날짜:20261121 : SNS 일반회원 가입 뒤 선택 가능한 대상자 비용 정보 입력 제공
 /** SOFTM-ACCOUNT-SPLIT START 날짜:20261205 : 개인회원은 한눈형 SNS 로그인을 기본으로 하고 기관·기업회원만 아이디 인증 사용 */
-import { api, refreshSession, currentSession, acceptSession, login, logout, startSocial, resumeNativeSocial, safeReturn } from './care-member-api.mjs';
+import { api, refreshSession, currentSession, acceptSession, login, logout, startSocial, resumeNativeSocial, safeReturn, isAdminPreviewWindow } from './care-member-api.mjs';
 import { notice, task, finishLoading } from './care-shell.mjs';
 import { showAccountToast } from './assets/account/account-menu.mjs';
 import { clearWorkspace } from './care-workspace.mjs';
@@ -30,12 +30,12 @@ function accountView(data){const user=data.user,guardian=user.kind==='personal'&
   const stack=content.querySelector('.hc-grid > .hc-stack');
   stack.querySelector('#passwordForm')?.closest('section')?.remove();
   const tabs=document.createElement('div');tabs.className='hc-member-tabs hc-account-tabs hc-institution-tabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','기관 회원정보');
-  const definitions=[['info','내정보','accountInfoPanel'],['security','계정 보안','accountSecurityPanel'],['password','비밀번호 변경','accountPasswordPanel']];
+  const definitions=isAdminPreviewWindow()?[['info','내정보','accountInfoPanel']]:[['info','내정보','accountInfoPanel'],['security','계정 보안','accountSecurityPanel'],['password','비밀번호 변경','accountPasswordPanel']];
   tabs.innerHTML=definitions.map(([key,label,id])=>`<button type="button" role="tab" id="institutionTab-${key}" aria-controls="${id}">${label}</button>`).join('');
   const panels=definitions.map(([key,label,id])=>{const panel=document.createElement('div');panel.id=id;panel.className='hc-stack';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','institutionTab-'+key);return panel;});
   for(const section of [...stack.children])panels[0].append(section);
   stack.append(tabs,...panels);
-  emailPasswordView(data,panels[2]);
+  if(panels[2])emailPasswordView(data,panels[2]);
   const buttons=[...tabs.querySelectorAll('button')];
   function select(index,update=true){
    panels.forEach((panel,i)=>panel.hidden=i!==index);
@@ -45,7 +45,7 @@ function accountView(data){const user=data.user,guardian=user.kind==='personal'&
   buttons.forEach((button,index)=>button.onclick=()=>select(index));
   tabs.addEventListener('keydown',event=>{const index=buttons.indexOf(event.target);if(index<0)return;const next=event.key==='ArrowRight'?(index+1)%buttons.length:event.key==='ArrowLeft'?(index+buttons.length-1)%buttons.length:event.key==='Home'?0:event.key==='End'?buttons.length-1:-1;if(next<0)return;event.preventDefault();select(next);buttons[next].focus();});
   const requested=params.get('tab')||params.get('view');
-  select(location.hash==='#emailAuthSection'||requested==='security'?1:requested==='password'?2:0,false);
+  select(isAdminPreviewWindow()?0:location.hash==='#emailAuthSection'||requested==='security'?1:requested==='password'?2:0,false);
  }
  if(guardian){
   const stack=content.querySelector('.hc-grid > .hc-stack'),recipient=document.getElementById('careRecipient'),aside=content.querySelector('aside');
@@ -71,6 +71,7 @@ function accountView(data){const user=data.user,guardian=user.kind==='personal'&
  mountRegionSelect(content);
  document.getElementById('profileForm').onsubmit=e=>{e.preventDefault();void task(e.submitter,async()=>{const body=formValues(e.target);const result=await api('/api/me/profile',{method:'PATCH',body:{...body,notifications:body.notifications==='on'}});acceptSession({...data,user:result});notice('회원정보를 저장했습니다.');if(user.kind==='personal')void mountRecipientEditor(document.getElementById('careRecipient'));});};
  document.getElementById('logout').onclick=e=>task(e.target,async()=>{await logout();location.reload();});
+ if(isAdminPreviewWindow())content.querySelectorAll('[data-delete]').forEach(button=>button.remove());
  content.querySelectorAll('[data-delete]').forEach(button=>button.onclick=()=>{const what=button.dataset.delete==='account'?'회원 탈퇴':'내 보관소 삭제',dialog=document.createElement('dialog');dialog.className='hc-dialog';dialog.innerHTML=`<h2>${what}</h2><p>담은 기관·상담 기록·공유 링크·신청 증빙이 서버에서 삭제됩니다. ${what==='회원 탈퇴'?'계정과 기관 관리 권한도 삭제·해제됩니다.':'계정과 승인된 기관 권한은 유지됩니다.'} 삭제한 자료는 복구할 수 없습니다.</p><form class="hc-form"><label>확인하려면 “${what}”를 입력해 주세요<input name="confirm" required autocomplete="off"></label><p role="status"></p><div class="hc-actions"><button class="danger">${what==='회원 탈퇴'?'회원탈퇴':'삭제하기'}</button><button type="button" data-close class="quiet">취소</button></div></form>`;document.body.append(dialog);dialog.showModal();dialog.onclose=()=>dialog.remove();dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.querySelector('form').onsubmit=async e=>{e.preventDefault();if(button.dataset.delete==='account'&&!confirm('회원을 탈퇴하면 모든 정보가 삭제됩니다.회원 탈퇴 하시겠습니까?'))return;e.submitter.disabled=true;try{await api(`/api/me/${button.dataset.delete}`,{method:'DELETE',body:formValues(e.target)});clearWorkspace();acceptSession(null);dialog.close();loginView();notice(`${what}를 완료했습니다.`);}catch(err){dialog.querySelector('[role=status]').textContent=err.message;}finally{e.submitter.disabled=false;}};});
 }
 /** SOFTM-PERSONAL-COST START 날짜:20261121 : 간편가입 완료 뒤 건너뛸 수 있는 등급 입력 단계로 연결 */
@@ -84,6 +85,6 @@ function careSetupView(data){
 }
 /** SOFTM-PERSONAL-COST END */
 try {
- let data;try{data=await resumeNativeSocial()||await refreshSession();}catch(e){loginError(e.message);try{data=await refreshSession();}catch{data=null;}}const view=params.get('view');if(view==='signup')emailSignupView();else if(view==='recover')emailRecoverView();else if(data?.user&&view==='password'&&data.user.kind!=='institution')emailPasswordView(data);else if(data?.user.onboarding==='pending'&&data.user.kind==='personal')completeView(data.user);else if(data?.user.kind==='institution'&&data.user.onboarding==='pending')location.replace('institution-signup.html');else if(data?.user.kind==='personal'&&view==='care-setup')careSetupView(data);else if(data?.user){accountView(data);void mountEmailSecurity(data);}else loginView();
+ let data;try{data=await resumeNativeSocial()||await refreshSession();}catch(e){loginError(e.message);try{data=await refreshSession();}catch{data=null;}}const view=params.get('view');if(isAdminPreviewWindow()){if(data?.adminPreview&&data.user?.kind==='institution'&&!data.isAdmin)accountView(data);else{title('기관회원 임시 로그인 만료');content.textContent='관리자 기관 목록으로 돌아가 다시 기관회원 로그인을 실행해 주세요.';}}else if(view==='signup')emailSignupView();else if(view==='recover')emailRecoverView();else if(data?.user&&view==='password'&&data.user.kind!=='institution')emailPasswordView(data);else if(data?.user.onboarding==='pending'&&data.user.kind==='personal')completeView(data.user);else if(data?.user.kind==='institution'&&data.user.onboarding==='pending')location.replace('institution-signup.html');else if(data?.user.kind==='personal'&&view==='care-setup')careSetupView(data);else if(data?.user){accountView(data);void mountEmailSecurity(data);}else loginView();
 }catch(e){notice(e.message,true);content.innerHTML='<a class="hc-action" href="care-account.html">로그인으로 돌아가기</a>';}finally{finishLoading();}
 /** SOFTM-MEMBERS END */

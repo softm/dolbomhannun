@@ -62,7 +62,7 @@ async function mountRegistered(host,{openReview,initialQuery=''}={}){
    if(!/^[\w-]{43}$/.test(result.previewKey||''))throw Error('임시 로그인 정보를 받지 못했습니다.');
    if(popup.closed)throw Error('기관회원 로그인 창이 닫혔습니다.');
    popup.sessionStorage.setItem(ADMIN_PREVIEW_KEY,result.previewKey);
-   popup.location.replace(new URL(result.user.onboarding==='complete'?'care-mypage.html?tab=inbox':'institution-signup.html',location.href).href);
+   popup.location.replace(new URL(result.user.onboarding==='complete'?'care-mypage.html?tab=inbox&adminPreview=1':'institution-signup.html?adminPreview=1',location.href).href);
    status.textContent='기관회원 로그인 창을 열었습니다.';
   }catch(error){try{popup.close();}catch{}status.textContent=error.message;}finally{busy=false;}
  }

@@ -283,7 +283,19 @@ if (browser) void mountPortal();
 
 async function mountPortal() {
     const $ = id => document.getElementById(id);
-    const client = { get currentUser(){const user=currentSession()?.user;return user?.kind==='institution'&&user.onboarding==='complete'?{uid:user.id}:null;}, request:memberApi, fetchBlob:path=>memberApi(path,{blob:true}), login:async()=>{location.href='care-account.html?return=institution-portal.html';}, logout:memberLogout };
+    const params=new URLSearchParams(location.search),operator=params.has('manageInstitution'),operatorId=params.get('manageInstitution')||'',operatorPath='/api/admin/institution-content/'+encodeURIComponent(operatorId);
+    const operatorRequest=(path,options)=>{
+        if(!operator)return memberApi(path,options);
+        const match=path.match(/^\/api\/institutions\/([^/]+)(.*)$/);
+        if(!match||decodeURIComponent(match[1])!==operatorId)throw new Error('선택한 기관만 관리할 수 있습니다.');
+        return memberApi(operatorPath+match[2],options);
+    };
+    const client = {
+        get currentUser(){const session=currentSession(),user=session?.user;return operator?(session?.isAdmin&&user?.id?{uid:user.id}:null):user?.kind==='institution'&&user.onboarding==='complete'?{uid:user.id}:null;},
+        request:operatorRequest,fetchBlob:path=>operatorRequest(path,{blob:true}),
+        login:async()=>{location.href=operator?'care-account.html?admin=1&kind=admin&return='+encodeURIComponent(location.pathname+location.search):'care-account.html?return=institution-portal.html';},
+        logout:memberLogout
+    };
     try { await refreshSession(); } catch { /* 로그인 화면에서 연결 오류를 다시 안내합니다. */ }
     const panels = ['authPanel', 'claimPanel', 'claimPendingPanel', 'agreementPanel', 'workspace'];
     const state = { membership: null, institution: null, profile: null, photos: [], statsLoaded: false, publishStatus: 'draft', contentRevision: null, conflict: false, canManage: false, canEdit: false, photoRenderToken: 0, photoObjectUrls: new Map(), photoBusy: false, profileBusy: false, savedPhotos: new Map(), photoDirty: false };
@@ -335,6 +347,16 @@ async function mountPortal() {
         if (!client.currentUser) { showAuth(); return; }
         loginState(); setGlobal('연결된 기관과 시범운영 상태를 확인하고 있습니다.');
         try {
+            if(operator){
+                if(!INSTITUTION_ID.test(operatorId))throw new Error('기관 목록에서 올바른 기관을 선택해 주세요.');
+                let institution;
+                try{institution=await memberApi(operatorPath);}catch(error){
+                    if(error.status!==404)throw error;
+                    institution=await memberApi(operatorPath,{method:'POST',body:{name:params.get('name')||''}});
+                }
+                state.institution=institution;state.membership={role:'editor'};
+                show('workspace');await loadWorkspace(institution);return;
+            }
             const data = await client.request('/api/institutions/me');
             const institution = firstApprovedInstitution(data);
             if (!institution) {
@@ -353,7 +375,7 @@ async function mountPortal() {
             await loadWorkspace(institution);
         } catch (error) {
             if (error.status === 401) { showAuth(); setGlobal('로그인이 만료됐습니다. 다시 로그인해 주세요.', 'error'); return; }
-            if (error.status === 404 || error.code === 'claim_required') { location.href='institution-signup.html'; return; }
+            if (!operator&&(error.status === 404 || error.code === 'claim_required')) { location.href='institution-signup.html'; return; }
             showAuth(); setGlobal(error.message, 'error');
         }
     }
@@ -362,7 +384,7 @@ async function mountPortal() {
         if (!INSTITUTION_ID.test(institutionId)) throw new Error('연결된 기관기호를 확인할 수 없습니다.');
         $('workspaceInstitution').textContent = state.institution.name || state.institution.institutionName || `기관기호 ${institutionId}`;
         const access = institutionAccess(state.membership?.role, initial.status);
-        $('workspaceMeta').textContent = `기관기호 ${institutionId} · 무료 시범운영${access.canEdit ? '' : ' · 조회 전용'}`;
+        $('workspaceMeta').textContent = `기관기호 ${institutionId} · ${operator?'운영자 직접 관리':'무료 시범운영'}${access.canEdit ? '' : ' · 조회 전용'}`;
         const data = initial;
         updateContentRevision(data);
         clearContentConflict();
@@ -375,8 +397,8 @@ async function mountPortal() {
         renderPhotos();
         updatePhotoDraftStatus();
         formStatus('photoSaveStatus');
-        void mountFactsEditor($('serviceFactsEditor'),institutionId,{readOnly:!state.canEdit}); // SOFTM-KEY 날짜:20261121 : 소개글과 분리한 확인일 관리
-        setGlobal(state.canEdit ? '기관 관리 화면을 불러왔습니다.' : data.status === 'suspended' ? '운영 중지 상태로 조회만 할 수 있습니다.' : '조회 전용 권한으로 기관 정보를 불러왔습니다.', 'success');
+        if(!operator||/^\d{11}$/.test(institutionId))void mountFactsEditor($('serviceFactsEditor'),institutionId,{operator,readOnly:!state.canEdit});else $('serviceFactsEditor').textContent='이 기관 유형은 주간 이용정보 편집을 지원하지 않습니다.'; // SOFTM-KEY 날짜:20261121 : 소개글과 분리한 확인일 관리
+        setGlobal(state.canEdit ? (operator?(acceptedAgreement(initial)?'운영자 권한으로 기관 정보를 관리하고 있습니다.':'미동의 기관은 임시 저장만 가능합니다. 공개는 기존 기관 동의 절차가 필요합니다.'):'기관 관리 화면을 불러왔습니다.') : data.status === 'suspended' ? '운영 중지 상태로 조회만 할 수 있습니다.' : '조회 전용 권한으로 기관 정보를 불러왔습니다.', 'success');
     }
     function setPublishStatus(statusValue) {
         const status = text(statusValue, 30).toLowerCase() || 'draft';
@@ -458,6 +480,7 @@ async function mountPortal() {
         return data;
     }
     async function publishSavedInstitution() {
+        if(operator&&!acceptedAgreement(state.institution))throw new Error('기관의 실제 공개 동의가 필요합니다. 정보는 임시 저장됩니다.');
         const data = await mutate(`/api/institutions/${state.institution.id}/submit`, { method: 'POST', body: {} });
         setPublishStatus(data.status || 'published');
         return data;
@@ -748,7 +771,8 @@ async function mountPortal() {
     }
 
     $('loginButton').onclick = async () => { busy($('loginButton'), true); setGlobal('로그인 창에서 사용할 계정을 선택해 주세요.'); try { await client.login(); await loadMe(); } catch (error) { setGlobal(error.message, 'error'); } finally { busy($('loginButton'), false); } };
-    $('logoutButton').onclick = async () => { busy($('logoutButton'), true); try { await client.logout(); location.reload(); } catch (error) { setGlobal(error.message, 'error'); busy($('logoutButton'), false); } };
+    if(operator){$('logoutButton').textContent='기관 목록으로 돌아가기';document.querySelector('.portal-header-actions a[href="institution-inbox.html"]')?.remove();document.querySelector('.portal-header-actions a[href="./"]')?.remove();}
+    $('logoutButton').onclick = async () => { if(operator){window.close();if(!window.closed)location.replace('care-mypage.html?tab=institutions');return;} busy($('logoutButton'), true); try { await client.logout(); location.reload(); } catch (error) { setGlobal(error.message, 'error'); busy($('logoutButton'), false); } };
     $('claimForm').onsubmit = async event => { event.preventDefault(); const button = event.submitter; busy(button, true); formStatus('claimStatus', '기관 연결 신청을 보내고 있습니다.'); try { const raw = values(event.currentTarget); raw.truthful = event.currentTarget.elements.truthful.checked; await client.request('/api/institutions/claim', { method: 'POST', body: validateClaim(raw) }); show('claimPendingPanel'); setGlobal('기관 연결 신청을 접수했습니다.', 'success'); } catch (error) { formStatus('claimStatus', error.message, 'error'); } finally { busy(button, false); } };
     $('agreementForm').onsubmit = async event => { event.preventDefault(); const button = event.submitter; busy(button, true); formStatus('agreementStatus', '확인 내용을 기록하고 있습니다.'); try { const payload = validateAgreement({ freePilot: event.currentTarget.elements.freePilot.checked, noPayment: event.currentTarget.elements.noPayment.checked, contentAuthority: event.currentTarget.elements.contentAuthority.checked }); await client.request(`/api/institutions/${state.institution.id}/pilot-agreement`, { method: 'POST', body: payload }); await loadMe(); } catch (error) { formStatus('agreementStatus', error.message, 'error'); } finally { busy(button, false); } };
     $('reloadWorkspaceButton').onclick = async () => {
@@ -756,13 +780,13 @@ async function mountPortal() {
         const button = $('reloadWorkspaceButton'); busy(button, true); setGlobal('서버 최신 기관 정보를 다시 확인하고 있습니다.');
         try {
             const institutionId = state.institution?.id;
-            const data = await client.request('/api/institutions/me');
-            const institution = (Array.isArray(data?.institutions) ? data.institutions : []).find(item => String(item?.id || '') === institutionId);
+            const data = operator?await memberApi(operatorPath):await client.request('/api/institutions/me');
+            const institution = operator?data:(Array.isArray(data?.institutions) ? data.institutions : []).find(item => String(item?.id || '') === institutionId);
             if (!institution || contentRevision(institution) === null) throw new Error('최신 기관 정보 또는 관리 권한을 확인할 수 없습니다.');
             const access = institutionAccess(institution.membership?.role, institution.status);
-            state.membership = institution.membership || null;
+            state.membership = operator?{role:'editor'}:institution.membership || null;
             state.institution = institution;
-            if (!acceptedAgreement(institution) && access.canEdit) { show('agreementPanel'); setGlobal('변경된 무료 시범운영 범위를 다시 확인해 주세요.'); return; }
+            if (!operator&&!acceptedAgreement(institution) && access.canEdit) { show('agreementPanel'); setGlobal('변경된 무료 시범운영 범위를 다시 확인해 주세요.'); return; }
             show('workspace');
             await loadWorkspace(institution);
         } catch (error) {

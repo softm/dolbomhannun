@@ -5,9 +5,10 @@ let auth=null,sessionRevision=0,pendingSession=null;
 export const currentSession=()=>auth;
 export const ADMIN_PREVIEW_KEY='careAdminPreview:v1';
 export function adminPreviewKey(){try{return sessionStorage.getItem(ADMIN_PREVIEW_KEY)||'';}catch{return '';}}
-export function isAdminPreviewWindow(){return Boolean(adminPreviewKey());}
+export function isAdminPreviewWindow(){return Boolean(adminPreviewKey())||(typeof location!=='undefined'&&new URLSearchParams(location.search).get('adminPreview')==='1');}
+export function previewPage(path){const url=new URL(path,location.href);if(isAdminPreviewWindow())url.searchParams.set('adminPreview','1');return url.href;}
 export async function returnFromAdminPreview(){
- if(isAdminPreviewWindow()){
+ if(adminPreviewKey()){
   try{if(!auth?.csrf)await refreshSession();if(auth?.csrf)await api('/api/auth/logout',{method:'POST',body:{}});}catch(error){if(error.status!==401)throw error;}
   sessionStorage.removeItem(ADMIN_PREVIEW_KEY);
   acceptSession(null);
@@ -16,7 +17,7 @@ export async function returnFromAdminPreview(){
  if(!window.closed)location.replace('care-mypage.html?tab=institutions');
 }
 export async function api(path,{method='GET',body,headers={},blob=false}={}) {
- const h=new Headers(headers);const preview=adminPreviewKey();if(preview)h.set('X-Care-Admin-Preview',preview); if(body&&!(body instanceof FormData)){h.set('Content-Type','application/json');body=JSON.stringify(body);}
+ const h=new Headers(headers);const preview=adminPreviewKey();if(isAdminPreviewWindow()&&!preview){const error=new Error('기관회원 임시 로그인이 만료되었습니다. 관리자 기관 목록으로 돌아가 주세요.');error.status=401;throw error;}if(preview)h.set('X-Care-Admin-Preview',preview); if(body&&!(body instanceof FormData)){h.set('Content-Type','application/json');body=JSON.stringify(body);}
  if(method!=='GET'&&auth?.csrf)h.set('X-CSRF-Token',auth.csrf);
  let response;try{response=await fetch(`${API_BASE}${path}`,{method,headers:h,body,credentials:'include',cache:'no-store',signal:AbortSignal.timeout(25000)});}catch{throw new Error('회원 서비스에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.');}
  if(blob&&response.ok)return response.blob();
@@ -28,7 +29,7 @@ export function acceptSession(value) {sessionRevision++;auth=value;globalThis.di
 export function refreshSession() {
  if(pendingSession)return pendingSession;
  const revision=sessionRevision;
- pendingSession=(async()=>{try{const value=await api('/api/auth/session');return revision===sessionRevision?acceptSession(value):auth;}catch(e){if(e.status===401)return revision===sessionRevision?acceptSession(null):auth;throw e;}finally{pendingSession=null;}})();
+ pendingSession=(async()=>{try{const value=await api('/api/auth/session');if(isAdminPreviewWindow()&&(value?.adminPreview!==true||value?.isAdmin||value?.user?.kind!=='institution'))return revision===sessionRevision?acceptSession(null):auth;return revision===sessionRevision?acceptSession(value):auth;}catch(e){if(e.status===401)return revision===sessionRevision?acceptSession(null):auth;throw e;}finally{pendingSession=null;}})();
  return pendingSession;
 }
 export async function login(body){return acceptSession(await api('/api/auth/login',{method:'POST',body}));}
