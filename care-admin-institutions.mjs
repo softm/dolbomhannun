@@ -1,8 +1,19 @@
+import {mountAdminCatalog} from './care-admin-catalog.mjs';
 import {api,currentSession,ADMIN_PREVIEW_KEY} from './care-member-api.mjs';
 import {escapeHtml as esc} from './care-photos-common.js';
 import {registrationNameLink} from './care-registration-link.mjs';
 const states={all:'전체',draft:'작성 중',pending:'심사 대기',approved:'승인 완료',needs_info:'보완 요청',rejected:'반려'};
 export async function mountAdminInstitutions(host,{openReview}={}){
+ if(!currentSession()?.isAdmin)return;
+ host.innerHTML='<div class="hc-actions"><button type="button" data-catalog>전체 기관 조회</button><button type="button" class="secondary" data-registered>가입 기관 관리</button></div><div data-catalog-panel></div><div data-registered-panel hidden></div>';
+ const catalog=host.querySelector('[data-catalog-panel]'),registered=host.querySelector('[data-registered-panel]');
+ let loaded=false;
+ host.querySelector('[data-catalog]').onclick=()=>{catalog.hidden=false;registered.hidden=true;};
+ host.querySelector('[data-registered]').onclick=()=>{catalog.hidden=true;registered.hidden=false;if(!loaded){loaded=true;void mountRegistered(registered,{openReview});}};
+ if(openReview&&location.search.includes('registration=')){host.querySelector('[data-registered]').click();}
+ await mountAdminCatalog(catalog);
+}
+async function mountRegistered(host,{openReview}={}){
  if(!currentSession()?.isAdmin)return;
  host.innerHTML=`<section class="hc-card white"><h2>가입 기관 목록</h2><form class="hc-form admin-institution-filter"><div class="hc-two"><label>기관명·기관번호·주소·담당자 검색<input name="q" maxlength="100" placeholder="기관 검색"></label><label>신청 상태<select name="status">${Object.entries(states).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label></div><div class="hc-actions"><button type="submit">조회</button><button type="button" class="secondary" data-refresh>새로고침</button></div></form><p role="status" data-list-status></p><div data-list class="hc-list"></div><div class="hc-actions"><button type="button" class="secondary" data-prev disabled>이전</button><button type="button" class="secondary" data-next disabled>다음</button></div><dialog data-member-dialog class="hc-card white" style="width:min(92vw,520px);max-height:90vh;overflow:auto"></dialog></section>`;
  const form=host.querySelector('form'),out=host.querySelector('[data-list]'),status=host.querySelector('[data-list-status]'),prev=host.querySelector('[data-prev]'),next=host.querySelector('[data-next]');
