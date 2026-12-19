@@ -53,7 +53,7 @@ async function load(more=false){
  }catch(e){if(ticket!==generation)return;if(e.status===401){loggedOut();message(e.message,true);}else if(e.status===403&&currentSession()?.user?.kind==='institution'){await memberAccess();}else message(e.message,true);}finally{if(ticket===generation){loading=false;$('inboxRefresh').disabled=false;$('inboxMore').disabled=false;}}
 }
 async function settings(){const id=chosen(),ticket=generation;$('inboxReceiver').reset();try{const r=await api(`/api/institution-inbox/${encodeURIComponent(id)}/receivers`);if(ticket===generation&&id===chosen())$('inboxReceiver').elements.phone.value=r.phone;}catch(e){if(ticket===generation)message(e.message,true);}}
-async function boot(){const start=++generation;try{const session=await refreshSession();if(start!==generation)return;if(session?.user?.kind!=='institution'){loggedOut();return;}if(session.user.onboarding!=='complete'){await memberAccess(session);return;}owner=session.user.id;const ticket=++generation,rows=await api('/api/institution-inbox');if(ticket!==generation)return;
+async function boot(knownSession){const start=++generation;try{const session=knownSession&&currentSession()===knownSession?knownSession:await refreshSession();if(start!==generation)return;if(session?.user?.kind!=='institution'){loggedOut();return;}if(session.user.onboarding!=='complete'){await memberAccess(session);return;}owner=session.user.id;const ticket=++generation,rows=await api('/api/institution-inbox');if(ticket!==generation)return;
  if(!rows.length){await memberAccess(session);return;}
  $('inboxLogin').hidden=true;$('inboxWorkspace').hidden=false;for(const row of rows){const option=document.createElement('option');option.value=row.id;option.textContent=`${row.name} · ${row.id}`;$('inboxInstitution').append(option);}alertLabel();await load();if(owner===session.user.id&&chosen())await settings();
  }catch(e){if(start===generation||owner===currentSession()?.user?.id){if(e.status!==401&&currentSession()?.user?.kind==='institution'){await memberAccess();if(e.status!==403)message(e.message,true);}else{loggedOut();message(e.message,true);}}}finally{finishLoading();}}
@@ -63,7 +63,7 @@ $('inboxReceiver').onsubmit=async event=>{event.preventDefault();const id=chosen
 addEventListener('care:session',()=>{if(owner&&(currentSession()?.user?.id!==owner||currentSession()?.user?.kind!=='institution'||currentSession()?.user?.onboarding!=='complete'))loggedOut();});
 addEventListener('care:inbox-updated',()=>{message('새 상담이 도착했습니다. 새로고침하면 확인할 수 있어요.');});
 addEventListener('care:inbox-access',event=>{if(owner&&chosen()&&!event.detail.institutionIds.includes(chosen())){void memberAccess();}});
-export async function openInbox(){if(opening)await opening;clear();opening=boot().finally(()=>{opening=null;});return opening;}
+export async function openInbox(knownSession){if(opening)await opening;clear();opening=boot(knownSession).finally(()=>{opening=null;});return opening;}
 if(!document.getElementById('mypageInbox'))void openInbox();
 
 addEventListener('care:notification-permission',event=>{alertLabel();message(event.detail?.granted?'기기 알림을 켰습니다.':'알림을 허용하지 않았습니다. 화면 안의 새 상담 안내는 계속 표시됩니다.');});
