@@ -115,6 +115,8 @@ export function normalizePublicProfile(payload, expectedInstitutionId = '') {
         transportation: cleanText(raw.transportation, 500),
         capacity: optionalCount(raw.capacity),
         availableSlots: optionalCount(raw.availableSlots),
+        availableSlotsMale: optionalCount(raw.availableSlotsMale),
+        availableSlotsFemale: optionalCount(raw.availableSlotsFemale),
         programs,
         photos,
         confirmedAt,
@@ -187,7 +189,9 @@ function information(profile) {
         profile.address && ['기관 확인 주소', profile.address],
         profile.transportation && ['교통·방문 안내', profile.transportation],
         profile.capacity !== null && ['정원', `${profile.capacity.toLocaleString('ko-KR')}명`],
-        profile.availableSlots !== null && ['기관 확인 가능 인원', `${profile.availableSlots.toLocaleString('ko-KR')}명`],
+        (profile.availableSlotsMale !== null || profile.availableSlotsFemale !== null)
+            ? ['기관 확인 가능 인원', `남 ${profile.availableSlotsMale===null?'미확인':profile.availableSlotsMale.toLocaleString('ko-KR')+'명'} · 여 ${profile.availableSlotsFemale===null?'미확인':profile.availableSlotsFemale.toLocaleString('ko-KR')+'명'}`]
+            : profile.availableSlots !== null && ['기관 확인 가능 인원', `${profile.availableSlots.toLocaleString('ko-KR')}명`],
     ].filter(Boolean);
     if (rows.length) {
         const grid = node('dl', 'care-institution-grid');
@@ -358,12 +362,23 @@ export function bindDetailTracking(host, institutionId, institutionType = '') {
     }, true);
 }
 
+// A cover is only sourced from publicly published institution content.
+const coverCache=new Map();
+export async function institutionCover(value,type=''){
+ const id=memberInstitutionId(value,type);if(!INSTITUTION_ID.test(id))return null;
+ const cached=coverCache.get(id);if(cached&&Date.now()-cached.time<60000)return cached.photo;
+ try{const profile=await readPublicProfile(id),photo=profile?.photos?.find(item=>item.isCover)||null;
+  const result=photo?{url:photo.url,thumbnailUrl:photo.url,title:photo.altText||'기관 대표사진',isInstitutionCover:true}:null;
+  coverCache.set(id,{time:Date.now(),photo:result});if(coverCache.size>1500)coverCache.delete(coverCache.keys().next().value);return result;
+ }catch{return null;}
+}
 if (typeof window !== 'undefined') {
     window.InstitutionContent = Object.freeze({
         mount: mountPublicProfile,
         bindDetailActions: bindDetailTracking,
         track: trackPublicEvent,
         normalizePublicProfile,
+        cover: institutionCover,
     });
     window.dispatchEvent(new CustomEvent('care:institution-content-ready'));
 }
