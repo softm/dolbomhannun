@@ -20,5 +20,23 @@ export function mountCareAccountMenu(){
   login(){const url=new URL('care-account.html',location.href);url.searchParams.set('return',location.pathname+location.search);location.assign(url.href);return new Promise(()=>{})},
   logout
  };
- return mountSiteAccount({siteId:'homecare',name:'돌봄한눈',accountTarget:'#hcCommonAccountSlot',account});
+ const menu=mountSiteAccount({siteId:'homecare',name:'돌봄한눈',accountTarget:'#hcCommonAccountSlot',account});
+ // Keep the same authenticated account component; only dock its slot on the mobile map toolbar.
+ if(slot.classList.contains('hc-map-account')){
+  const originalParent=slot.parentElement;
+  const media=matchMedia('(max-width:1000px)');
+  const syncDock=()=>{
+   const body=document.body;
+   const dock=media.matches&&body.classList.contains('care-mobile-focus-active')&&body.dataset.careMode==='map'
+    ?document.querySelector('[data-mobile-account-dock]'):null;
+   const parent=dock||originalParent;
+   if(slot.parentElement!==parent){menu.close();parent.append(slot);}
+   if(dock&&body.classList.contains('care-mobile-map-menu-collapsed'))menu.close();
+  };
+  const observer=new MutationObserver(syncDock);
+  observer.observe(document.body,{attributes:true,attributeFilter:['class','data-care-mode']});
+  media.addEventListener('change',syncDock);
+  syncDock();
+ }
+ return menu;
 }
