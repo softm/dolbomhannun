@@ -6,3 +6,6 @@
 @media(max-width:430px){.portal-header-actions a{display:none}.managed-photo{grid-template-columns:1fr}.managed-photo-image{max-height:210px}.stats-summary{grid-template-columns:1fr 1fr}.stat-box:first-child{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 /** SOFTM-INSTITUTION-PORTAL END */
+
+/* 기관 사진 순서 관리 */
+.managed-photo-order{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.managed-photo-order[hidden]{display:none}.managed-photo-position{font-size:12px;font-weight:800;color:var(--muted);margin-right:auto}.managed-photo-order button{min-height:36px;padding:6px 10px;border:1px solid #bbcbd7;border-radius:7px;background:#fff;color:#31516a;font-size:12px;font-weight:800;cursor:pointer}.managed-photo-order button:disabled{opacity:.4;cursor:default}.managed-photo-order .photo-drag-handle{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.managed-photo-order .photo-drag-handle:active{cursor:grabbing}.managed-photo.is-photo-dragging{opacity:.55}.managed-photo.is-photo-drop-target{outline:2px solid var(--blue);outline-offset:2px;background:#eff7ff}.photo-order-help{color:var(--muted);font-size:13px;margin:14px 0 10px}.managed-photo[data-photo-cover=true]{border-color:#8fbaa8}
