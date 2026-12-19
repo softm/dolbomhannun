@@ -3,7 +3,7 @@ import './care-guest-records.mjs';
 import './care-institution-alerts.mjs';
 /** SOFTM-MEMBERS START 날짜:20261120 : 지도·맞춤·담기·상담에 같은 메뉴와 계정 진입점 제공 */
 import { mountCareAccountMenu } from './care-account-menu.mjs';
-import { refreshSession, currentSession, api } from './care-member-api.mjs';
+import { refreshSession, currentSession, api, isAdminPreviewWindow, returnFromAdminPreview } from './care-member-api.mjs';
 import { TYPES, snapshot, applySnapshot, mergeSnapshots, switchOwner } from './care-workspace.mjs';
 import { escapeHtml as esc } from './care-photos-common.js';
 const paths={map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6zm6-3v15m6-12v15',search:'M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',match:'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6',saved:'M6 3h12v18l-6-4-6 4V3z',records:'M7 4H4v17h16V4h-3M8 2h8v5H8V2zm0 10h8m-8 4h6'};
@@ -86,6 +86,12 @@ export async function storageDialog(){
 if(typeof document!=='undefined'){
  if(!document.querySelector('.hc-nav'))renderShell();
  mountCareAccountMenu();
+ if(isAdminPreviewWindow()){
+  const banner=document.createElement('aside');banner.className='hc-note';banner.style.cssText='position:sticky;top:0;z-index:10000;padding:8px 12px;background:#eaf7f2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px';
+  banner.innerHTML='<strong>관리자 임시 기관회원 로그인 (15분)</strong><button type="button" class="secondary">관리자 기관 목록으로 돌아가기</button><span role="status"></span>';
+  document.body.prepend(banner);
+  banner.querySelector('button').onclick=async()=>{try{await returnFromAdminPreview();}catch(error){banner.querySelector('[role=status]').textContent=error.message;}};
+ }
  refreshSession().catch(()=>{});
  document.addEventListener('click',event=>{const button=event.target.closest('[data-storage-open]');if(button)void task(button,storageDialog);});
  if(new URLSearchParams(location.search).get('workspace')==='saved'){

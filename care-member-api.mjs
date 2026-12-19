@@ -3,8 +3,20 @@ export const API_BASE=typeof location!=='undefined'&&['localhost','127.0.0.1'].i
 export const ACCOUNT_BASE='https://softm-hannun-account.softm.workers.dev';
 let auth=null,sessionRevision=0,pendingSession=null;
 export const currentSession=()=>auth;
+export const ADMIN_PREVIEW_KEY='careAdminPreview:v1';
+export function adminPreviewKey(){try{return sessionStorage.getItem(ADMIN_PREVIEW_KEY)||'';}catch{return '';}}
+export function isAdminPreviewWindow(){return Boolean(adminPreviewKey());}
+export async function returnFromAdminPreview(){
+ if(isAdminPreviewWindow()){
+  try{if(!auth?.csrf)await refreshSession();if(auth?.csrf)await api('/api/auth/logout',{method:'POST',body:{}});}catch(error){if(error.status!==401)throw error;}
+  sessionStorage.removeItem(ADMIN_PREVIEW_KEY);
+  acceptSession(null);
+ }
+ if(window.opener&&!window.opener.closed){try{window.opener.focus();window.close();}catch{}}
+ if(!window.closed)location.replace('care-mypage.html?tab=institutions');
+}
 export async function api(path,{method='GET',body,headers={},blob=false}={}) {
- const h=new Headers(headers); if(body&&!(body instanceof FormData)){h.set('Content-Type','application/json');body=JSON.stringify(body);}
+ const h=new Headers(headers);const preview=adminPreviewKey();if(preview)h.set('X-Care-Admin-Preview',preview); if(body&&!(body instanceof FormData)){h.set('Content-Type','application/json');body=JSON.stringify(body);}
  if(method!=='GET'&&auth?.csrf)h.set('X-CSRF-Token',auth.csrf);
  let response;try{response=await fetch(`${API_BASE}${path}`,{method,headers:h,body,credentials:'include',cache:'no-store',signal:AbortSignal.timeout(25000)});}catch{throw new Error('회원 서비스에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.');}
  if(blob&&response.ok)return response.blob();
@@ -21,7 +33,7 @@ export function refreshSession() {
 }
 export async function login(body){return acceptSession(await api('/api/auth/login',{method:'POST',body}));}
 export async function signup(body){const value=await api('/api/auth/signup',{method:'POST',body});acceptSession(value);return value;}
-export async function logout(){await api('/api/auth/logout',{method:'POST',body:{}});acceptSession(null);}
+export async function logout(){if(isAdminPreviewWindow())return returnFromAdminPreview();await api('/api/auth/logout',{method:'POST',body:{}});acceptSession(null);}
 const SOCIAL_PROOF=/^[A-Za-z0-9_-]{43}$/;
 const NATIVE_AUTH_STORAGE='careNativeAuth:v1';
 const encodeSocialProof=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');

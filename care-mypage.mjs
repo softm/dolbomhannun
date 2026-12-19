@@ -1,7 +1,7 @@
 import {finishLoading} from './care-shell.mjs';
 import {activityApi} from './care-share-activity.mjs?v=20261216-share-stability1';
 import {beginShareDelivery,validatedShareUrl} from './care-share-delivery.mjs?v=20261216-share-stability1';
-import {currentSession,refreshSession,logout} from './care-member-api.mjs';
+import {currentSession,refreshSession} from './care-member-api.mjs';
 import {escapeHtml as esc} from './care-photos-common.js';
 
 const host=document.getElementById('hcContent');
@@ -41,14 +41,11 @@ async function selectTab(tab,registrationId=''){
  if(tab==='inbox'){try{inboxModule??=await import('./institution-inbox.mjs?v=20261217-inboxdesign1');if(selectedTab==='inbox'&&institutionMember())await inboxModule.openInbox();}catch(error){status(error.message,true);}}
  if(tab==='records')await loadRecords();
  if(tab==='share')await load().catch(error=>status(error.message,true));
- if(tab==='institutions'){try{const mod=await import('./care-admin-institutions.mjs?v=20261220-admin-switch1');if(selectedTab===tab&&isAdmin())await mod.mountAdminInstitutions(institutionsPanel,{openReview:id=>void selectTab('review',id)});}catch(error){status(error.message,true);}}
+ if(tab==='institutions'){try{const mod=await import('./care-admin-institutions.mjs?v=20261220-admin-switch2');if(selectedTab===tab&&isAdmin())await mod.mountAdminInstitutions(institutionsPanel,{openReview:id=>void selectTab('review',id)});}catch(error){status(error.message,true);}}
  if(tab==='review'){try{const mod=await import('./care-institution-review.mjs');if(selectedTab===tab&&isAdmin()){reviewPanel.innerHTML='<h2>운영자 기관 심사</h2><div data-review-host></div>';await mod.renderInstitutionReviews(reviewPanel.querySelector('[data-review-host]'),{registrationId});}}catch(error){status(error.message,true);}}
 }
 function syncNavigation(){
  navigation.hidden=false;
- const preview=document.getElementById('adminPreviewNotice');
- preview.hidden=!currentSession()?.adminPreview;
- if(!preview.hidden)preview.querySelector('button').onclick=async()=>{try{await logout();location.replace('care-account.html?kind=admin&admin=1&return=care-mypage.html');}catch(error){preview.querySelector('[role=status]').textContent=error.message;}};
 
  inboxTab.hidden=isAdmin()||!institutionMember();recordsTab.hidden=isAdmin()||institutionMember();shareTab.hidden=isAdmin()||institutionMember();institutionsTab.hidden=reviewTab.hidden=!isAdmin();
  if(!isAdmin()){institutionsPanel.replaceChildren();reviewPanel.replaceChildren();}
