@@ -2,7 +2,7 @@ import {consultationComparisonHTML} from './care-consultation-comparison.mjs';
 import {facilityDetailHtml,bindStaffCharts,bindProgramSelect} from './care-detail-content.mjs';
 import {createFamilyShare,activityApi,visitFields,recordDelivery} from './care-share-activity.mjs';
 import {FACT_KEYS,FACT_LABELS} from './care-service-facts-model.mjs';
-import {enhanceRecordDetail} from './care-record-detail.mjs?v=20261219-record2';
+import {enhanceRecordDetail} from './care-record-detail.mjs?v=20261219-record3';
 import {OUTCOMES,consultationHistory,consultationQuestions,VISIT_LABELS,VISIT_ITEMS,VISIT_RATINGS} from './care-consultation-model.mjs'; // SOFTM-KEY 날짜:20261121 : 내보내기에서도 통화 확인일과 결과 보존
 import {mountConsultationCheck,sharedCheckHTML} from './care-consultation-check.mjs'; // SOFTM-KEY 날짜:20261121 : 상담 조건별 확인 기록 연결
 /** SOFTM-MEMBERS START 날짜:20261120 : 상담 질문·방문·가족 공유를 실제 기록과 연결하고 자동 공유를 방지 */

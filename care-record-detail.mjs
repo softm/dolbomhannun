@@ -26,7 +26,7 @@ export function enhanceRecordDetail(form,record){
  const panels=[call,history,visit];panels.forEach((p,i)=>{p.id='rd-panel-'+i;p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby','rd-tab-'+i);});
  const editor=document.createElement('div');editor.className='hc-card hc-form';call.append(editor,legacy);
  const visitEditor=document.createElement('div');visitEditor.className='hc-card hc-form';visit.append(visitEditor,visitSection);
- progress.querySelector('h2').textContent='진행 상태';form.elements.visitAt.closest('label').hidden=true;
+ progress.querySelector('h2').remove();progress.classList.add('rd-progress');form.elements.visitAt.closest('label').hidden=true;
  const more=document.createElement('details');more.className='hc-card';more.innerHTML='<summary>가족 공유·인쇄·기록 관리</summary>';aside.querySelectorAll('button').forEach(b=>b.type='button');more.append(aside);
  const dock=document.createElement('div');dock.className='rd-dock';dock.innerHTML=`<a id="recordPhoneAction" class="rd-phone" href="${esc(validPhone(record.phone)?'tel:'+record.phone:infoHref)}">${validPhone(record.phone)?'전화하기':'연락처 확인'}</a><button type="button" id="recordSave">상담 기록 저장</button>`;
  const message=document.createElement('p');message.setAttribute('role','status');message.className='hc-help';
@@ -36,7 +36,7 @@ export function enhanceRecordDetail(form,record){
  let active=0,draft=record.callDraft||null;
  const fresh=()=>({id:uuid(),confirmedDate:today(),createdAt:Date.now(),updatedAt:Date.now(),conditions:record.useConditions||{days:[],start:'',end:'',needs:''},answers:{},notes:''});
  const setMessage=(v,error=false)=>{message.textContent=v;message.style.color=error?'#b42318':'';};
- function showTab(i){active=i;panels.forEach((p,x)=>p.hidden=x!==i);tabs.querySelectorAll('button').forEach((b,x)=>{b.setAttribute('aria-selected',String(x===i));b.tabIndex=x===i?0:-1;});dock.querySelector('button').textContent=i===0?'상담 기록 저장':i===2?'방문 기록 저장':'새 상담 기록';if(i===1)renderHistory();}
+ function showTab(i){const changed=active!==i;active=i;panels.forEach((p,x)=>p.hidden=x!==i);tabs.querySelectorAll('button').forEach((b,x)=>{b.setAttribute('aria-selected',String(x===i));b.tabIndex=x===i?0:-1;});dock.querySelector('button').textContent=i===0?'상담 기록 저장':i===2?'방문 기록 저장':'새 상담 기록';if(i===1)renderHistory();if(changed)window.scrollTo({top:0,behavior:'instant'});}
  tabs.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>showTab(i));
  tabs.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const i=e.key==='Home'?0:e.key==='End'?2:(active+(e.key==='ArrowRight'?1:2))%3;showTab(i);tabs.querySelectorAll('button')[i].focus();};
  function renderCall(){

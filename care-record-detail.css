@@ -103,3 +103,11 @@ body[data-page="care-record"] .rd-panel textarea{min-height:68px;width:100%;box-
 body[data-page="care-record"] .rd-tabs button{white-space:normal;min-width:0;font-size:14px}
 body[data-page="care-record"] .rd-panel details>summary{cursor:pointer;font-weight:600}
 @media print{body[data-page="care-record"] .rd-panel[hidden]{display:block!important}body[data-page="care-record"] .rd-dock,body[data-page="care-record"] .rd-tabs{display:none!important}}
+
+/* Compact status keeps the first consultation question within easy reach. */
+body[data-page="care-record"] .rd-progress{padding:10px 16px;margin-bottom:12px}
+body[data-page="care-record"] .rd-progress .hc-two{display:block}
+body[data-page="care-record"] .rd-progress label:not([hidden]){display:flex;align-items:center;gap:12px;white-space:nowrap}
+body[data-page="care-record"] .rd-progress label select{flex:1;min-width:0;max-width:360px;margin:0}
+body[data-page="care-record"] .rd-progress label[hidden]{display:none}
+body[data-page="care-record"] .rd-panel > .hc-card + .hc-card{margin-top:12px}

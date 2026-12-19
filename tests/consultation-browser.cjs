@@ -34,6 +34,8 @@ const record={key:'facility:123',type:'facility',institutionId:'123',name:'테�
    await page.locator('#recordSave').click();
    assert.equal(await page.locator('#rd-tab-1').getAttribute('aria-selected'),'true');
    assert.match(await page.locator('#rd-panel-1').innerText(),/월 33만원/);
+   assert.ok(await page.evaluate(()=>scrollY<=2),'history starts at top');
+   assert.ok((await page.locator('.rd-progress').boundingBox()).height<100,'compact progress');
    await page.locator('[data-correct]').click();
    await page.locator('[data-question="fees"] [data-answer]').fill('월 35만원');
    await page.locator('#recordSave').click();
