@@ -27,11 +27,11 @@ export function mountCareAccountMenu(){
   const media=matchMedia('(max-width:1000px)');
   const syncDock=()=>{
    const body=document.body;
+   const collapsed=body.classList.contains('care-mobile-map-menu-collapsed');
    const dock=media.matches&&body.classList.contains('care-mobile-focus-active')&&body.dataset.careMode==='map'
-    ?document.querySelector('[data-mobile-account-dock]'):null;
+    ?document.querySelector(collapsed?'[data-mobile-account-dock="collapsed"]':'[data-mobile-account-dock="expanded"]'):null;
    const parent=dock||originalParent;
    if(slot.parentElement!==parent){menu.close();parent.append(slot);}
-   if(dock&&body.classList.contains('care-mobile-map-menu-collapsed'))menu.close();
   };
   const observer=new MutationObserver(syncDock);
   observer.observe(document.body,{attributes:true,attributeFilter:['class','data-care-mode']});

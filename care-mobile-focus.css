@@ -26,9 +26,11 @@
  .care-mobile-account-dock { flex:0 0 44px; width:44px; height:44px; }
  .care-mobile-account-dock #hcCommonAccountSlot { position:static; inset:auto; margin:0; justify-content:center; align-items:center; box-shadow:none; background:transparent; overflow:visible; pointer-events:auto; }
  .care-mobile-account-dock softm-site-account { margin-inline-start:0!important; }
+ .care-mobile-account-dock--collapsed { position:absolute; top:calc(14px + env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right)); display:none; }
+ body.care-mobile-map-menu-collapsed:not(.care-mobile-map-immersive) .care-mobile-account-dock--collapsed { display:block; }
  body.care-focus-saved .care-mobile-account-dock { display:none; }
  .care-mobile-focus-menu { position:absolute; top:calc(12px + env(safe-area-inset-top)); left:max(12px,env(safe-area-inset-left)); width:48px; height:48px; padding:0; border:2px solid #fff!important; border-radius:50%; color:#087e74!important; background:#fffffff2!important; box-shadow:0 4px 18px #143e3b38; }
- .care-mobile-focus-query-status { position:absolute; top:calc(12px + env(safe-area-inset-top)); left:calc(max(12px,env(safe-area-inset-left)) + 58px); max-width:calc(100% - 94px); height:48px; min-height:48px; padding:0 14px 0 11px; border:2px solid #fff!important; border-radius:24px; color:#185fba!important; background:#fffffff2!important; box-shadow:0 4px 18px #143e3b38; }
+ .care-mobile-focus-query-status { position:absolute; top:calc(12px + env(safe-area-inset-top)); left:calc(max(12px,env(safe-area-inset-left)) + 58px); max-width:calc(100% - max(12px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right)) - 112px); height:48px; min-height:48px; padding:0 14px 0 11px; border:2px solid #fff!important; border-radius:24px; color:#185fba!important; background:#fffffff2!important; box-shadow:0 4px 18px #143e3b38; }
  .care-mobile-focus-query-status svg { width:20px; height:20px; }
  .care-mobile-focus-query-status span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; font-weight:700; }
  /** SOFTM-MOBILE-SEARCH-MENU END */
