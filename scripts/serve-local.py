@@ -9,8 +9,19 @@ from urllib.parse import urlsplit, parse_qs, urlencode
 
 class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
+        self.consultation_gateway('POST')
+
+    def do_PATCH(self):
+        self.consultation_gateway('PATCH')
+
+    def consultation_gateway(self, method):
         target = urlsplit(self.path)
-        if target.path not in ('/api/consultation-requests', '/api/consultation-requests/notification') or target.query:
+        paths = {
+            'POST': ('/api/consultation-requests', '/api/consultation-requests/notification',
+                     '/api/consultation-requests/mine', '/api/consultation-requests/mine/detail'),
+            'PATCH': ('/api/consultation-requests/mine/update',),
+        }
+        if target.path not in paths[method] or target.query:
             self.send_error(404)
             return
         host = self.headers.get('Host', '')
@@ -21,14 +32,14 @@ class Handler(SimpleHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            if not 0 < length <= 14000 or not self.headers.get('Content-Type', '').startswith('application/json'):
+            if not 0 < length <= (20000 if target.path == '/api/consultation-requests/mine' else 14000) or not self.headers.get('Content-Type', '').startswith('application/json'):
                 self.send_error(400)
                 return
             payload = self.rfile.read(length)
             json.loads(payload)
-            # No browser credentials are forwarded. This local-only route creates guest requests.
+            # No browser credentials are forwarded. This local-only route supports guest requests and receipt-authorized access.
             result = subprocess.run(['curl', '--silent', '--show-error', '--max-time', '20',
-                '--request', 'POST', '--header', 'Content-Type: application/json',
+                '--request', method, '--header', 'Content-Type: application/json',
                 '--header', 'Origin: https://dolbomhannun.kr', '--data-binary', '@-',
                 '--write-out', '\n%{http_code}', 'https://api.dolbomhannun.kr' + target.path],
                 input=payload, capture_output=True, check=True, timeout=22).stdout
