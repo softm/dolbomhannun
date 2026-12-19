@@ -74,3 +74,9 @@ body.hc-page .cr-institution-link{display:flex;align-items:center;justify-conten
 .cr-institution-link:hover{background:#edf9f5}
 .cr-institution-link:focus-visible{outline:2px solid #08765b;outline-offset:2px}
 @media(max-width:760px){body.hc-page .cr-institution-link{max-width:76px;flex-direction:column;text-align:center;font-size:11px;padding:6px 4px}.cr-record-actions{max-width:76px}}
+
+/* 기관 상세 링크는 상담기록 클릭 영역과 분리하고 작은 화면에서도 텍스트를 표시합니다. */
+.cr-request-row{grid-template-columns:minmax(0,1fr);gap:0}
+.cr-record-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:none;padding:0 12px 10px}
+body.hc-page .cr-institution-link{max-width:none;flex-direction:row;white-space:nowrap;font-size:13px;padding:7px 12px}
+.cr-record-actions .cr-request-badge{max-width:none;flex-direction:row;white-space:nowrap}
