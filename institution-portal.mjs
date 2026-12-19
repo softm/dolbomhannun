@@ -392,6 +392,7 @@ async function mountPortal() {
             const input = card.querySelector('input'); if (input) input.disabled = !state.canEdit;
             const actions = card.querySelector('.managed-photo-actions'); if (actions) actions.hidden = !state.canEdit;
             const order = card.querySelector('.managed-photo-order'); if (order) order.hidden = !state.canEdit;
+            const grip = card.querySelector('.photo-drag-handle'); if(grip){grip.hidden=!state.canEdit;grip.disabled=!state.canEdit;}
         }
         if (!state.canEdit) formStatus('profileStatus', state.conflict ? '다른 담당자의 변경이 확인되어 수정을 잠시 멈췄습니다. 현재 입력을 검토한 뒤 서버 최신 내용을 명시적으로 새로 불러와 주세요.' : state.publishStatus === 'suspended' ? '운영 중지 상태에서는 정보를 수정하거나 게시할 수 없습니다.' : '조회 전용 권한입니다. 운영정보와 통계는 확인할 수 있지만 수정·게시할 수 없습니다.');
     }
@@ -547,37 +548,92 @@ async function mountPortal() {
             setPhotoBusy(false);
         }
     }
-    function bindPhotoDrag(handle, card) {
-        let pointerId = null, target = null, dragging = false, startX = 0, startY = 0;
-        const clear = () => {
-            target?.classList.remove('is-photo-drop-target');
-            card.classList.remove('is-photo-dragging');
-            target = null; pointerId = null; dragging = false;
-        };
-        handle.addEventListener('pointerdown', event => {
-            if (!state.canEdit || state.photoBusy || state.profileBusy || event.button !== 0 || pointerId !== null) return;
-            pointerId = event.pointerId; startX = event.clientX; startY = event.clientY;
-            handle.setPointerCapture(pointerId);
+    // 담은기관과 같은 그립·이동 미리보기·놓을 위치를 제공하고 대표사진은 경계로 고정한다.
+    function installPhotoDrag(host) {
+        let drag = null, frame = 0;
+        const items = () => [...host.querySelectorAll('.managed-photo')];
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        function updateTarget() {
+            if (!drag) return;
+            const target = document.elementFromPoint(drag.x, drag.y)?.closest('.managed-photo');
+            if (!target || !host.contains(target) || target === drag.source || target.dataset.photoCover === 'true') return;
+            const ordered = items(), from = ordered.indexOf(drag.source), to = ordered.indexOf(target);
+            const rect = target.getBoundingClientRect(), sourceRect = drag.source.getBoundingClientRect();
+            const sameRow = Math.abs(rect.top-sourceRect.top) < Math.min(rect.height,sourceRect.height)/2;
+            const after = from < to, crossed = sameRow ? drag.x > rect.left+rect.width/2 : drag.y > rect.top+rect.height/2;
+            if (after !== crossed) return;
+            ordered.forEach(item=>item.getAnimations?.().forEach(animation=>animation.cancel()));
+            const before = new Map(ordered.map(item=>[item,item.getBoundingClientRect()]));
+            host.insertBefore(drag.source,after?target.nextSibling:target);
+            const position = items().indexOf(drag.source)+1;
+            drag.source.dataset.dropLabel = `${position}번째에 놓기`;
+            drag.preview.querySelector('.photo-drag-position').textContent = `${position}번째로 이동`;
+            if (!reducedMotion.matches) items().forEach(item=>{
+                if (item === drag.source) return;
+                const old=before.get(item), now=item.getBoundingClientRect();
+                if(old&&(old.left!==now.left||old.top!==now.top)) item.animate?.([{transform:`translate(${old.left-now.left}px,${old.top-now.top}px)`},{transform:'none'}],{duration:170,easing:'ease-out'});
+            });
+        }
+        function paint() {
+            if (!drag) return;
+            const {x,y,width,height,offsetX,offsetY,preview}=drag;
+            const left=Math.max(8,Math.min(window.innerWidth-width-8,x-offsetX));
+            const top=Math.max(8,Math.min(window.innerHeight-height-8,y-offsetY));
+            preview.style.transform=`translate3d(${left}px,${top}px,0)${reducedMotion.matches?'':' rotate(-1deg) scale(1.02)'}`;
+            const rect=host.getBoundingClientRect();
+            if(x>=rect.left&&x<=rect.right) {
+                const step=y<60?-10:y>window.innerHeight-60?10:0;
+                if(step) window.scrollBy({top:step,behavior:'instant'});
+            }
+            updateTarget();
+            frame=requestAnimationFrame(paint);
+        }
+        function finish(commit=false) {
+            if(!drag)return;
+            const current=drag,rect=host.getBoundingClientRect(),next=items().indexOf(current.source);
+            const inside=current.x>=rect.left&&current.x<=rect.right&&current.y>=Math.max(0,rect.top)&&current.y<=Math.min(window.innerHeight,rect.bottom);
+            drag=null;cancelAnimationFrame(frame);current.preview.remove();
+            current.source.classList.remove('is-photo-placeholder');delete current.source.dataset.dropLabel;
+            document.body.classList.remove('is-photo-sorting');
+            items().forEach(item=>item.getAnimations?.().forEach(animation=>animation.cancel()));
+            if(host.hasPointerCapture(current.pointerId))host.releasePointerCapture(current.pointerId);
+            // 복구 후 기존 저장 함수로 이동: 취소 시 순서 및 입력값을 그대로 유지한다.
+            const byId=new Map(items().map(item=>[item.dataset.photoId,item]));
+            current.originalIds.forEach(id=>{const item=byId.get(id);if(item)host.append(item);});
+            if(commit&&inside&&next!==current.originalIndex)movePhotoOrder(current.id,next);
+            else current.handle.focus({preventScroll:true});
+        }
+        host.addEventListener('pointerdown',event=>{
+            const handle=event.target.closest('.photo-drag-handle');
+            if(!handle||!state.canEdit||state.photoBusy||state.profileBusy||drag||event.button!==0)return;
+            const source=handle.closest('.managed-photo'),id=source?.dataset.photoId;
+            const originalIds=items().map(item=>item.dataset.photoId),originalIndex=originalIds.indexOf(id);
+            if(!source||source.dataset.photoCover==='true'||originalIndex<0||state.photos.filter(photo=>!photo.isCover).length<2)return;
+            event.preventDefault();handle.focus({preventScroll:true});
+            const rect=source.getBoundingClientRect(),preview=document.createElement('div');
+            preview.className='photo-drag-preview';preview.setAttribute('aria-hidden','true');preview.inert=true;
+            preview.style.width=`${Math.min(rect.width,window.innerWidth-16)}px`;
+            const grip=document.createElement('span');grip.className='photo-drag-grip';grip.textContent='⠿';
+            const img=source.querySelector('img');if(img?.src){const thumbnail=document.createElement('img');thumbnail.src=img.src;thumbnail.alt='';preview.append(grip,thumbnail);}else preview.append(grip);
+            const info=document.createElement('span'),label=document.createElement('strong'),position=document.createElement('small');
+            label.textContent=source.querySelector('[name=altText]').value||`기관 등록사진 ${originalIndex+1}`;position.className='photo-drag-position';position.textContent=`${originalIndex+1}번째로 이동`;info.append(label,position);preview.append(info);document.body.append(preview);
+            const previewRect=preview.getBoundingClientRect();
+            drag={id,source,handle,preview,originalIds,originalIndex,pointerId:event.pointerId,x:event.clientX,y:event.clientY,offsetX:Math.min(event.clientX-rect.left,previewRect.width-8),offsetY:Math.min(event.clientY-rect.top,previewRect.height-8),width:previewRect.width,height:previewRect.height};
+            source.classList.add('is-photo-placeholder');source.dataset.dropLabel=`${originalIndex+1}번째에 놓기`;document.body.classList.add('is-photo-sorting');
+            host.setPointerCapture(event.pointerId);paint();
         });
-        handle.addEventListener('pointermove', event => {
-            if (event.pointerId !== pointerId) return;
-            if (!dragging && Math.hypot(event.clientX-startX,event.clientY-startY) < 6) return;
-            dragging = true; card.classList.add('is-photo-dragging');
-            target?.classList.remove('is-photo-drop-target');
-            const candidate = document.elementFromPoint(event.clientX,event.clientY)?.closest('.managed-photo');
-            target = candidate && candidate !== card && candidate.dataset.photoCover !== 'true' ? candidate : null;
-            target?.classList.add('is-photo-drop-target');
-            if (event.clientY < 65) window.scrollBy(0,-20);
-            else if (event.clientY > window.innerHeight-65) window.scrollBy(0,20);
+        host.addEventListener('pointermove',event=>{if(drag&&event.pointerId===drag.pointerId){drag.x=event.clientX;drag.y=event.clientY;}});
+        host.addEventListener('pointerup',event=>{if(drag&&event.pointerId===drag.pointerId){drag.x=event.clientX;drag.y=event.clientY;updateTarget();finish(true);}});
+        host.addEventListener('pointercancel',event=>{if(drag&&event.pointerId===drag.pointerId)finish();});
+        host.addEventListener('lostpointercapture',event=>{if(drag&&event.pointerId===drag.pointerId)finish();});
+        window.addEventListener('blur',()=>finish());
+        document.addEventListener('keydown',event=>{if(drag&&event.key==='Escape'){event.preventDefault();finish();}});
+        host.addEventListener('keydown',event=>{
+            const handle=event.target.closest('.photo-drag-handle');
+            if(!handle||drag||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key))return;
+            event.preventDefault(); const id=handle.closest('.managed-photo').dataset.photoId;
+            movePhotoOrder(id,state.photos.findIndex(photo=>photo.id===id)+(['ArrowUp','ArrowLeft'].includes(event.key)?-1:1));
         });
-        handle.addEventListener('pointerup', event => {
-            if (event.pointerId !== pointerId) return;
-            const id = dragging ? target?.dataset.photoId : null;
-            clear();
-            if (id) movePhotoOrder(card.dataset.photoId, state.photos.findIndex(photo => photo.id === id));
-        });
-        handle.addEventListener('pointercancel', clear);
-        handle.addEventListener('lostpointercapture', clear);
     }
     function renderPhotos() {
         revokePhotoObjectUrls();
@@ -596,19 +652,23 @@ async function mountPortal() {
             const order = document.createElement('div'); order.className = 'managed-photo-order'; order.hidden = !state.canEdit;
             const position = document.createElement('span'); position.className = 'managed-photo-position'; position.textContent = photo.isCover ? '대표사진 · 첫 번째 고정' : `${index+1}번째`; order.append(position);
             if (!photo.isCover) {
-                const handle = photoActionButton('↕ 드래그', 'drag', 'photo-drag-handle'); handle.setAttribute('aria-label', `${index+1}번째 사진 순서 드래그`); handle.title = '누른 채 원하는 사진 위치로 이동'; bindPhotoDrag(handle,card);
+                
                 const up = photoActionButton('↑ 위', 'up'), down = photoActionButton('↓ 아래', 'down');
                 up.setAttribute('aria-label', `${index+1}번째 사진 위로 이동`); down.setAttribute('aria-label', `${index+1}번째 사진 아래로 이동`);
                 up.dataset.orderLocked = String(index === 0 || state.photos[index-1]?.isCover === true);
                 down.dataset.orderLocked = String(index === state.photos.length-1 || state.photos[index+1]?.isCover === true);
                 up.disabled = up.dataset.orderLocked === 'true'; down.disabled = down.dataset.orderLocked === 'true';
-                order.append(handle,up,down);
+                order.append(up,down);
             }
             fields.append(order);
             const actions = document.createElement('div'); actions.className = 'managed-photo-actions';
             actions.append(photoActionButton('설명 저장', 'save'), photoActionButton(photo.isCover ? '대표사진' : '대표로 지정', 'cover'), photoActionButton(photo.published ? '비공개로 전환' : '공개로 전환', 'published'), photoActionButton('삭제', 'delete', 'danger'));
             actions.hidden = !state.canEdit;
-            fields.append(actions); card.append(visual, fields); host.append(card);
+            fields.append(actions);
+            const grip = photo.isCover ? document.createElement('span') : photoActionButton('⠿','drag','photo-drag-handle');
+            if(photo.isCover){grip.className='photo-drag-spacer';grip.setAttribute('aria-hidden','true');}
+            else{grip.setAttribute('aria-label',`${index+1}번째 사진 순서 끌어서 이동`);grip.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown ArrowLeft ArrowRight');grip.title='누른 채 원하는 위치로 이동';grip.disabled=!state.canEdit;grip.hidden=!state.canEdit;}
+            card.append(grip,visual,fields); host.append(card);
         });
     }
     window.addEventListener('pagehide', revokePhotoObjectUrls);
@@ -705,6 +765,7 @@ async function mountPortal() {
             setPhotoBusy(false);
         }
     };
+    installPhotoDrag($('photoManager'));
     $('photoManager').onclick = async event => { const button = event.target.closest('button[data-action]'), card = button?.closest('.managed-photo'); if (!button || !card || !state.canEdit || state.photoBusy || state.profileBusy) return;
         const action=button.dataset.action;
         if(action==='drag') return;
