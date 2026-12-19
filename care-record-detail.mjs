@@ -18,7 +18,7 @@ export function enhanceRecordDetail(form,record){
  form.noValidate=true; oldTabs.remove(); oldActions.hidden=true;oldActions.style.display="none";
  if(check){check.hidden=true;check.style.display="none";}
  content.querySelector('.hc-grid').classList.add('rd-layout');
- intro.innerHTML=`<div class="rd-top"><a href="care-records.html" class="rd-back">← 상담기록</a><a href="${esc(infoHref)}">기관 공개정보</a></div><h1>${esc(record.name)}</h1>`;
+ intro.innerHTML=`<div class="rd-top"><a href="care-mypage.html?tab=records" class="rd-back">← 상담기록</a><a href="${esc(infoHref)}">기관 공개정보</a></div><h1>${esc(record.name)}</h1>`;
  const legacy=document.createElement('details');legacy.className='hc-card';legacy.innerHTML='<summary>기존 질문·메모</summary>';questions.querySelector('h2')?.remove();questions.querySelector(':scope > p')?.remove();legacy.append(questions,form.elements.notes.closest('label'));
  const call=document.createElement('section'),history=document.createElement('section'),visit=document.createElement('section');
  for(const p of [call,history,visit])p.className='rd-panel hc-stack';
