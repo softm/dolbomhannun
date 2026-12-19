@@ -32,7 +32,7 @@
                 <button type="button" data-mobile-focus="type" aria-haspopup="dialog" aria-controls="careTypePanel">${svg('type')}<span data-focus-type>유형 선택</span></button><!-- SOFTM-TYPE-SELECTOR 날짜:20261121 : 유형명과 별도의 펼침 화살표를 사용하여 긴 이름도 확인 가능 -->
                 <button type="button" data-mobile-focus="filter" aria-expanded="false">${svg('filter')}<span data-focus-filter>필터</span></button>
                 <button type="button" data-mobile-focus="search" aria-expanded="false" aria-controls="careMobileFocusSearch">${svg('search')}<span data-focus-search>검색</span></button>
-                <div class="care-mobile-account-dock" data-mobile-account-dock></div>
+                <div class="care-mobile-account-dock" data-mobile-account-dock="expanded"></div>
             </div>
             <form id="careMobileFocusSearch" class="care-mobile-focus-search" role="search" aria-label="전체 지도 검색" aria-hidden="true" hidden>
                 <button type="button" data-mobile-focus="exit" aria-label="검색창 닫기">${svg('back')}</button>
@@ -42,6 +42,7 @@
             </form>
         </div>
         <button type="button" class="care-mobile-focus-menu" data-mobile-focus="menu" aria-controls="careMobileFocusTools" aria-expanded="false" aria-label="지도 메뉴 열기" title="지도 메뉴 열기" hidden>${svg('menu')}</button>
+        <div class="care-mobile-account-dock care-mobile-account-dock--collapsed" data-mobile-account-dock="collapsed"></div>
         <button type="button" class="care-mobile-focus-query-status" data-mobile-focus="query-status" aria-controls="careMobileFocusSearch" hidden>${svg('search')}<span data-focus-query-status></span></button>
         <div class="care-mobile-focus-side"><button type="button" data-mobile-focus="layers" aria-label="기본지도로 전환" aria-pressed="true">${svg('layers')}</button><button type="button" data-mobile-focus="share" aria-label="현재 지도 공유" title="현재 지도 공유">${svg('share')}</button></div><nav class="care-mobile-focus-dock" aria-label="전체 지도 도구"><button type="button" data-mobile-focus="list" aria-expanded="false">${svg('list')}<span>목록 <b data-focus-count>0</b></span></button><button type="button" data-mobile-focus="saved" aria-expanded="false">${svg('saved')}<span>담은기관 <b data-focus-saved>0</b></span></button><button type="button" data-mobile-focus="more" aria-haspopup="dialog">${svg('more')}<span>더보기</span></button></nav>`;
         /** SOFTM-MOBILE-SEARCH-MENU END */

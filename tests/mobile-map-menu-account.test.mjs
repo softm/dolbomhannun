@@ -36,7 +36,11 @@ test('drag, multi-touch, cancelled or long pointer gestures are not map taps',()
 test('one shared account slot replaces X on the mobile toolbar and restores its original position',()=>{
  const mobile=read('care-mobile-focus.js'),account=read('care-account-menu.mjs'),css=read('care-mobile-focus.css');
  assert.doesNotMatch(mobile,/data-mobile-focus="close"/);
- assert.match(mobile,/data-mobile-account-dock/);
+ assert.match(mobile,/data-mobile-account-dock="expanded"/);
+ assert.match(mobile,/data-mobile-account-dock="collapsed"/);
+ assert.match(account,/collapsed\?'\[data-mobile-account-dock="collapsed"\]':'\[data-mobile-account-dock="expanded"\]'/);
+ assert.doesNotMatch(account,/if\(dock&&body\.classList\.contains\('care-mobile-map-menu-collapsed'\)\)menu\.close/);
+ assert.match(css,/body\.care-mobile-map-menu-collapsed:not\(\.care-mobile-map-immersive\) \.care-mobile-account-dock--collapsed \{ display:block;/);
  assert.match(account,/const menu=mountSiteAccount\(/);
  assert.match(account,/matchMedia\('\(max-width:1000px\)'\)/);
  assert.match(account,/body\.dataset\.careMode==='map'/);
@@ -49,7 +53,7 @@ test('one shared account slot replaces X on the mobile toolbar and restores its 
 test('updated map toolbar assets have versioned URLs and are present in generated PWA shell',()=>{
  const index=read('index.html'),shell=read('member-shell.js');
  for(const asset of ['care-mobile-focus.css','care-mobile-focus.js','care-map-focus.js']){
-  assert.ok(index.includes(asset+'?v=20261219-mobile-account1'),asset);
+  assert.ok(index.includes(asset+'?v=20261219-mobile-account'+(asset==='care-map-focus.js'?'1':'2')),asset);
   assert.ok(shell.includes('"'+asset+'"'),asset);
  }
 });
