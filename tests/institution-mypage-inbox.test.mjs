@@ -24,6 +24,6 @@ test('mypage checks member type and reuses existing inbox module',()=>{
 test('institution inbox is first and defaults to inbox unless share explicitly selected',()=>{
  const html=read('care-mypage.html'),js=read('care-mypage.mjs');
  assert.ok(html.indexOf('id="mypageInboxTab"')<html.indexOf('id="mypageShareTab"'));
- assert.match(js,/await selectTab\(requested==='share'\?'share':institutionMember\(\)\?'inbox':'records'\)/);
+ assert.match(js,/await selectTab\(institutionMember\(\)\?'inbox':requested==='share'\?'share':'records'\)/);
  assert.match(html,/id="inboxUnread"/);assert.match(html,/id="inboxTotal"/);
 });
