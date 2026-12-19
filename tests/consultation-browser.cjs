@@ -13,7 +13,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
 const record={key:'facility:123',type:'facility',institutionId:'123',name:'테스트 요양원',phone:'0212345678',address:'',status:'preparing',visitAt:'',questions:[{id:'q:1',text:'기존 질문',answer:'이전 답변',checked:true}],checklist:[{id:'space',text:'생활공간 확인',checked:false}],notes:'이전 메모',updatedAt:1};
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port;
- const browser=await chromium.launch({headless:true});try{
+ const browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{})});try{
  for(const width of [320,390,768,1024,1440]){
   const context=await browser.newContext({viewport:{width,height:844},isMobile:width<=390,hasTouch:width<=390,deviceScaleFactor:1,serviceWorkers:'block'});
   const page=await context.newPage();let remote=[record],revision=1;const errors=[];
@@ -31,6 +31,9 @@ const record={key:'facility:123',type:'facility',institutionId:'123',name:'테�
    await page.locator('#rd-tab-0').waitFor({state:'visible'});
    await page.waitForTimeout(700); // allow the mock guest load/render to settle
    await page.locator('[data-question="fees"] [data-answer]').fill('월 33만원');
+   await page.locator('[data-question="fees"] [data-detail="amount"]').fill('330000');
+   await page.locator('[data-question="fees"] [data-detail="unit"]').selectOption('month');
+   assert.match(await page.locator('[data-call-progress]').innerText(),/1\/8/);
    await page.locator('#recordSave').click();
    assert.equal(await page.locator('#rd-tab-1').getAttribute('aria-selected'),'true');
    assert.match(await page.locator('#rd-panel-1').innerText(),/월 33만원/);
@@ -38,6 +41,7 @@ const record={key:'facility:123',type:'facility',institutionId:'123',name:'테�
    assert.ok((await page.locator('.rd-progress').boundingBox()).height<100,'compact progress');
    await page.locator('[data-correct]').click();
    await page.locator('[data-question="fees"] [data-answer]').fill('월 35만원');
+   await page.locator('[data-question="fees"] [data-detail="amount"]').fill('350000');
    await page.locator('#recordSave').click();
    assert.match(await page.locator('#rd-panel-1').innerText(),/정정 전/);
    await page.screenshot({path:dir+'/'+width+'-history.png'});
@@ -52,7 +56,7 @@ const record={key:'facility:123',type:'facility',institutionId:'123',name:'테�
    assert.equal(result.questions[0].answer,'이전 답변');
    assert.equal(await page.locator('dialog[open]').count(),0);
    const compare=await page.evaluate(async()=>{const {privateConsultationComparison}=await import('/care-consultation-comparison.mjs');return privateConsultationComparison('facility',[{i:'123',n:'기관'}]);});
-   assert.match(compare,/월 35만원/);assert.doesNotMatch(compare,/월 33만원/);
+   assert.match(compare,/월 35만원/);assert.match(compare,/350,000원/);assert.doesNotMatch(compare,/월 33만원/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow at '+width);
    await page.screenshot({path:dir+'/'+width+'-visit.png'});
    await page.locator('#rd-tab-0').click();
