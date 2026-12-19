@@ -39,7 +39,7 @@ async function selectTab(tab,registrationId=''){
  selectedTab=tab;host.hidden=tab!=='share';inbox.hidden=tab!=='inbox';recordPanel.hidden=tab!=='records';institutionsPanel.hidden=tab!=='institutions';reviewPanel.hidden=tab!=='review';
  for(const [button,key] of [[shareTab,'share'],[inboxTab,'inbox'],[recordsTab,'records'],[institutionsTab,'institutions'],[reviewTab,'review']]){button.setAttribute('aria-selected',String(tab===key));button.tabIndex=tab===key?0:-1;}
  const url=new URL(location.href);url.searchParams.set('tab',tab);if(tab==='review'&&registrationId)url.searchParams.set('registration',registrationId);else url.searchParams.delete('registration');history.replaceState(null,'',url);
- if(tab==='inbox'){try{inboxModule??=await import('./institution-inbox.mjs?v=20261220-inbox-fresh2');if(selectedTab==='inbox'&&institutionMember())await inboxModule.openInbox(currentSession());}catch(error){status(error.message,true);}}
+ if(tab==='inbox'){try{inboxModule??=await import('./institution-inbox.mjs?v=20261220-new-expanded1');if(selectedTab==='inbox'&&institutionMember())await inboxModule.openInbox(currentSession());}catch(error){status(error.message,true);}}
  if(tab==='records')await loadRecords();
  if(tab==='share')await load().catch(error=>status(error.message,true));
  if(tab==='institutions'){try{const mod=await import('./care-admin-institutions.mjs?v=20261220-admin-detail-link1');if(selectedTab===tab&&isAdmin())await mod.mountAdminInstitutions(institutionsPanel);}catch(error){status(error.message,true);}}
