@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
  function isTap(start,end){return !!start&&start.id===end.id&&!start.multi&&!start.moved&&end.inside&&end.time-start.time<600&&Math.hypot(end.x-start.x,end.y-start.y)<10} // SOFTM-MAP-FOCUS-TOGGLE 날짜:20260914 : 지도 이동과 장누름을 전체보기 전환으로 오인하지 않도록 짧은 단일 포인터만 인정
- function focusAction(active,mobile=false){return active&&!mobile?'leave':null} // SOFTM-MOBILE-FOCUS 날짜:20261003 : 모바일은 지도 배경을 눌러도 탐색을 유지하고 명시적 뒤로가기로 복귀
+ function focusAction(active,mobile=false){return active?(mobile?'collapse-menu':'leave'):null} // SOFTM-MOBILE-ACCOUNT 날짜:20261219 : 모바일은 전체보기를 유지하고 도구만 접음
  function mount(config){
   const host=document.getElementById('naverMap'),card=host.closest('.map-card');let active=false,origin,pointer,lastPointerEnd=0,moved,mobile; // SOFTM-MOBILE-FOCUS 날짜:20261003 : 모바일 전용 조작의 진입과 복귀를 기존 전체보기 수명에 연결
   const icons={back:'<path d="m15 5-7 7 7 7"/>',search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',layers:'<path d="m3 8 9-5 9 5-9 5-9-5Zm0 5 9 5 9-5M3 18l9 5 9-5"/>',saved:'<path d="M6 3h12v18l-6-4-6 4Z"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/>'};
@@ -28,9 +28,9 @@
   },true);
   /** SOFTM-FOCUS-TABS END */
   new MutationObserver(()=>{if(active&&card.inert)card.inert=false}).observe(card,{attributes:true,attributeFilter:['inert']});
-  function mapTap(){if(focusAction(active,mobile?.active())==='leave')leave()} // SOFTM-MOBILE-FOCUS 날짜:20261003 : 모바일 배경 탭은 전체보기를 닫지 않음
+  function mapTap(){const action=focusAction(active,mobile?.active());if(action==='collapse-menu')mobile.collapseMenu();else if(action==='leave')leave()} // SOFTM-MOBILE-ACCOUNT 날짜:20261219 : 모바일 지도 배경 탭은 도구만 접고 전체 지도는 유지
   /** SOFTM-MAP-FOCUS-TOGGLE START 날짜:20260914 : SDK 레이어가 click을 누락해도 전체보기의 지도 배경을 짧게 누르면 기존 화면으로 복귀 */
-  const excluded=target=>target instanceof Element&&!!target.closest('button,a,input,select,textarea,[role="button"],.map-marker,.marker-pin,.base-marker,.current-position-pin,.care-origin-marker');
+  const excluded=target=>target instanceof Element&&(!!target.closest('button,a,input,select,textarea,[role="button"],.map-marker,.marker-pin,.base-marker,.current-position-pin,.care-origin-marker')||!!(mobile?.active()&&target.closest('.care-named-marker,[data-marker-id]')));
   document.addEventListener('pointerdown',e=>{if(!host.contains(e.target)||excluded(e.target)){pointer=null;return}if(pointer){pointer.multi=true;return}pointer={id:e.pointerId,x:e.clientX,y:e.clientY,time:Date.now(),multi:e.isPrimary===false,moved:false};},true);
   document.addEventListener('pointermove',e=>{if(pointer&&e.pointerId===pointer.id&&Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)>=10)pointer.moved=true},{passive:true,capture:true});
   document.addEventListener('pointercancel',e=>{if(pointer&&e.pointerId===pointer.id){pointer=null;lastPointerEnd=Date.now()}},true);
