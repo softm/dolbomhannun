@@ -1,3 +1,4 @@
+import {registrationDetailUrl} from './care-registration-link.mjs';
 import {mountFactsEditor} from './care-service-facts-editor.mjs'; // SOFTM-KEY 날짜:20261121 : 승인된 기관 관리에 항목별 운영정보 연결
 import { api as memberApi, refreshSession, currentSession, logout as memberLogout } from './care-member-api.mjs'; // SOFTM-MEMBERS 날짜:20261120 : 기관 관리의 인증을 전용 회원 서비스로 연결
 /** SOFTM-INSTITUTION-PORTAL START 날짜:20261118 : 공통 계정의 단기 PKCE 세션으로 승인된 기관만 운영정보·사진·집계를 관리 */
@@ -379,10 +380,31 @@ async function mountPortal() {
             showAuth(); setGlobal(error.message, 'error');
         }
     }
+    async function setWorkspaceDetailLink(institutionId) {
+        const link=$('workspaceDetailLink');
+        link.hidden=true;
+        link.removeAttribute('href');
+        let url='';
+        if(operator){
+            const source=institutionId.startsWith('hira:')?'hira':/^\d{11}$/.test(institutionId)?'nhis':'';
+            const institutionType=params.get('type')||(source==='hira'?'nursing-hospital':'');
+            url=registrationDetailUrl({institution_id:institutionId,institution_type:institutionType,source});
+        }else{
+            try{
+                const registrations=await memberApi('/api/registrations');
+                const row=Array.isArray(registrations)?registrations.find(item=>item.status==='approved'&&String(item.institution_id)===institutionId):null;
+                if(row)url=registrationDetailUrl(row);
+            }catch{ /* 상세 링크 실패가 기관 관리 자체를 막지 않도록 한다. */ }
+        }
+        if(state.institution?.id!==institutionId||!url)return;
+        link.href=url;
+        link.hidden=false;
+    }
     async function loadWorkspace(initial = {}) {
         const institutionId = state.institution?.id;
         if (!INSTITUTION_ID.test(institutionId)) throw new Error('연결된 기관기호를 확인할 수 없습니다.');
         $('workspaceInstitution').textContent = state.institution.name || state.institution.institutionName || `기관기호 ${institutionId}`;
+        void setWorkspaceDetailLink(institutionId);
         const access = institutionAccess(state.membership?.role, initial.status);
         $('workspaceMeta').textContent = `기관기호 ${institutionId} · ${operator?'운영자 직접 관리':'무료 시범운영'}${access.canEdit ? '' : ' · 조회 전용'}`;
         const data = initial;
