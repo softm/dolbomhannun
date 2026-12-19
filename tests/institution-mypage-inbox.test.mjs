@@ -13,7 +13,7 @@ test('institution inbox moves out of account and into mypage',()=>{
 test('mypage checks member type and reuses existing inbox module',()=>{
  const js=read('care-mypage.mjs');
  assert.match(js,/function institutionMember\(\).*kind==='institution'.*onboarding==='complete'/);
- assert.match(js,/if\(tab==='inbox'&&!institutionMember\(\)\)tab='records'/);
+ assert.match(js,/const allowed=tab=>isAdmin\(\)\?.*institutionMember\(\)\?tab==='inbox'/);
  assert.match(js,/import\('\.\/institution-inbox\.mjs\?/);
  const inbox=read('institution-inbox.mjs');
  assert.match(inbox,/export async function openInbox/);
@@ -24,6 +24,6 @@ test('mypage checks member type and reuses existing inbox module',()=>{
 test('institution inbox is first and defaults to inbox unless share explicitly selected',()=>{
  const html=read('care-mypage.html'),js=read('care-mypage.mjs');
  assert.ok(html.indexOf('id="mypageInboxTab"')<html.indexOf('id="mypageShareTab"'));
- assert.match(js,/await selectTab\(institutionMember\(\)\?'inbox':requested==='share'\?'share':'records'\)/);
+ assert.match(js,/const defaultTab=\(\)=>isAdmin\(\)\?'institutions':institutionMember\(\)\?'inbox':'records'/);
  assert.match(html,/id="inboxUnread"/);assert.match(html,/id="inboxTotal"/);
 });

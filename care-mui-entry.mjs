@@ -1,2 +1,2 @@
-import {enhanceMui} from './care-mui-enhance.mjs?v=20261219-guardian1';
+import {enhanceMui} from './care-mui-enhance.mjs?v=20261219-admin-mypage1';
 void enhanceMui();
