@@ -6,7 +6,7 @@ import {escapeHtml as esc} from './care-photos-common.js';
 
 const host=document.getElementById('hcContent');
 const navigation=document.getElementById('mypageNavigation'),inbox=document.getElementById('mypageInbox'),shareTab=document.getElementById('mypageShareTab'),inboxTab=document.getElementById('mypageInboxTab'),recordsTab=document.getElementById('mypageRecordsTab'),recordPanel=document.getElementById('mypageRecords');
-let inboxModule=null,recordModule=null,requestModule=null,requestItems=[],selectedTab='share',recordTicket=0;
+let inboxModule=null,recordModule=null,requestModule=null,requestItems=[],selectedTab=null,recordTicket=0;
 function institutionMember(){return currentSession()?.user?.kind==='institution'&&currentSession()?.user?.onboarding==='complete';}
 function paintRecords(){
  if(selectedTab!=='records'||!recordModule)return;
@@ -31,7 +31,7 @@ async function loadRecords(){
 }
 async function selectTab(tab){
  if(tab==='inbox'&&!institutionMember())tab='records';
- if(tab==='records'&&institutionMember())tab='inbox';
+ if((tab==='records'||tab==='share')&&institutionMember())tab='inbox';
  selectedTab=tab;host.hidden=tab!=='share';inbox.hidden=tab!=='inbox';recordPanel.hidden=tab!=='records';
  for(const [button,key] of [[shareTab,'share'],[inboxTab,'inbox'],[recordsTab,'records']]){button.setAttribute('aria-selected',String(tab===key));button.tabIndex=tab===key?0:-1;}
  const url=new URL(location.href);url.searchParams.set('tab',tab);history.replaceState(null,'',url);
@@ -39,7 +39,7 @@ async function selectTab(tab){
  if(tab==='records')await loadRecords();
  if(tab==='share')await load().catch(error=>status(error.message,true));
 }
-function syncNavigation(){navigation.hidden=false;inboxTab.hidden=!institutionMember();recordsTab.hidden=institutionMember();if((selectedTab==='inbox'&&!institutionMember())||(selectedTab==='records'&&institutionMember()))void selectTab(institutionMember()?'inbox':'records');}
+function syncNavigation(){navigation.hidden=false;inboxTab.hidden=!institutionMember();recordsTab.hidden=institutionMember();shareTab.hidden=institutionMember();if((selectedTab==='inbox'&&!institutionMember())||((selectedTab==='records'||selectedTab==='share')&&institutionMember()))void selectTab(institutionMember()?'inbox':'records');}
 shareTab.onclick=()=>void selectTab('share');inboxTab.onclick=()=>void selectTab('inbox');recordsTab.onclick=()=>void selectTab('records');
 navigation.addEventListener('keydown',event=>{const buttons=[...navigation.querySelectorAll('button:not([hidden])')],index=buttons.indexOf(event.target);if(index<0)return;const next=event.key==='ArrowRight'?(index+1)%buttons.length:event.key==='ArrowLeft'?(index+buttons.length-1)%buttons.length:event.key==='Home'?0:event.key==='End'?buttons.length-1:-1;if(next<0)return;event.preventDefault();buttons[next].focus();buttons[next].click();});
 addEventListener('care:records-loaded',paintRecords);
@@ -139,6 +139,6 @@ globalThis.addEventListener?.('care:session',event=>{
  if(selectedTab==='share'){paint();void load().catch(error=>status(error.message,true));}
 });
 
-try{const requested=new URLSearchParams(location.search).get('tab');await refreshSession();syncNavigation();await selectTab(requested==='share'?'share':institutionMember()?'inbox':'records');}
+try{const requested=new URLSearchParams(location.search).get('tab');await refreshSession();syncNavigation();await selectTab(institutionMember()?'inbox':requested==='share'?'share':'records');}
 catch(error){host.textContent=error.message;const button=document.createElement('button');button.textContent='다시 불러오기';button.onclick=()=>location.reload();host.append(button);}
 finally{finishLoading();}
