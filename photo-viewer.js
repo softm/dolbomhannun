@@ -132,7 +132,8 @@
             } catch { return []; }
         });
         let index = items.findIndex(item => item.button === trigger);
-        let catalogHost=gallery;
+        const unified=gallery.closest('[data-photo-unified]');
+        let catalogHost=unified?.carePhotoCatalog?.some(p=>p.url===items[index]?.url||p.thumbnailUrl===items[index]?.url)?unified:gallery;
         while(catalogHost&&!catalogHost.carePhotoCatalog)catalogHost=catalogHost.parentElement;
         if(catalogHost?.carePhotoCatalog?.length&&index>=0){
             const selected=items[index],catalog=catalogHost.carePhotoCatalog;
