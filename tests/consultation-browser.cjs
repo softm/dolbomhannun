@@ -20,7 +20,7 @@ const record={key:'facility:123',type:'facility',institutionId:'123',name:'í…ŒìŠ
   page.on('pageerror',e=>errors.push(String(e)));
   await context.addInitScript(r=>{if(!sessionStorage.getItem('careMemberRecords:v1'))sessionStorage.setItem('careMemberRecords:v1',JSON.stringify([r]));},record);
   await context.route('**/*',async route=>{const req=route.request(),u=new URL(req.url());if(u.origin===origin)return route.continue();if(u.hostname==='127.0.0.1'&&u.port==='8788'){
-   const headers={'access-control-allow-origin':origin,'access-control-allow-credentials':'true','access-control-allow-headers':'*','access-control-allow-methods':'GET,PUT,POST,OPTIONS'};
+   const headers={'access-control-allow-origin':origin,'access-control-allow-credentials':'true','access-control-allow-headers':req.headers()['access-control-request-headers']||'content-type,x-care-guest,if-match','access-control-allow-methods':'GET,PUT,POST,OPTIONS'};
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
    if(u.pathname==='/api/auth/session')return route.fulfill({json:{data:null},headers});
    if(u.pathname==='/api/guest/records'){if(req.method()==='PUT'){remote=req.postDataJSON().records;revision++;}return route.fulfill({json:{data:{records:remote,revision}},headers});}
