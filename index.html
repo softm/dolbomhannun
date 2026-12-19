@@ -142,7 +142,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <script src="care-decision-summary.js?v=20261213-card-compact1"></script> <!-- SOFTM-METRIC-SEMANTICS 날짜:20261206 : 남은자리를 실제 공석과 구분 -->
 <script src="care-popup-geometry.js?v=20260924-1"></script>
 <!-- SOFTM-POPUP-CONTEXT END -->
-<link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-detail-layout.css?v=20261211-popup-scroll1"><script src="care-facility-state.js?v=20261213-cost-settings1"></script><script src="care-detail-layout.js?v=20261211-error-report1"></script><!-- SOFTM-SCORE-EMPHASIS 날짜:20261206 : 좁은 팝업에서도 평가점수 강조 유지 -->
+<link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-detail-layout.css?v=20261219-detail-tray1"><script src="care-facility-state.js?v=20261213-cost-settings1"></script><script src="care-detail-layout.js?v=20261211-error-report1"></script><!-- SOFTM-SCORE-EMPHASIS 날짜:20261206 : 좁은 팝업에서도 평가점수 강조 유지 -->
 <!-- SOFTM-DETAIL-LAYOUT END -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="mobile-map-clean.css?v=20260914-sheet-focus1"> <!-- SOFTM-MOBILE-SHEET-FOCUS 날짜:20260914 : 검색창과 작업 탭을 접는 지도 집중 화면을 이전 캐시 없이 적용 -->
 <!-- SOFTM-BRAND-ICON START 날짜:20260913 : 모든 진입 페이지의 탭과 홈 화면 아이콘을 같은 브랜드로 연결 -->
@@ -193,7 +193,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-service.css?v=20261211-nav-always1"><!-- SOFTM-MOBILE-LIST-NAV 날짜:20261206 : 펼친 메뉴를 5칸으로 정리한 하단 메뉴 스타일 캐시 갱신 --><script type="module" src="care-shell.mjs?v=20261213-unified-match1"></script><!-- SOFTM-MOBILE-LIST-NAV 날짜:20261206 : 목록 하단 메뉴 복원 버튼 적용 -->
 <!-- SOFTM-KEY 날짜:20261121 : 운영정보·상담 확인 공통 스타일 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-service-facts.css?v=20261121-facts1">
-<link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-basket-tray.css?v=20261211-shared-cards1">
+<link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-basket-tray.css?v=20261219-detail-tray1">
 <script defer src="care-mobile-search-sheet.js?v=20261211-1"></script>
 <link rel="stylesheet" href="care-detail-content.css?v=20261213-cost-blue1">
 <link rel="stylesheet" href="care-list-desktop.css?v=20261213-grade-layout1">
@@ -305,7 +305,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-basket-share.css?v=20261211-clear-icon1"> <!-- SOFTM-BASKET-SHARE 날짜:20260911 : 모바일에서도 공유 링크와 확인 조작을 제공 -->
 <script src="map-share-state.js?v=20260916-view1"></script> <!-- SOFTM-SHARE-VIEW 날짜:20260916 : 초기 좌표 해석 전에 기존 공유 주소의 안내 문구를 분리 -->
 <script src="care-basket-share.js?v=20261211-header-actions1"></script> <!-- SOFTM-SHARE-URL 날짜:20260915 : 안내 문구가 섞인 기존 공유 링크 복원을 즉시 적용 -->
-<script src="stitch-controls.js?v=20261211-tray-emphasis1"></script> <!-- SOFTM-PHONE-ONE-TAP 날짜:20261205 : 전화 링크에는 번호만 표시하고 동작 안내는 접근성 이름으로 유지 -->
+<script src="stitch-controls.js?v=20261219-detail-tray1"></script> <!-- SOFTM-PHONE-ONE-TAP 날짜:20261205 : 전화 링크에는 번호만 표시하고 동작 안내는 접근성 이름으로 유지 -->
 <script src="map-marker-placement.js?v=20260930-1"></script> <!-- SOFTM-MARKER-PLACEMENT 날짜:20260930 : 이름표가 위쪽 충돌만으로 숨지 않도록 주변 배치 계산을 먼저 연결 -->
 <script src="map-marker-labels.js?v=20261121-saved1"></script> <!-- SOFTM-SAVED-MARKER 날짜:20261121 : 마커 생성·선택·복원 시 담기 배지 동기화 -->
 <script src="care-route-report.js?v=20261215-detachedfix9"></script>
@@ -1542,7 +1542,7 @@ function openDetail(c,reveal=true){
  /** SOFTM-INSTITUTION-CONTENT END */
  $('detailBasketAction').innerHTML=CareMapExperience.button(c)+`<button type="button" class="care-popup-saved" data-popup-saved>담은 기관 <span data-popup-saved-count>${CareMapExperience.rows().length}</span> →</button>`; // SOFTM-POPUP-SAVED 날짜:20260917 : 팝업 안에서 담은 목록으로 바로 이동 // SOFTM-INSTITUTION-SHARE 날짜:20260914 : 기관 단위 공유와 길안내를 오른쪽 행동 묶음으로 제공
  $('detailBody').innerHTML=popupFamilyHtml(c,basic);
- $('detailSheet').style.visibility=reveal?'':'hidden';$('detailSheet').hidden=false;CareDetailLayout.beginInstitution($('detailSheet'));CareDetailLayout.setExpanded($('detailSheet'),true);$('copyName').onclick=()=>copy(c.n,'목적지명을 복사했습니다.');$('copyAddress').onclick=()=>copy(c.a,'주소를 복사했습니다.');bindPopupFamilyTabs(c);mountInstitutionContent(c);renderDetailActionDock(c);void mountDetailPageEntry(c);if(CONFIG.source==='nhis')void loadBasicInfo(c);syncDetailHistory(c,wasHidden?'open':'replace'); // SOFTM-MOBILE-DETAIL 날짜:20261205 : 요약·전체·지도 복귀 순서를 브라우저 뒤로가기에 연결
+ $('detailSheet').style.visibility=reveal?'':'hidden';$('detailSheet').hidden=false;CareDetailLayout.beginInstitution($('detailSheet'));CareDetailLayout.setExpanded($('detailSheet'),true);$('copyName').onclick=()=>copy(c.n,'목적지명을 복사했습니다.');$('copyAddress').onclick=()=>copy(c.a,'주소를 복사했습니다.');bindPopupFamilyTabs(c);mountInstitutionContent(c);renderDetailActionDock(c);void mountDetailPageEntry(c);if(CONFIG.source==='nhis')void loadBasicInfo(c);syncDetailHistory(c,wasHidden?'open':'replace');window.dispatchEvent(new Event('care:detail-opened')); // SOFTM-MOBILE-DETAIL 날짜:20261205 : 요약·전체·지도 복귀 순서를 브라우저 뒤로가기에 연결
 }
 /** SOFTM-DETAIL-MAP-PERSIST START 날짜:20260914 : 상세 종료 시 화면 단계와 포커스만 복원하고 지도 위치는 현재 상태로 유지 */
 function closeDetail(finishView=true,fromHistory=false){
