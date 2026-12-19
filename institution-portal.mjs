@@ -398,7 +398,7 @@ async function mountPortal() {
         updatePhotoDraftStatus();
         formStatus('photoSaveStatus');
         if(!operator||/^\d{11}$/.test(institutionId))void mountFactsEditor($('serviceFactsEditor'),institutionId,{operator,readOnly:!state.canEdit});else $('serviceFactsEditor').textContent='이 기관 유형은 주간 이용정보 편집을 지원하지 않습니다.'; // SOFTM-KEY 날짜:20261121 : 소개글과 분리한 확인일 관리
-        setGlobal(state.canEdit ? (operator?(acceptedAgreement(initial)?'운영자 권한으로 기관 정보를 관리하고 있습니다.':'미동의 기관은 임시 저장만 가능합니다. 공개는 기존 기관 동의 절차가 필요합니다.'):'기관 관리 화면을 불러왔습니다.') : data.status === 'suspended' ? '운영 중지 상태로 조회만 할 수 있습니다.' : '조회 전용 권한으로 기관 정보를 불러왔습니다.', 'success');
+        setGlobal(state.canEdit ? (operator?'운영자 권한으로 가입·심사 승인 없이 기관 정보를 관리하고 공개할 수 있습니다.':'기관 관리 화면을 불러왔습니다.') : data.status === 'suspended' ? '운영 중지 상태로 조회만 할 수 있습니다.' : '조회 전용 권한으로 기관 정보를 불러왔습니다.', 'success');
     }
     function setPublishStatus(statusValue) {
         const status = text(statusValue, 30).toLowerCase() || 'draft';
@@ -480,8 +480,8 @@ async function mountPortal() {
         return data;
     }
     async function publishSavedInstitution() {
-        if(operator&&!acceptedAgreement(state.institution))throw new Error('기관의 실제 공개 동의가 필요합니다. 정보는 임시 저장됩니다.');
-        const data = await mutate(`/api/institutions/${state.institution.id}/submit`, { method: 'POST', body: {} });
+        if(operator&&!window.confirm('공개할 권한이 있는 기관 정보·사진인지 확인하셨습니까? 운영자 제공 정보로 공개됩니다.'))throw new Error('공개를 취소했습니다. 변경된 내용은 임시 저장되어 있습니다.');
+        const data = await mutate(`/api/institutions/${state.institution.id}/submit`, { method: 'POST', body: operator ? {operatorPublicationConfirmed:true} : {} });
         setPublishStatus(data.status || 'published');
         return data;
     }

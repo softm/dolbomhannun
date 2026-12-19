@@ -274,7 +274,7 @@
             // SOFTM-SAVED-CARDS 날짜:20261210 : 검색과 같은 지표와 실제 대표사진을 담은 기관에도 표시
             for(const item of bar.querySelectorAll('[data-basket-id]')){
                 const photo=document.createElement('span');photo.className=options.savedCard?'care-result-photo':'care-saved-photo';photo.textContent='사진 확인 중';(item.querySelector('.row')||item.querySelector('.care-basket-name')).prepend(photo);
-                (async()=>{const {institutionCover}=await import('./institution-content.js?v=20261220-detail2'),cover=await institutionCover(item.dataset.basketId,options.type);return cover?{cover}:options.source==='hira'?{photos:[]}:root.NhisStaticData.photos(item.dataset.basketId);})().then(async data=>{if(!photo.isConnected)return;const {sortDetailPhotos}=await import('./care-detail-content.mjs');const value=data.cover||sortDetailPhotos(data.photos||[])[0];if(!value){photo.textContent='등록사진 없음';return;}const url=new URL(value.thumbnailUrl||value.url,location.href);if(!['https:','http:'].includes(url.protocol))throw new Error('사진 주소');const image=new Image();image.alt=value.title||'기관 등록사진';image.loading='lazy';image.src=url.href;image.onerror=()=>{photo.textContent='사진 정보 없음';};photo.replaceChildren(image);}).catch(()=>{photo.textContent='사진 정보 없음';});
+                (async()=>{const {institutionCover}=await import('./institution-content.js?v=20261220-admin-public1'),cover=await institutionCover(item.dataset.basketId,options.type);return cover?{cover}:options.source==='hira'?{photos:[]}:root.NhisStaticData.photos(item.dataset.basketId);})().then(async data=>{if(!photo.isConnected)return;const {sortDetailPhotos}=await import('./care-detail-content.mjs');const value=data.cover||sortDetailPhotos(data.photos||[])[0];if(!value){photo.textContent='등록사진 없음';return;}const url=new URL(value.thumbnailUrl||value.url,location.href);if(!['https:','http:'].includes(url.protocol))throw new Error('사진 주소');const image=new Image();image.alt=value.title||'기관 등록사진';image.loading='lazy';image.src=url.href;image.onerror=()=>{photo.textContent='사진 정보 없음';};photo.replaceChildren(image);}).catch(()=>{photo.textContent='사진 정보 없음';});
             }
         }
         dock.querySelector('[data-saved-count]').textContent = selected.length; // SOFTM-TAB-FEEDBACK 날짜:20260905 : 반복 갱신에서도 숫자 강조 요소를 유지
@@ -825,7 +825,7 @@
                 if (!id) continue;
                 const figure = document.createElement('span'); figure.className = 'care-result-photo';
                 figure.textContent = '공단 사진 확인 중'; row.prepend(figure);
-                if (!photoCache.has(id)) photoCache.set(id, (async()=>{const mod=await import('./institution-content.js?v=20261220-detail2'),cover=await mod.institutionCover(id,options.type);if(cover)return {cover};return options.type==='nursing-hospital'?{photos:[]}:root.NhisStaticData.photos(id);})());
+                if (!photoCache.has(id)) photoCache.set(id, (async()=>{const mod=await import('./institution-content.js?v=20261220-admin-public1'),cover=await mod.institutionCover(id,options.type);if(cover)return {cover};return options.type==='nursing-hospital'?{photos:[]}:root.NhisStaticData.photos(id);})());
                 photoCache.get(id).then(async data => {
                     const {sortDetailPhotos}=await import('./care-detail-content.mjs');
                     const photo = data.cover||sortDetailPhotos(data.photos||[])[0];
