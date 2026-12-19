@@ -1,3 +1,4 @@
+import {mergeConsultationFields} from './care-consultation-model.mjs';
 /** SOFTM-MEMBERS START 날짜:20261120 : 기존 지도 담기 키와 신규 상담 기록을 같은 작업공간으로 연결 */
 export const LABELS={daycare:'주·야간보호센터',facility:'요양원·공동생활가정','home-care':'방문요양센터','home-nursing':'방문간호센터','home-bath':'방문목욕기관','short-stay':'단기보호센터','welfare-equipment':'복지용구사업소',dementia:'치매전담형 기관','nursing-hospital':'요양병원'};
 export const TYPES=Object.keys(LABELS);
@@ -59,8 +60,7 @@ export function publicComparison(row,context={}){
 export function ensureRecord(type,row,questions=[],context={}){
  if(!TYPES.includes(type)||row?.i===undefined||row.i===null||!String(row.i).trim())throw new Error('상담 기관을 확인해 주세요.');
  const key=`${type}:${row.i}`,existing=records().find(r=>r.key===key);
- const defaults=['현재 입소·이용 가능한 자리와 대기 기간은 어떻게 되나요?','본인부담금과 비급여를 포함한 실제 월 비용은 얼마인가요?','필요한 돌봄을 제공하는 인력과 야간 대응을 확인할 수 있나요?','가족 방문과 상담은 어떻게 진행되나요?'];
- const list=[...new Set([...questions,...defaults])].map(text=>({id:questionId(text),text,answer:'',checked:false}));
+ const list=[...new Set(questions)].map(text=>({id:questionId(text),text,answer:'',checked:false}));
  const comparison=publicComparison(row,{sourceDate:context.sourceDate||existing?.comparison?.sourceDate||''});
  if(existing){const previous=new Map(existing.questions.map(q=>[q.id,q]));const additions=list.filter(q=>!previous.has(q.id)),changed=JSON.stringify(existing.comparison)!==JSON.stringify(comparison);if(!additions.length&&!changed)return existing;existing.questions.push(...additions);existing.comparison=comparison;return saveRecord(existing);}
  return saveRecord({key,type,institutionId:String(row.i),name:row.n||'',address:row.a||'',phone:row.phone||'',status:'preparing',visitAt:'',questions:list,comparison,notes:'',checklist:[['space','생활공간·이동 동선 확인'],['hygiene','청결·식사 환경 확인'],['staff','담당 인력과 응급 대응 확인'],['cost','계약서·비용 항목 확인']].map(([id,text])=>({id,text,checked:false}))});
@@ -90,7 +90,7 @@ export function mergeSnapshots(remote,local){
   for(const row of selected.slice(3))map.set(row.institutionId,{...row,isCompare:false});
   states[type]=[...map.values()];
  }
- const map=new Map((remote?.consultations||[]).map(r=>[r.key,r]));for(const record of local.consultations)map.set(record.key,record);
+ const map=new Map((remote?.consultations||[]).map(r=>[r.key,r]));for(const record of local.consultations){const old=map.get(record.key);map.set(record.key,old?{...record,...mergeConsultationFields(record.type,old,record)}:record);}
  return projectStates({...local,conditions:local.conditions||remote?.conditions||null,consultations:[...map.values()]},states);
 }
 export function clearWorkspace(){const s=store();if(!s)return;for(let i=s.length-1;i>=0;i--){const key=s.key(i);if(/^(careSavedState:|careCompare:|careCompareRemoved:|careCompareActive:|careConsultation:|careMember|careUnifiedConditions:|careMatch:|careAnalysisDraft:|careInstitutionDraft:|careOAuthProof$)/.test(key))s.removeItem(key);}globalThis.dispatchEvent?.(new CustomEvent('care:workspace-change'));}
