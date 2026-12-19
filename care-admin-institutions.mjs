@@ -36,7 +36,15 @@ export async function mountAdminInstitutions(host,{openReview}={}){
  }
  function cancelApproval(row){
   if(busy)return;
-  showDialog(`<h2>기관 승인취소</h2><form class="hc-form"><p>${esc(row.institution_name)}의 신청을 보완 요청으로 변경하고 해당 기관의 관리 권한을 회수합니다.</p><label>승인취소 사유<textarea name="reason" required maxlength="1000"></textarea></label><p role="status" data-dialog-status></p><div class="hc-actions"><button class="danger" type="submit">승인취소</button><button type="button" class="secondary" data-cancel>닫기</button></div></form>`,body=>void action(()=>api('/api/admin/registrations/'+encodeURIComponent(row.id)+'/cancel-approval',{method:'POST',body:{...body,revision:row.revision}}),'기관 승인을 취소했습니다.'));
+  showDialog(`<h2>기관 승인취소</h2><form class="hc-form"><p>${esc(row.institution_name)}의 신청을 심사 대기로 변경하고 해당 기관의 관리 권한을 회수합니다.</p><label>승인취소 사유<textarea name="reason" required maxlength="1000"></textarea></label><p role="status" data-dialog-status></p><div class="hc-actions"><button class="danger" type="submit">승인취소</button><button type="button" class="secondary" data-cancel>닫기</button></div></form>`,body=>void action(()=>api('/api/admin/registrations/'+encodeURIComponent(row.id)+'/cancel-approval',{method:'POST',body:{...body,revision:row.revision}}),'기관 승인을 취소했습니다.'));
+ }
+ async function loginMember(row){
+  if(busy||!active()||!confirm(`${row.username||row.memberName||row.contact_name} 기관회원으로 임시 로그인하시겠습니까?\n15분 동안 기관회원으로 접속하며, 관리자 계정은 로그아웃됩니다.`))return;
+  busy=true;
+  try{
+   const result=await api('/api/admin/institution-members/'+encodeURIComponent(row.id)+'/login',{method:'POST',body:{userId:row.user_id,confirm:'기관회원 로그인'}});
+   location.replace(result.user.onboarding==='complete'?'care-mypage.html?tab=inbox':'institution-signup.html');
+  }catch(error){status.textContent=error.message;busy=false;}
  }
  function deleteMember(row){
   if(busy||!confirm(`${row.username||row.memberName||row.contact_name} 기관회원을 삭제하시겠습니까?\n해당 회원의 모든 기관 가입 신청, 회원정보 및 저장 자료가 삭제되며 복구할 수 없습니다. 기관 자체 및 다른 회원의 자료는 유지됩니다.`))return;
@@ -49,8 +57,9 @@ export async function mountAdminInstitutions(host,{openReview}={}){
    const params=new URLSearchParams({...Object.fromEntries(new FormData(form)),offset:String(offset)});
    const result=await api('/api/admin/registered-institutions?'+params);
    if(token!==revision||!host.contains(form)||!currentSession()?.isAdmin||currentSession()?.user?.id!==owner)return;
-   out.innerHTML=result.items.length?result.items.map((r,i)=>`<article class="hc-note admin-institution-row"><span class="hc-pill">${esc(states[r.status]||r.status)}</span><h3>${registrationNameLink(r)}</h3><p>기관번호: ${esc(r.institution_id)} · 아이디: ${esc(r.username||'—')}</p><p>${esc(r.address)} · 신청 담당자: ${esc(r.contact_name)} · 회원명: ${esc(r.memberName||"—")}</p><div class="hc-actions"><button type="button" class="secondary" data-review-index="${i}">심사 관리</button><button type="button" class="secondary" data-edit-index="${i}">회원정보 수정</button>${r.status==="approved"?`<button type="button" class="secondary" data-cancel-index="${i}">승인취소</button>`:""}<button type="button" class="danger" data-delete-index="${i}">회원삭제</button></div></article>`).join(''):'<p>해당 신청 기관이 없습니다.</p>';
+   out.innerHTML=result.items.length?result.items.map((r,i)=>`<article class="hc-note admin-institution-row"><span class="hc-pill">${esc(states[r.status]||r.status)}</span><h3>${registrationNameLink(r)}</h3><p>기관번호: ${esc(r.institution_id)} · 아이디: ${esc(r.username||'—')}</p><p>${esc(r.address)} · 신청 담당자: ${esc(r.contact_name)} · 회원명: ${esc(r.memberName||"—")}</p><div class="hc-actions"><button type="button" class="secondary" data-review-index="${i}">심사 관리</button><button type="button" class="secondary" data-edit-index="${i}">회원정보 수정</button><button type="button" class="secondary" data-login-index="${i}">기관회원 로그인</button>${r.status==="approved"?`<button type="button" class="secondary" data-cancel-index="${i}">승인취소</button>`:""}<button type="button" class="danger" data-delete-index="${i}">회원삭제</button></div></article>`).join(''):'<p>해당 신청 기관이 없습니다.</p>';
    out.querySelectorAll('[data-review-index]').forEach(b=>b.onclick=()=>openReview?.(result.items[Number(b.dataset.reviewIndex)].id));
+   out.querySelectorAll('[data-login-index]').forEach(b=>b.onclick=()=>void loginMember(result.items[Number(b.dataset.loginIndex)]));
    out.querySelectorAll('[data-edit-index]').forEach(b=>b.onclick=()=>void editMember(result.items[Number(b.dataset.editIndex)]));
    out.querySelectorAll('[data-cancel-index]').forEach(b=>b.onclick=()=>cancelApproval(result.items[Number(b.dataset.cancelIndex)]));
    out.querySelectorAll('[data-delete-index]').forEach(b=>b.onclick=()=>deleteMember(result.items[Number(b.dataset.deleteIndex)]));
