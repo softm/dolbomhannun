@@ -1,4 +1,4 @@
-import {api,currentSession} from './care-member-api.mjs';
+import {api,currentSession,ADMIN_PREVIEW_KEY} from './care-member-api.mjs';
 import {escapeHtml as esc} from './care-photos-common.js';
 import {registrationNameLink} from './care-registration-link.mjs';
 const states={all:'전체',draft:'작성 중',pending:'심사 대기',approved:'승인 완료',needs_info:'보완 요청',rejected:'반려'};
@@ -39,12 +39,19 @@ export async function mountAdminInstitutions(host,{openReview}={}){
   showDialog(`<h2>기관 승인취소</h2><form class="hc-form"><p>${esc(row.institution_name)}의 신청을 심사 대기로 변경하고 해당 기관의 관리 권한을 회수합니다.</p><label>승인취소 사유<textarea name="reason" required maxlength="1000"></textarea></label><p role="status" data-dialog-status></p><div class="hc-actions"><button class="danger" type="submit">승인취소</button><button type="button" class="secondary" data-cancel>닫기</button></div></form>`,body=>void action(()=>api('/api/admin/registrations/'+encodeURIComponent(row.id)+'/cancel-approval',{method:'POST',body:{...body,revision:row.revision}}),'기관 승인을 취소했습니다.'));
  }
  async function loginMember(row){
-  if(busy||!active()||!confirm(`${row.username||row.memberName||row.contact_name} 기관회원으로 임시 로그인하시겠습니까?\n15분 동안 기관회원으로 접속하며, 관리자 계정은 로그아웃됩니다.`))return;
+  if(busy||!active()||!confirm(`${row.username||row.memberName||row.contact_name} 기관회원으로 임시 로그인하시겠습니까?\n새 창에서 15분 동안 기관회원으로 접속합니다. 관리자 기관 목록은 유지됩니다.`))return;
+  const popup=window.open('about:blank','_blank');
+  if(!popup){status.textContent='새 창을 열 수 없습니다. 팝업 허용 후 다시 시도해 주세요.';return;}
   busy=true;
   try{
-   const result=await api('/api/admin/institution-members/'+encodeURIComponent(row.id)+'/login',{method:'POST',body:{userId:row.user_id,confirm:'기관회원 로그인'}});
-   location.replace(result.user.onboarding==='complete'?'care-mypage.html?tab=inbox':'institution-signup.html');
-  }catch(error){status.textContent=error.message;busy=false;}
+   popup.document.body.textContent='기관회원 로그인 중…';
+   const result=await api('/api/admin/institution-members/' +encodeURIComponent(row.id)+'/preview',{method:'POST',body:{userId:row.user_id,confirm:'기관회원 로그인'}});
+   if(!/^[\w-]{43}$/.test(result.previewKey||''))throw Error('임시 로그인 정보를 받지 못했습니다.');
+   if(popup.closed)throw Error('기관회원 로그인 창이 닫혔습니다.');
+   popup.sessionStorage.setItem(ADMIN_PREVIEW_KEY,result.previewKey);
+   popup.location.replace(new URL(result.user.onboarding==='complete'?'care-mypage.html?tab=inbox':'institution-signup.html',location.href).href);
+   status.textContent='기관회원 로그인 창을 열었습니다.';
+  }catch(error){try{popup.close();}catch{}status.textContent=error.message;}finally{busy=false;}
  }
  function deleteMember(row){
   if(busy||!confirm(`${row.username||row.memberName||row.contact_name} 기관회원을 삭제하시겠습니까?\n해당 회원의 모든 기관 가입 신청, 회원정보 및 저장 자료가 삭제되며 복구할 수 없습니다. 기관 자체 및 다른 회원의 자료는 유지됩니다.`))return;
