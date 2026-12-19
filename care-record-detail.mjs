@@ -1,6 +1,7 @@
 import {escapeHtml as esc} from './care-photos-common.js';
 import {saveRecord} from './care-workspace.mjs';
 import {DAYS} from './care-service-facts-model.mjs';
+import {trackPilot} from './care-service-facts.mjs?v=20261121-facts1';
 import {OUTCOMES,consultationQuestions,cleanCall,consultationHistory,latestConsultation,MAX_CALL_HISTORY,cleanVisitDetail,visitForRecord,VISIT_LABELS,VISIT_ITEMS,VISIT_RATINGS} from './care-consultation-model.mjs';
 
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'});
@@ -30,6 +31,7 @@ export function enhanceRecordDetail(form,record){
  const dock=document.createElement('div');dock.className='rd-dock';dock.innerHTML=`<a id="recordPhoneAction" class="rd-phone" href="${esc(validPhone(record.phone)?'tel:'+record.phone:infoHref)}">${validPhone(record.phone)?'전화하기':'연락처 확인'}</a><button type="button" id="recordSave">상담 기록 저장</button>`;
  const message=document.createElement('p');message.setAttribute('role','status');message.className='hc-help';
  form.prepend(tabs);form.append(progress,call,history,visit,more,message,dock);
+ dock.querySelector('a').onclick=()=>{if(record.type==='daycare'&&dock.querySelector('a').href.startsWith('tel:'))void trackPilot('phone',record.institutionId);};
  const phone=check?.querySelector('#consultationPhone');if(phone){const syncPhone=()=>{const a=phone.querySelector('a[href^="tel:"]');if(a){dock.querySelector('a').href=a.href;dock.querySelector('a').textContent='전화하기';}};syncPhone();new MutationObserver(syncPhone).observe(phone,{childList:true,subtree:true});}
  let active=0,draft=record.callDraft||null;
  const fresh=()=>({id:uuid(),confirmedDate:today(),createdAt:Date.now(),updatedAt:Date.now(),conditions:record.useConditions||{days:[],start:'',end:'',needs:''},answers:{},notes:''});
@@ -48,7 +50,7 @@ export function enhanceRecordDetail(form,record){
  function commitCall(){
   try{const item=readCall(false),prior=[...(record.callHistory||[])];if(item.supersedes&&!prior.some(c=>c.id===item.supersedes)){const source=consultationHistory(record).find(c=>c.id===item.supersedes);if(source)prior.push(source);}
    if(prior.length>=MAX_CALL_HISTORY)throw new Error('상담 이력 최대 20건에 도달했습니다. 기존 기록은 삭제되지 않습니다.');
-   record.callHistory=[...prior,item];record.callDraft=null;record.useConditions=item.conditions;if(record.status==='preparing'){record.status='contacted';form.elements.status.value='contacted';}saveRecord(record);draft=null;renderCall();showTab(1);setMessage('상담 기록을 저장했습니다.');
+   record.callHistory=[...prior,item];record.callDraft=null;record.useConditions=item.conditions;if(record.status==='preparing'){record.status='contacted';form.elements.status.value='contacted';}saveRecord(record);if(record.type==='daycare'&&!item.supersedes)void trackPilot('consultation',record.institutionId);draft=null;renderCall();showTab(1);setMessage('상담 기록을 저장했습니다.');
   }catch(err){setMessage(err.message,true);}
  }
  function renderHistory(){
@@ -58,7 +60,7 @@ export function enhanceRecordDetail(form,record){
   history.querySelectorAll('[data-correct]').forEach(b=>b.onclick=()=>{if(draft){setMessage('작성 중인 초안을 먼저 저장해 주세요.',true);showTab(0);return;}const src=entries.find(c=>c.id===b.dataset.correct);draft={...src,id:uuid(),supersedes:src.id,createdAt:Date.now(),updatedAt:Date.now()};record.callDraft=draft;saveRecord(record);renderCall();showTab(0);});
  }
  function renderVisit(){const v=visitForRecord(record);visitEditor.innerHTML=`<h2>방문 일정 및 평가</h2><label>방문 상태<select data-visit-state>${options(VISIT_LABELS,v.state)}</select></label><label>방문 예정일<input type="datetime-local" data-scheduled value="${htmlDate(v.scheduledAt)}"></label><label>실제 방문일<input type="date" data-completed max="${today()}" value="${htmlDate(v.completedAt)}"></label>${Object.entries(VISIT_ITEMS).map(([id,label])=>`<div class="hc-question" data-rating="${id}"><h3>${esc(label)}</h3><label>평가<select>${options(VISIT_RATINGS,v.items[id]?.rating||'unknown')}</select></label><label>방문 소감<textarea maxlength="1000">${esc(v.items[id]?.note||'')}</textarea></label></div>`).join('')}<label>방문 메모 (비공개)<textarea data-visit-notes maxlength="2000">${esc(v.notes)}</textarea></label>`;}
- function saveVisit(){try{const v=cleanVisitDetail({state:visitEditor.querySelector('[data-visit-state]').value,scheduledAt:visitEditor.querySelector('[data-scheduled]').value,completedAt:visitEditor.querySelector('[data-completed]').value,items:Object.fromEntries([...visitEditor.querySelectorAll('[data-rating]')].map(el=>[el.dataset.rating,{rating:el.querySelector('select').value,note:el.querySelector('textarea').value}])),notes:visitEditor.querySelector('[data-visit-notes]').value,updatedAt:Math.max(Date.now(),(record.visitDetail?.updatedAt||0)+1)});record.visitDetail=v;record.visitAt=v.state==='scheduled'?v.scheduledAt:'';form.elements.visitAt.value=record.visitAt;if(v.state==='scheduled'&&record.status!=='completed'){record.status='scheduled';form.elements.status.value=record.status;}saveRecord(record);setMessage('방문 기록을 저장했습니다.');}catch(err){setMessage(err.message,true);}}
+ function saveVisit(){try{const v=cleanVisitDetail({state:visitEditor.querySelector('[data-visit-state]').value,scheduledAt:visitEditor.querySelector('[data-scheduled]').value,completedAt:visitEditor.querySelector('[data-completed]').value,items:Object.fromEntries([...visitEditor.querySelectorAll('[data-rating]')].map(el=>[el.dataset.rating,{rating:el.querySelector('select').value,note:el.querySelector('textarea').value}])),notes:visitEditor.querySelector('[data-visit-notes]').value,updatedAt:Math.max(Date.now(),(record.visitDetail?.updatedAt||0)+1)});const previousState=record.visitDetail?.state;record.visitDetail=v;record.visitAt=v.state==='scheduled'?v.scheduledAt:'';form.elements.visitAt.value=record.visitAt;if(v.state==='scheduled'&&record.status!=='completed'){record.status='scheduled';form.elements.status.value=record.status;}saveRecord(record);if(record.type==='daycare'&&v.state!==previousState&&['scheduled','completed'].includes(v.state))void trackPilot(v.state==='scheduled'?'visit_scheduled':'visit_completed',record.institutionId);setMessage('방문 기록을 저장했습니다.');}catch(err){setMessage(err.message,true);}}
  visitEditor.oninput=e=>{e.stopPropagation();setMessage('방문 기록을 저장해 주세요.');};
  dock.querySelector('button').onclick=()=>active===0?commitCall():active===2?saveVisit():showTab(0);
  form.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();dock.querySelector('button').click();},true);
