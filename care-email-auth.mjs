@@ -7,7 +7,7 @@ const root=document.getElementById('hcContent');
 const params=new URLSearchParams(location.search);
 const isAdmin=params.get('kind')==='admin';
 const returnTo=safeReturn(params.get('return'));
-const loginUrl=`care-account.html?kind=${isAdmin?'admin':'institution'}&return=${encodeURIComponent(returnTo)}`;
+const loginUrl=`care-account.html?kind=${isAdmin?'admin&admin=1':'institution'}&return=${encodeURIComponent(returnTo)}`;
 const usernameField='<label>아이디<input name="username" required minlength="4" maxlength="32" pattern="[a-zA-Z0-9][a-zA-Z0-9_.-]{3,31}" autocomplete="username" placeholder="영문·숫자 4~32자"></label>';
 const emailField='<label>이메일 주소<input type="email" name="email" required maxlength="254" autocomplete="email" placeholder="name@example.com"></label>';
 const codeField='<label>인증번호<input type="text" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6자리 숫자" aria-describedby="emailCodeStatus"></label>';

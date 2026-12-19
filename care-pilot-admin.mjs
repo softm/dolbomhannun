@@ -14,5 +14,5 @@ async function render(){
  host.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>task(b,async()=>{const editor=document.getElementById('pilotEditor');editor.hidden=false;await mountFactsEditor(editor,b.dataset.edit,{operator:true});editor.scrollIntoView({behavior:'smooth',block:'start'});}));
  host.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>task(b,async()=>{try{await navigator.clipboard.writeText(`https://dolbomhannun.kr/care-pilot.html?src=${b.dataset.copy}`);notice('안내 링크를 복사했습니다.');}catch{notice('복사하지 못했습니다. 위 안내 주소를 선택해 복사해 주세요.',true);}}));
 }
-try{const data=await refreshSession();if(!data?.isAdmin)host.innerHTML='<section class="hc-card"><h2>운영자 로그인이 필요합니다</h2><a class="hc-action" href="care-account.html?return=care-pilot-admin.html">로그인</a></section>';else await render();}catch(e){notice(e.message,true);}finally{finishLoading();}
+try{const data=await refreshSession();if(!data?.isAdmin)host.innerHTML='<section class="hc-card"><h2>운영자 로그인이 필요합니다</h2><a class="hc-action" href="care-account.html?admin=1&kind=admin&return=care-pilot-admin.html">로그인</a></section>';else await render();}catch(e){notice(e.message,true);}finally{finishLoading();}
 /** SOFTM-KEY END */
