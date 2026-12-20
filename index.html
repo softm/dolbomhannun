@@ -701,6 +701,11 @@ function activateRegionSearchScope(province,city){
  careRegionSearchScope=scope;void showRegionOutline(scope);return scope;
 }
 function clearRegionSearchScope(){careRegionSearchScope=null;clearRegionOutline()}
+function resetCurrentLocationRegion(){
+ $('province').value='';updateCities();$('city').value='';
+ params.delete('p');params.delete('c');CareAdvancedSearch.updateFilterUrl({p:'',c:''});
+ clearRegionSearchScope();globalThis.CareRegionEntry?.sync();clearTimeout(refreshTimer);
+} // SOFTM-LOCATION-RESET-REGION: 명시적인 현위치 조회는 이전 시도·시군구 조건과 행정구역 고정을 해제
 function fitRegionSearchScope(scope){
  if(!mapReady||!scope)return false;const box=MapViewportSearch.regionBounds(scope.province,scope.city);if(!box)return false;
  skipIdleUntil=Date.now()+1800;map.fitBounds(new window.naver.maps.LatLngBounds(new window.naver.maps.LatLng(box[1],box[0]),new window.naver.maps.LatLng(box[3],box[2])),{top:55,right:42,bottom:55,left:42});
@@ -1185,6 +1190,7 @@ function setBase(v,label,pan=true,isCurrent=false){basePoint=v;if(baseMarker)bas
 /** SOFTM-LOCATION START 날짜:20260905 : 모바일 위치 지연을 권한 거절로 오인하지 않고 조회 취소와 재시도를 함께 처리 */
 async function useCurrentLocation(initial=false,fallbackToMap=false,grantedPoint=null){ // SOFTM-LOCATION-FOLLOW 날짜:20260924 : 권한 허용으로 얻은 좌표를 재요청 없이 주변 조회에 사용
  const button=$('locateBtn');if(!mapReady||button.disabled)return;
+ if(!initial)resetCurrentLocationRegion();
  const query=beginCareQuery();globalThis.CareRegionEntry?.automatic();button.disabled=true;button.setAttribute('aria-busy','true');CareLocation.hideNotice();
  /** SOFTM-INITIAL-LOADING START 날짜:20261026 : 첫 위치 확인부터 주변 기관 목록 완성까지 하나의 연속된 진행 상태로 표시 */
  if(initial){initialLocationViewport=careViewportKey();clearTimeout(refreshTimer);showLoading('현재 위치를 확인하는 중','위치를 확인한 뒤 주변 기관을 조회합니다.',true);setStatus('현재 위치 확인 중','지도에서 지역을 이동하거나 바로 검색할 수 있습니다.')}else showLoading('현재 위치를 확인하는 중','공식 데이터 목록은 이미 사용할 수 있습니다.');
@@ -1626,7 +1632,7 @@ function bindDetailClose(){
   closeDetail();
  };
 }
-function bindEvents(){$('province').onchange=()=>{updateCities();searchByControls()};$('city').onchange=searchByControls;$('searchBtn').onclick=()=>searchByControls(true);$('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();searchByControls(true)}};$('sort').onchange=applySort;$('vacancyOnly').onchange=e=>void toggleVacancyFilter(e.target.checked);$('compareClose').onclick=closeCompare;$('compareExcel').onclick=downloadCompareExcel;$('compareLayer').onclick=e=>{if(e.target===$('compareLayer'))closeCompare()};$('shareBtn').onclick=shareState;$('locateBtn').onclick=()=>useCurrentLocation(false);$('zoomInBtn').onclick=()=>mapReady&&map.setZoom(Math.min(19,map.getZoom()+1),true);$('zoomOutBtn').onclick=()=>mapReady&&map.setZoom(Math.max(7,map.getZoom()-1),true);bindDetailClose();document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>toggleMultiFilter(b.dataset.filter,b.dataset.value));document.addEventListener('keydown',closePopupOnEscape)} // SOFTM-VACANCY-FILTER 날짜:20261205 : 상단 일괄표시 체크 대신 남은자리 검색 스위치 연결 // SOFTM-SEARCH-MAP-SCROLL 날짜:20260907 : 조회 버튼과 Enter 완료 후에만 결과 지도로 이동 // SOFTM-POPUP-ESC 날짜:20260904 : 비교표뿐 아니라 기관 상세도 Esc로 닫을 수 있도록 연결 // SOFTM-BASKET-ROUTE 날짜:20260904 : 방문 경로 대상을 비교함 순서로 통일 // SOFTM-WORKSPACE 날짜:20260905 : 담은 기관의 상세 선택과 검색 체크를 분리하고 새 작업 화면을 연결
+function bindEvents(){$('province').onchange=()=>{updateCities();searchByControls()};$('city').onchange=searchByControls;$('searchBtn').onclick=()=>searchByControls(true);$('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();searchByControls(true)}};$('sort').onchange=applySort;$('vacancyOnly').onchange=e=>void toggleVacancyFilter(e.target.checked);$('compareClose').onclick=closeCompare;$('compareExcel').onclick=downloadCompareExcel;$('compareLayer').onclick=e=>{if(e.target===$('compareLayer'))closeCompare()};$('shareBtn').onclick=shareState;$('locateBtn').onclick=()=>useCurrentLocation(false,true);$('zoomInBtn').onclick=()=>mapReady&&map.setZoom(Math.min(19,map.getZoom()+1),true);$('zoomOutBtn').onclick=()=>mapReady&&map.setZoom(Math.max(7,map.getZoom()-1),true);bindDetailClose();document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>toggleMultiFilter(b.dataset.filter,b.dataset.value));document.addEventListener('keydown',closePopupOnEscape)} // SOFTM-VACANCY-FILTER 날짜:20261205 : 상단 일괄표시 체크 대신 남은자리 검색 스위치 연결 // SOFTM-SEARCH-MAP-SCROLL 날짜:20260907 : 조회 버튼과 Enter 완료 후에만 결과 지도로 이동 // SOFTM-POPUP-ESC 날짜:20260904 : 비교표뿐 아니라 기관 상세도 Esc로 닫을 수 있도록 연결 // SOFTM-BASKET-ROUTE 날짜:20260904 : 방문 경로 대상을 비교함 순서로 통일 // SOFTM-WORKSPACE 날짜:20260905 : 담은 기관의 상세 선택과 검색 체크를 분리하고 새 작업 화면을 연결
 /** SOFTM-PHOTO-SELECT START 날짜:20260910 : 같은 이름의 기관을 잘못 열지 않고 사진에서 고른 기관기호로 최초 진입 */
 let initialPhotoEntry=null,initialPhotoVersion=-1,initialPhotoBrowse=false;
 function preparePhotoInstitution(){
@@ -1825,7 +1831,7 @@ function bootUnselected(){
  /** SOFTM-QUICK-START-REMOVE 날짜:20261126 : 기존 검색·위치 조작과 중복되는 첫 방문 안내 카드는 표시하지 않음 */
  $('searchBtn').onclick=()=>categoryPicker.open();$('q').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();categoryPicker.open()}});
  $('zoomInBtn').onclick=()=>{if(mapReady){neutralViewportChosen=true;map.setZoom(map.getZoom()+1)}};$('zoomOutBtn').onclick=()=>{if(mapReady){neutralViewportChosen=true;map.setZoom(map.getZoom()-1)}};
- $('locateBtn').onclick=async()=>{if(!mapReady)return;try{const point=await CareLocation.request();neutralViewportChosen=true;map.setCenter(new naver.maps.LatLng(point.lat,point.lng));map.setZoom(14);setStatus('내 주변','필요한 돌봄 유형을 선택해 주세요.')}catch(error){CareLocation.showNotice(error,()=>$('locateBtn').click())}};
+ $('locateBtn').onclick=async()=>{if(!mapReady)return;resetCurrentLocationRegion();try{const point=await CareLocation.request();neutralViewportChosen=true;map.setCenter(new naver.maps.LatLng(point.lat,point.lng));map.setZoom(14);setStatus('내 주변','필요한 돌봄 유형을 선택해 주세요.')}catch(error){CareLocation.showNotice(error,()=>$('locateBtn').click())}};
  if(!CareListMode.isList())loadNaver(); // SOFTM-LIST-MODE 날짜:20260930 : 유형 선택 전 목록에서도 지도 SDK는 지연
 }
 /** SOFTM-TYPE-ENTRY END */
