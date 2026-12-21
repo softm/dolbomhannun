@@ -35,7 +35,7 @@
   const url=new URL(value),explicit=url.searchParams.get('type');
   if(valid(explicit))return explicit;
   // 과거 유형 없는 공유·기관 링크는 기존 주야간보호 해석을 보존합니다.
-  if(!explicit&&(url.searchParams.has('institution')||url.searchParams.has('basket')||new URLSearchParams(url.hash.slice(1)).has('basket')))return 'daycare';
+  if(!explicit&&(url.searchParams.get('match')==='1'||url.hash==='#match'||url.searchParams.has('institution')||url.searchParams.has('basket')||new URLSearchParams(url.hash.slice(1)).has('basket')))return 'daycare'; // SOFTM-MATCH-LINK 날짜:20261221 : 유형 없는 맞춤찾기 팝업 링크도 주야간보호로 바로 열기
   try{const saved=storage?.getItem(key);if(valid(saved))return saved;}catch{}
   return null;
  }

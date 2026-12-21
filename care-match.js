@@ -1,5 +1,17 @@
 import { saveConditions, conditions as sharedConditions } from './care-workspace.mjs'; // SOFTM-MEMBERS 날짜:20261120 : 지도 간편 조건과 맞춤 찾기 조건을 공유
 import { searchTools } from './search-tools.js?v=20260911-mapfirst1'; // SOFTM-SEARCH-TOOLS 날짜:20260911 : 검색 보조 기능의 배치 위치를 공유
+/** SOFTM-MATCH-LINK START 날짜:20261221 : 맞춤찾기 팝업을 주소 링크로 바로 열고 닫을 때 주소를 정리 */
+export function matchLinkRequested(search, hash) {
+    return new URLSearchParams(search || '').get('match') === '1' || String(hash || '') === '#match';
+}
+export function matchLinkUrl(href, open) {
+    const url = new URL(href);
+    if (open) url.searchParams.set('match', '1');
+    else url.searchParams.delete('match');
+    if (url.hash === '#match') url.hash = '';
+    return url;
+}
+/** SOFTM-MATCH-LINK END */
 /** SOFTM-CARE-MATCH START 날짜:20260910 : 짧은 질문으로 중요 조건을 받고 기존 검색 결과를 제외하거나 재정렬하지 않은 채 선택 근거를 제공 */
 const { criteriaFor, analyzeMatch, renderConditions } = await import(`./care-insights.js?v=20260910-match1&attempt=${new URL(import.meta.url).searchParams.get('attempt') || '0'}`);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -204,8 +216,18 @@ export function mount(config) {
         } catch { if (generation === dialogGeneration && dialog.open) setStatus('지역 목록을 불러오지 못했습니다. 다음 버튼을 눌러 다시 시도해 주세요.'); return false; }
         finally { if (generation === dialogGeneration) { regionLoading = false; controls(); } }
     }
+    function syncMatchLink(open) {
+        try {
+            const href = globalThis.location?.href;
+            if (!href) return;
+            const next = matchLinkUrl(href, open);
+            if (next.href !== href) globalThis.history.replaceState(globalThis.history.state, '', next);
+        } catch {}
+    }
     // SOFTM-MATCH-UNIFIED 날짜:20261211 : 지도 팝업과 전체 화면이 같은 한 화면 입력·분석 기능을 사용
     async function open() {
+        if (dialog.open) return;
+        syncMatchLink(true);
         dialog.classList.add('care-match-unified');dialog.querySelector('footer').hidden=true;dialog.querySelector('.care-match-step').hidden=true;dialog.querySelector('.care-match-status').hidden=true;
         body.replaceChildren();const frame=document.createElement('iframe');frame.title='맞춤찾기 주소와 거리 조건';frame.src=`care-analysis.html?type=${encodeURIComponent(config.type)}&embedded=1`;frame.allow='geolocation';body.append(frame);dialog.showModal();
     }
@@ -240,10 +262,11 @@ export function mount(config) {
     dialog.querySelector('[data-match-close]').addEventListener('click', close);
     dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
     dialog.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
-    dialog.addEventListener('close', () => start.focus({ preventScroll: true }));
+    dialog.addEventListener('close', () => { syncMatchLink(false); start.focus({ preventScroll: true }); });
     start.addEventListener('click', () => void open());
     globalThis.CareData.manifest().then(value => { manifest = value; invalidate(); }).catch(() => {});
     refresh();
+    if (matchLinkRequested(globalThis.location?.search, globalThis.location?.hash)) void open();
     return { refresh, context, open };
 }
 /** SOFTM-CARE-MATCH END */
