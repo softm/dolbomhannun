@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -31,5 +32,42 @@ test('map page auto-opens the match dialog from the link and keeps versions alig
   assert.match(index, /map-experience\.js\?v=20261221-match-link1/);
   assert.match(index, /care-category-picker\.js\?v=20261221-match-link1/);
   assert.match(picker, /url\.searchParams\.get\('match'\)==='1'\|\|url\.hash==='#match'/);
-  assert.match(sw, /hannun-pwa-shell-20261221-match-link1-/);
+  assert.match(sw, /hannun-pwa-shell-20261221-match-link2-/);
+});
+
+test('match navigation bypasses stale HTML without changing ordinary navigation or offline fallback', async () => {
+  const listeners = {}, writes = [], loads = [];
+  const origin = 'https://dolbomhannun.kr';
+  let offline = false;
+  runInNewContext(read('sw.js'), {
+    URL, importScripts() {},
+    self: { location: new URL('/sw.js', origin), addEventListener(type, fn) { listeners[type] = fn; } },
+    caches: {
+      open: async () => ({ put: async key => writes.push(key), add: async key => writes.push(key) }),
+      match: async key => key === origin + '/' ? 'offline shell' : undefined
+    },
+    fetch: async (request, options) => {
+      loads.push(options?.cache);
+      if (offline) throw Error('offline');
+      return { ok: true, clone: () => ({}), version: options?.cache === 'reload' ? 'new' : 'old' };
+    }
+  });
+  function visit(path) {
+    let result;
+    listeners.fetch({ request: { method: 'GET', mode: 'navigate', url: origin + path },
+      respondWith(value) { result = value; } });
+    return result;
+  }
+  assert.equal((await visit('/?match=1')).version, 'new');
+  assert.equal((await visit('/index.html?type=facility&match=1')).version, 'new');
+  await visit('/?match=0');
+  await visit('/care-account.html');
+  assert.deepEqual(loads, ['reload', 'reload', undefined, 'reload']);
+  let precache;
+  listeners.message({ data: { type: 'PRECACHE_URLS', urls: [origin + '/?match=1&q=private'] },
+    waitUntil(value) { precache = value; } });
+  await precache;
+  assert.deepEqual(writes, [origin + '/', origin + '/index.html', origin + '/', origin + '/care-account.html']);
+  offline = true;
+  assert.equal(await visit('/?match=1'), 'offline shell');
 });
