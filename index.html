@@ -203,6 +203,16 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <link rel="stylesheet" href="care-consultation-request.css?v=20261221-right1">
 </head>
 <body class="stitch-desktop care-map-page care-region-pending" data-care-workspace="search" data-care-view="list">
+<script>
+// 링크 진입은 지도 스크립트와 기관 데이터 로딩에 앞서 시작한다.
+const directMatchEntry = new URLSearchParams(location.search).get('match') === '1' || location.hash === '#match';
+const directMatchType = directMatchEntry ? CareCategoryPicker.resolve(location.href) : null;
+if (directMatchType) {
+ import('./care-match-dialog.js?v=20261221-first1')
+  .then(module => module.matchDialog(directMatchType))
+  .catch(error => console.warn('맞춤찾기 초기 로딩 실패', error));
+}
+</script>
   <div class="hannun-startup" id="hannunStartup" role="status" aria-live="polite" aria-label="돌봄한눈 시작 화면"><div class="hannun-startup__card"><span class="hannun-startup__mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="m6 13 14-7 14 7-14 7Z"/><path d="m6 20 14 7 14-7M6 27l14 7 14-7"/></svg></span><strong>돌봄한눈</strong><p>서비스를 준비하고 있어요</p><span class="hannun-startup__track" aria-hidden="true"><i></i></span></div></div><script>(()=>{const e=document.getElementById('hannunStartup'),s=performance.now();let d=false;const r=()=>[...document.querySelectorAll('link[data-hannun-style]')].every(l=>l.rel==='stylesheet'&&l.sheet);const f=(force=false)=>{if(d)return;if(!force&&!r()){setTimeout(f,50);return}d=true;setTimeout(()=>{e.classList.add('is-ready');setTimeout(()=>e.remove(),320)},Math.max(0,360-(performance.now()-s)))};if(document.readyState==='complete')f();else addEventListener('load',()=>f(),{once:true});setTimeout(()=>f(true),8000)})();</script> <!-- SOFTM-REGION-ENTRY 날짜:20260913 : 자료 로딩 중에도 임의 전국 지도를 노출하지 않고 지역 진입 화면을 준비 -->
 <!-- SOFTM-STITCH-DESKTOP START 날짜:20260914 : 지도 탐색 중 브랜드와 이용 안내에 바로 접근하도록 원본 헤더를 연결 -->
 <header class="stitch-app-header"><a class="stitch-brand" href="index.html"><img class="stitch-brand-icon" src="assets/brand/dolbom-hannun-icon-20261122-tight.png" width="36" height="36" alt=""><!-- SOFTM-BRAND-TIGHT 날짜:20261122 : 표시 상자는 유지하고 원판 여백을 줄인 로고를 지도 헤더에 적용 --><strong>돌봄한눈</strong><span>전국 요양·돌봄기관 지도</span></a><a class="stitch-guide" href="service-guide.html">이용 가이드</a></header> <!-- SOFTM-SERVICE-GUIDE 날짜:20260925 : 지도에서 기존 설명형 인덱스 안내로 다시 이동할 수 있게 연결 -->
@@ -309,7 +319,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <script src="map-marker-placement.js?v=20260930-1"></script> <!-- SOFTM-MARKER-PLACEMENT 날짜:20260930 : 이름표가 위쪽 충돌만으로 숨지 않도록 주변 배치 계산을 먼저 연결 -->
 <script src="map-marker-labels.js?v=20261121-saved1"></script> <!-- SOFTM-SAVED-MARKER 날짜:20261121 : 마커 생성·선택·복원 시 담기 배지 동기화 -->
 <script src="care-route-report.js?v=20261215-detachedfix9"></script>
-<script src="map-experience.js?v=20261221-match-link1"></script> <!-- SOFTM-BASKET-REMOVE 날짜:20261206 : 비교함에서 제거한 기관이 계정 저장본 병합 후 다시 나타나지 않도록 삭제 상태 보존 -->
+<script src="map-experience.js?v=20261221-first1"></script> <!-- SOFTM-BASKET-REMOVE 날짜:20261206 : 비교함에서 제거한 기관이 계정 저장본 병합 후 다시 나타나지 않도록 삭제 상태 보존 -->
 <!-- SOFTM-MAP-EXPERIENCE END -->
 <!-- SOFTM-LIST-MODE START 날짜:20260930 : 기존 지도와 별개인 목록 탐색 모드를 공용 상태에 연결 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-list-mode.css?v=20261211-saved-layout1"> <!-- SOFTM-LIST-COST-STAT 날짜:20261206 : 독립 목록 카드의 정원·인력·예상금액을 한 비교행으로 배치 -->
@@ -340,7 +350,7 @@ const CATEGORY_ORDER=['facility','daycare','home-care','home-nursing','home-bath
 let MANIFEST={},CONFIG; // SOFTM-DATA-UNIFIED 날짜:20260904 : 두 지도가 동일한 수집 JSON을 읽어 목록·평가·인력이 따로 갱신되지 않도록 통일
 const params=new URLSearchParams(location.search),requested=params.get('type');
 let categoryStorage;try{categoryStorage=localStorage;}catch{} // SOFTM-TYPE-ENTRY 날짜:20260911 : 저장소 차단 환경에서도 첫 선택을 제공
-const TYPE=CareCategoryPicker.resolve(location.href,categoryStorage); // SOFTM-TYPE-ENTRY 날짜:20260911 : URL·직접 선택 기록이 없으면 유형 미선택으로 시작
+const TYPE=directMatchType || CareCategoryPicker.resolve(location.href,categoryStorage); // SOFTM-TYPE-ENTRY 날짜:20260911 : URL·직접 선택 기록이 없으면 유형 미선택으로 시작
 const PUBLIC_ORIGIN='https://dolbomhannun.kr'; // SOFTM-DOMAIN-MIGRATION 날짜:20261124 : 공유·검색 대표 주소를 새 공식 도메인으로 고정
 /** SOFTM-SEO-LANDING START 날짜:20260903 : 검색용 정적 소개 페이지와 실제 지도 공유 주소를 유형별로 정확히 연결 */
 const SEARCH_LABELS={facility:'요양원·공동생활가정',daycare:'주·야간보호센터','home-care':'방문요양센터','home-nursing':'방문간호센터','home-bath':'방문목욕기관','short-stay':'단기보호센터','welfare-equipment':'복지용구사업소',dementia:'치매전담형 기관','nursing-hospital':'요양병원(의료기관)'}; // SOFTM-CARE-CATEGORIES 날짜:20260904 : 기본 급여·특화 유형·의료기관의 분류와 표시 범위를 일치
@@ -1954,7 +1964,7 @@ function initCareListMode(){
 /** SOFTM-TYPE-BOOT START 날짜:20260911 : 선택한 유형이 있을 때만 기관 데이터를 불러오고 재방문 유형을 URL에 반영 */
 async function boot(){
  if(!TYPE){bootUnselected();return;}
- initWelcomeAd(); // SOFTM-WELCOME-MAP 날짜:20261129 : 선택한 유형의 데이터 다운로드를 기다리지 않고 지도 시작과 배너를 먼저 제공
+ if(!directMatchEntry) initWelcomeAd(); // SOFTM-WELCOME-MAP 날짜:20261129 : 선택한 유형의 데이터 다운로드를 기다리지 않고 지도 시작과 배너를 먼저 제공
  if(!CATEGORY_ORDER.includes(requested)){params.set('type',TYPE);const url=new URL(location.href);url.searchParams.set('type',TYPE);history.replaceState(null,'',url);}MANIFEST=await CareData.manifest();CONFIG=MANIFEST[TYPE];renderNav();initMeta();syncVacancyFilterAvailability();updateSeo();bindEvents();await loadCategoryData();initFilters();restoreState();await prepareVacancyCards();await restoreVacancyFilter();preparePhotoInstitution();advancedSearch=await CareAdvancedSearch.mount({host:$('advancedSearch'),type:TYPE,rows:DATA,resultTarget:document.querySelector('.layout'),onChange:refreshAfterFilterClick,region:()=>({province:$('province').value,city:$('city').value})});CareResultSort.mount({select:$('sort'),center:()=>mapReady?{lat:map.getCenter().lat(),lng:map.getCenter().lng()}:null,coord:cachedCoord,apply:applySort});CareMapExperience.init({type:TYPE,source:CONFIG.source,sourceDate:CONFIG.sourceDate,match:careMatchAdapter(),rows:()=>DATA,savedSummary:careListEvidenceHtml,savedCard:(row,index)=>careResultCardHtml(row,index,true),compare:compareSelected,basketMap:careBasketAdapter(),mobileFocus:focusMobileRow,scrollDetail:updateDetailFromScroll,detail:focusCenter,savedDetail:id=>{const row=DATA.find(item=>String(item.i)===String(id));if(row)location.assign('care-facility.html?'+new URLSearchParams({type:TYPE,id:String(row.i),section:'top'}));},closeDetail,resumeSearch:resumeInitialCareSearch,resizeMap:()=>{if(!mapReady)return;const center=map.getCenter();clearTimeout(refreshTimer);skipIdleUntil=Math.max(skipIdleUntil,Date.now()+1200);window.naver.maps.Event.trigger(map,"resize");map.setCenter(center)}});StitchControls.mount({phone:async id=>{const row=DATA.find(item=>item.i===id);return row?basicField((await fetchOfficialTab(row,11)).fields,['전화']):''}});initCareListMode();applyFilters();initCareRegionEntry();if(CareListMode.isList()){if(defaultCurrentLocationEntry()){if(params.get('workspace')==='saved'){deferredInitialListSearch=true;await refreshCareList();}else await startInitialListSearch();}else await refreshCareList();if(params.get('start')==='current'){const url=new URL(location.href);url.searchParams.delete('start');history.replaceState(history.state,'',url);}if(initialPhotoEntry&&!params.has('detail'))focusCenter(initialPhotoEntry.i);}else showInitialPhotoPreview();initCareAds();initExpandedCareAds();if(!CareListMode.isList())loadNaver();mountCategoryPicker();restoreLinkedDetail()} // SOFTM-VACANCY-CARD 날짜:20261206 : 지원 유형은 첫 카드 렌더 전에 공석 인덱스를 준비 // SOFTM-LOCATION-BEFORE-TYPE 날짜:20261126 : 위치 버튼에서 시작한 첫 방문은 유형 선택 직후 실제 지역·거리순 목록으로 이어짐
 /** SOFTM-MAP-EXPERIENCE END */
 boot().catch(error=>{hideLoading();$('list').innerHTML=`<div class="empty">${esc(error.message)}</div>`;setStatus('데이터 로드 실패',error.message)});
