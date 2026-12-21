@@ -2,7 +2,7 @@ import './care-call-record.mjs?v=20261221-photo-split1';
 import './care-guest-records.mjs';
 import './care-institution-alerts.mjs';
 /** SOFTM-MEMBERS START 날짜:20261120 : 지도·맞춤·담기·상담에 같은 메뉴와 계정 진입점 제공 */
-import { mountCareAccountMenu } from './care-account-menu.mjs?v=20261221-login-viewport1';
+import { mountCareAccountMenu } from './care-account-menu.mjs?v=20261221-logout-viewport1';
 import { refreshSession, currentSession, api, isAdminPreviewWindow, returnFromAdminPreview } from './care-member-api.mjs';
 import { TYPES, snapshot, applySnapshot, mergeSnapshots, switchOwner } from './care-workspace.mjs';
 import { escapeHtml as esc } from './care-photos-common.js';
