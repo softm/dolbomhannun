@@ -25,11 +25,14 @@ test('opening the popup records a shareable link and closing removes it without 
 });
 
 test('map page auto-opens the match dialog from the link and keeps versions aligned', () => {
-  const match = read('care-match.js'), map = read('map-experience.js'), index = read('index.html'), sw = read('sw.js'), picker = read('care-category-picker.js');
-  assert.match(match, /if \(matchLinkRequested\(globalThis\.location\?\.search, globalThis\.location\?\.hash\)\) void open\(\)/);
+  const match = read('care-match-dialog.js'), map = read('map-experience.js'), index = read('index.html'), sw = read('sw.js'), picker = read('care-category-picker.js');
+  const entry = index.indexOf("import('./care-match-dialog.js?v=20261221-first1')");
+  assert.ok(entry > 0 && entry < index.indexOf('src="care-data.js'));
+  assert.ok(read('care-match.js').includes("from './care-match-dialog.js?v=20261221-first1'"));
+  assert.match(match, /if \(matchLinkRequested\(globalThis\.location\?\.search, globalThis\.location\?\.hash\)\) open\(\)/);
   assert.match(match, /dialog\.addEventListener\('close', \(\) => \{ syncMatchLink\(false\);/);
-  assert.match(map, /care-match\.js\?v=20261221-match-link1/);
-  assert.match(index, /map-experience\.js\?v=20261221-match-link1/);
+  assert.match(map, /care-match\.js\?v=20261221-first1/);
+  assert.match(index, /map-experience\.js\?v=20261221-first1/);
   assert.match(index, /care-category-picker\.js\?v=20261221-match-link1/);
   assert.match(picker, /url\.searchParams\.get\('match'\)==='1'\|\|url\.hash==='#match'/);
   assert.match(sw, /hannun-pwa-shell-20261221-match-link2-/);
