@@ -21,3 +21,16 @@ test('login validation and SNS errors use shared toast without changing other fo
  assert.match(source,/button\.onclick=\(\)=>loginTask\(button,async\(\)=>\{const result=await startSocial/);
  assert.match(source,/if\(!showAccountToast\(message\)\)notice\(message,true\)/);
 });
+
+test('Android login restores the search mode from root and index links', async()=>{
+ const {nativeSearchReturn}=await import('../care-member-api.mjs');
+ const origin='https://dolbomhannun.kr';
+ for(const [input,expected] of [
+  ['/?mode=list&type=daycare&q=test','/index.html?mode=list&type=daycare&q=test'],
+  ['/index.html?type=facility&mode=map','/index.html?type=facility&mode=map'],
+  ['/?mode=list&detail=1&workspace=saved&match=1','/index.html?mode=list'],
+  ['/?type=home-care','/index.html?type=home-care'],
+  ['//example.org/index.html?mode=list','/index.html'],
+  ['care-account.html','/index.html']
+ ])assert.equal(nativeSearchReturn(input,origin),expected);
+});

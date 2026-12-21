@@ -39,12 +39,24 @@ const SOCIAL_PROOF=/^[A-Za-z0-9_-]{43}$/;
 const NATIVE_AUTH_STORAGE='careNativeAuth:v1';
 const encodeSocialProof=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const nativeAndroidApp=()=>typeof navigator!=='undefined'&&navigator.userAgent.includes('AdMobNative/1')&&location.origin==='https://dolbomhannun.kr';
-async function finishSocial(code,verifier,returnTo) {
+// Android 앱의 루트 지도 주소도 기존 복귀 주소 검사를 통과하도록 정규화한다.
+export function nativeSearchReturn(value,origin) {
+ try {
+  const url=new URL(value||'/index.html',origin);
+  if(url.origin!==origin||!['/','/index.html'].includes(url.pathname))return '/index.html';
+  for(const key of ['workspace','detail','institution','browse','match','photoInstitution','adminPreview'])url.searchParams.delete(key);
+  return '/index.html'+url.search;
+ } catch {return '/index.html';}
+}
+async function finishSocial(code,verifier,returnTo,native=false) {
  if(!SOCIAL_PROOF.test(code)||!SOCIAL_PROOF.test(verifier))throw new Error('잘못된 인증 응답입니다.');
  const exchanged=await fetch(`${ACCOUNT_BASE}/api/connect/exchange`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({site:'homecare',origin:location.origin,code,verifier}),cache:'no-store'}),value=await exchanged.json().catch(()=>({}));
  if(!exchanged.ok||!SOCIAL_PROOF.test(value.accessToken||''))throw new Error(value.message||'한눈 계정 로그인을 완료하지 못했습니다.');
  const result=await api('/api/auth/common',{method:'POST',body:{accessToken:value.accessToken}});acceptSession(result);
- location.href=result.user.onboarding==='complete'?safeReturn(returnTo):`care-account.html?view=complete&return=${encodeURIComponent(safeReturn(returnTo))}`;
+ const destination=native?nativeSearchReturn(returnTo,location.origin):safeReturn(returnTo);
+ const next=result.user.onboarding==='complete'?destination:`care-account.html?view=complete&return=${encodeURIComponent(destination)}`;
+ if(native)location.replace(next);
+ else location.href=next;
  return result;
 }
 export async function startSocial(provider,returnTo='care-account.html') {
@@ -55,7 +67,7 @@ export async function startSocial(provider,returnTo='care-account.html') {
   const verifier=encodeSocialProof(crypto.getRandomValues(new Uint8Array(32))),challenge=encodeSocialProof(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)))),requestId=encodeSocialProof(crypto.getRandomValues(new Uint8Array(32)));
   const connect=new URL('/connect',ACCOUNT_BASE);connect.search=new URLSearchParams({site:'homecare',origin:location.origin,challenge,request:requestId,provider,...(nativeApp?{transport:'android'}:{})});
   if(nativeApp){
-   localStorage.setItem(NATIVE_AUTH_STORAGE,JSON.stringify({requestId,verifier,returnTo:safeReturn(returnTo),createdAt:Date.now()}));
+   localStorage.setItem(NATIVE_AUTH_STORAGE,JSON.stringify({requestId,verifier,returnTo:nativeSearchReturn(returnTo,location.origin),createdAt:Date.now()}));
    location.assign(connect.href);
    return {nativePending:true};
   }
@@ -73,9 +85,9 @@ export async function resumeNativeSocial() {
  if(!pending||!SOCIAL_PROOF.test(pending.requestId)||pending.requestId!==request||!SOCIAL_PROOF.test(pending.verifier)||!Number.isFinite(pending.createdAt)||Date.now()-pending.createdAt<0||Date.now()-pending.createdAt>300000)throw new Error('로그인 요청이 만료됐습니다. 다시 시도해 주세요.');
  if(error==='cancelled')throw new Error('로그인을 취소했습니다.');
  if(error||!SOCIAL_PROOF.test(code))throw new Error('로그인을 완료하지 못했습니다. 다시 시도해 주세요.');
- return finishSocial(code,pending.verifier,pending.returnTo);
+ return finishSocial(code,pending.verifier,pending.returnTo,true);
 }
-export function safeReturn(value){try{const url=new URL(value||'care-account.html',location.href);return url.origin===location.origin&&/\/(?:index|care-[\w-]+|institution-[\w-]+)\.html$/.test(url.pathname)?url.pathname+url.search+(url.pathname.endsWith('/care-account.html')&&url.hash==='#careRecipient'?'#careRecipient':''):'care-account.html';}catch{return 'care-account.html';}} // SOFTM-RECIPIENT-RETURN 날짜:20261121 : 로그인 뒤 명시적인 대상자 입력 위치만 보존하며 외부 주소와 기타 해시는 계속 차단
+export function safeReturn(value){try{const url=new URL(value||'care-account.html',location.href);if(url.pathname==='/'&&url.origin===location.origin&&nativeAndroidApp())return nativeSearchReturn(url.href,location.origin);return url.origin===location.origin&&/\/(?:index|care-[\w-]+|institution-[\w-]+)\.html$/.test(url.pathname)?url.pathname+url.search+(url.pathname.endsWith('/care-account.html')&&url.hash==='#careRecipient'?'#careRecipient':''):'care-account.html';}catch{return 'care-account.html';}} // SOFTM-RECIPIENT-RETURN 날짜:20261121 : 로그인 뒤 명시적인 대상자 입력 위치만 보존하며 외부 주소와 기타 해시는 계속 차단
 export async function saveBlob(blob,name,options={}){
  const nativeSave=typeof globalThis.hannunSaveFile==='function'
   ? globalThis.hannunSaveFile
