@@ -18,7 +18,7 @@ export function mountCareAccountMenu(){
   get currentUser(){return memberIdentity(currentSession())},
   ready:refreshSession,
   subscribe(callback){const listener=event=>callback(memberIdentity(event.detail));addEventListener('care:session',listener);callback(this.currentUser);return()=>removeEventListener('care:session',listener)},
-  login(){const url=new URL('care-account.html',location.href);url.searchParams.set('return',location.pathname+location.search);location.assign(url.href);return new Promise(()=>{})},
+  login(){const url=new URL('care-account.html',location.href);url.searchParams.set('return',globalThis.careLoginReturnPath?.()||(location.pathname+location.search));location.assign(url.href);return new Promise(()=>{})},
   async logout(){await logout();location.reload()}
  };
  const menu=mountSiteAccount({siteId:'homecare',name:'돌봄한눈',accountTarget:'#hcCommonAccountSlot',account});
