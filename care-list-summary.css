@@ -211,3 +211,32 @@ body.stitch-desktop.care-map-page[data-care-mode="map"] :is(#list,#careSavedItem
 :is(body.stitch-desktop.care-map-page[data-care-mode="map"],body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-list-view="cards"],body.analysis-page[data-care-list-view="cards"]) :is(#list,#careSavedItems,#analysisCards) :is(.row,.analysis-standard-card).care-list-photo-card .care-list-grade-score{grid-column:1/-1!important;grid-row:2!important;white-space:nowrap}
  }
 }
+
+/* SOFTM-LIST-EXPANSION: clicking a metric visibly changes its state and labels the detail panel. */
+[data-list-summary] :is(.care-list-metric-details,.care-summary-ratio-details,.care-cost-details)>summary {
+  cursor:pointer; border-radius:6px;
+}
+[data-list-summary] :is(.care-list-metric-details,.care-summary-ratio-details,.care-cost-details)>summary>span:first-child::after { content:none!important; }
+[data-list-summary] :is(.care-list-metric-details,.care-summary-ratio-details,.care-cost-details)>summary::after {
+  content:'펼치기 ↓'; display:inline-block!important; width:auto!important; height:auto!important; margin:3px 0 0; padding:2px 5px;
+  color:#166052; background:#e8f3ee; border-radius:4px; font-size:11px; font-weight:700; line-height:1.4; white-space:nowrap;
+}
+[data-list-summary] :is(.care-list-metric-details,.care-summary-ratio-details,.care-cost-details)[open]>summary {
+  outline:2px solid #17695b; outline-offset:2px; background:#e8f5ee;
+}
+[data-list-summary] :is(.care-list-metric-details,.care-summary-ratio-details,.care-cost-details)[open]>summary::after {
+  content:'접기 ↑'; color:white; background:#17695b;
+}
+[data-list-summary] .care-list-expanded-panel {
+  border:2px solid #17695b!important; background:#eef8f3!important;
+}
+[data-list-summary] .care-list-expanded-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 0 7px;
+  margin:0 0 8px; border-bottom:1px solid #bad9ca; color:#124e40;
+}
+[data-list-summary] .care-list-expanded-heading strong { font-size:14px; overflow-wrap:anywhere; }
+[data-list-summary] .care-list-expanded-heading button {
+  min-height:36px; padding:5px 12px; border:1px solid #216957; border-radius:7px;
+  background:white; color:#124e40; font:inherit; font-weight:700; cursor:pointer; flex-shrink:0;
+}
+[data-list-summary] .care-list-expanded-heading button:focus-visible { outline:2px solid #17695b; outline-offset:2px; }

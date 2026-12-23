@@ -102,7 +102,7 @@ function restoreListDetails(host) {
   const active = expandedLists.get(host);
   if (!active) return;
   expandedLists.delete(host);
-  if (active.details.isConnected) active.details.append(...active.panel.childNodes);
+  if (active.details.isConnected) active.details.append(...[...active.panel.childNodes].filter(node => node !== active.header));
   active.summary.removeAttribute('aria-controls');
   active.panel.remove();
 }
@@ -119,10 +119,35 @@ function expandListDetails(host, details) {
   const panel = document.createElement('div');
   panel.className = 'care-list-expanded-panel'; panel.id = `careListExpansion${++expansionId}`;
   panel.setAttribute('role', 'region');
-  panel.setAttribute('aria-label', summary.getAttribute('aria-label') || summary.textContent.trim());
-  panel.append(...[...details.childNodes].filter(node => node !== summary));
+  const label = summary.querySelector(':scope > span')?.textContent.trim() || summary.getAttribute('aria-label') || summary.textContent.trim();
+  panel.setAttribute('aria-label', label + ' 상세');
+  const header = document.createElement('div');
+  header.className = 'care-list-expanded-heading';
+  const title = document.createElement('strong');
+  title.textContent = label + ' 상세';
+  const close = document.createElement('button');
+  close.type = 'button'; close.textContent = '접기';
+  close.setAttribute('aria-label', label + ' 상세 접기');
+  close.addEventListener('click', () => {
+    details.open = false;
+    summary.focus({ preventScroll: true });
+    restoreListDetails(host);
+  });
+  header.append(title, close);
+  panel.append(header, ...[...details.childNodes].filter(node => node !== summary));
   summary.setAttribute('aria-controls', panel.id);
-  expandedLists.set(host, { details, summary, panel }); host.append(panel);
+  expandedLists.set(host, { details, summary, panel, header }); host.append(panel);
+  // Reveal the heading when the opened content starts below the visible list area.
+  if (document.body.dataset.careMode === 'list') requestAnimationFrame(() => {
+    if (expandedLists.get(host)?.panel !== panel || !panel.isConnected) return;
+    const rect = header.getBoundingClientRect();
+    const list = host.closest('#list,#careSavedItems,#analysisCards');
+    const bottom = Math.min(window.innerHeight, list?.getBoundingClientRect().bottom ?? window.innerHeight);
+    const top = Math.max(0, list?.getBoundingClientRect().top ?? 0);
+    if (rect.bottom > bottom || rect.top < top) {
+      header.scrollIntoView({block:'nearest',inline:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    }
+  });
 }
 function cleanListDetails() {
   for (const [host, active] of expandedLists) {

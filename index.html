@@ -139,7 +139,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="institution-content.css?v=20261118-1">
 <!-- SOFTM-INSTITUTION-CONTENT END -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-comparison-workspace.css?v=20261213-sticky-actions1"><script src="care-compare-evidence.js?v=20261118-policy1"></script><script src="care-comparison-workspace.js?v=20261213-sticky-actions1"></script><!-- SOFTM-INDEPENDENT-DETAIL 날짜:20261122 : 비교표 상세 행동의 독립 화면 연결을 캐시 갱신 -->
-<script src="care-decision-summary.js?v=20261213-card-compact1"></script> <!-- SOFTM-METRIC-SEMANTICS 날짜:20261206 : 남은자리를 실제 공석과 구분 -->
+<script src="care-decision-summary.js?v=20261223-expansion1"></script> <!-- SOFTM-METRIC-SEMANTICS 날짜:20261206 : 남은자리를 실제 공석과 구분 -->
 <script src="care-popup-geometry.js?v=20260924-1"></script>
 <!-- SOFTM-POPUP-CONTEXT END -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-detail-layout.css?v=20261221-photo-split1"><script src="care-facility-state.js?v=20261213-cost-settings1"></script><script src="care-navigation-link.js?v=20261220-naver-route1"></script><script src="care-detail-layout.js?v=20261220-naver-route1"></script><!-- SOFTM-SCORE-EMPHASIS 날짜:20261206 : 좁은 팝업에서도 평가점수 강조 유지 -->
@@ -197,7 +197,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <script defer src="care-mobile-search-sheet.js?v=20261211-1"></script>
 <link rel="stylesheet" href="care-detail-content.css?v=20261213-cost-blue1">
 <link rel="stylesheet" href="care-list-desktop.css?v=20261213-grade-layout1">
-<link rel="stylesheet" href="care-list-summary.css?v=20261213-photo-65-1">
+<link rel="stylesheet" href="care-list-summary.css?v=20261223-expansion1">
 <link rel="stylesheet" href="care-cost-composition.css?v=20261213-cost-composition1">
 <link rel="stylesheet" href="care-list-card-compact.css?v=20261213-card-compact1">
 <link rel="stylesheet" href="care-consultation-request.css?v=20261221-right1">
@@ -328,7 +328,7 @@ if (directMatchType) {
 <!-- SOFTM-LIST-MODE END -->
 <!-- SOFTM-LIST-VIEW START 날짜:20260930 : 검색 결과를 다시 조회하지 않고 목록의 표시 밀도를 선택 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-list-view.css?v=20261211-shared-cards1"> <!-- SOFTM-LIST-SCORE 날짜:20261129 : 목록형 등급과 총점을 같은 칸에서 표시 -->
-<script src="care-list-view.js?v=20261213-grade-layout1"></script> <!-- SOFTM-COMPETITIVE-LIST 날짜:20261118 : PC 첫 진입의 공개 근거 비교형 목록과 기존 사용자 선택 복원을 즉시 적용 -->
+<script src="care-list-view.js?v=20261223-share-view1"></script> <!-- SOFTM-COMPETITIVE-LIST 날짜:20261118 : PC 첫 진입의 공개 근거 비교형 목록과 기존 사용자 선택 복원을 즉시 적용 -->
 <!-- SOFTM-LIST-VIEW END -->
 <!-- SOFTM-LIST-ANCHOR-ADS START 날짜:20260930 : 목록모드의 접기형 하단 광고를 기존 지면과 별도로 연결 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-list-ads.css?v=20260930-map1">
@@ -1601,6 +1601,7 @@ function shareState(){
  advancedSearch?.write(url.searchParams);
  if(listMode){
   url.searchParams.set('mode','list');
+  url.searchParams.set('listView',CareListView.getView());
   const sort=$('sort').value;
   // 내 위치에 의존하지 않는 정렬만 재현한다. 수신자의 세션 정렬보다 명시적 기본값을 우선한다.
   url.searchParams.set('sort',(['name','rating','priority','new','capacity'].includes(sort)&&!(CONFIG.source==='hira'&&sort!=='name'))?sort:CONFIG.source==='hira'?'name':'rating');
