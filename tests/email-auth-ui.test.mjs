@@ -16,7 +16,7 @@ test('password recovery and email enrollment use the confirmed shared endpoints'
  assert.match(emailAuth,/\/api\/auth\/email\/reset\/request/);
  assert.match(emailAuth,/body:\{username:fields\.username,email:fields\.email\}/);
  assert.match(emailAuth,/\/api\/auth\/email\/reset\/confirm/);
- assert.match(emailAuth,/body:\{username:value\(form,'username'\),challengeId:challenge\.id,code:value\(form,'code'\),password:value\(form,'password'\)\}/);
+ assert.match(emailAuth,/body:\{username:value\(form,'username'\),challengeId:grant\.id,verificationToken:grant\.token,password\}/);
  assert.ok(emailAuth.includes("api('/api/auth/email')"));
  assert.match(emailAuth,/\/api\/auth\/email\/enroll\/request/);
  assert.match(emailAuth,/\/api\/auth\/email\/enroll\/confirm/);
@@ -43,7 +43,7 @@ test('password change uses the institution password tab or the separate administ
  assert.match(emailAuth,/\/api\/auth\/email\/reset\/request/);
  assert.match(emailAuth,/body:\{username:data\.user\.username,email:emailState\.email\}/);
  assert.match(emailAuth,/\/api\/auth\/email\/reset\/confirm/);
- assert.match(emailAuth,/body:\{username:data\.user\.username,challengeId:challenge\.id,code:value\(form,'code'\),password\}/);
+ assert.match(emailAuth,/try\{await login\(\{username:data\.user\.username,password\}\)/);
  assert.doesNotMatch(emailAuth,/name="currentPassword"[^\n]*id="passwordChangeForm"/);
  assert.doesNotMatch(account,/recoveryDisplay|\/api\/auth\/recover|name="recoveryCode"/);
  assert.doesNotMatch(emailAuth,/recoveryCode/);
@@ -72,4 +72,16 @@ test('reset errors clear the previous challenge and use the common toast',()=>{
  assert.ok(emailAuth.includes("}catch(error){reset('');errorNotice(error?.message"));
  assert.ok(emailAuth.includes("clearInterval(timer);timer=null;challenge=null;code.value='';button.disabled=false;"));
  assert.ok(emailAuth.includes("등록된 이메일로 인증번호를 보냈습니다."));
+});
+
+test('both password screens remain disabled until the common server OTP verification gate succeeds',()=>{
+ assert.match(emailAuth,/data-reset-password disabled/);
+ assert.match(emailAuth,/<button type="submit" disabled>비밀번호 재설정/);
+ assert.match(emailAuth,/<button type="submit" disabled>비밀번호 변경/);
+ assert.equal((emailAuth.match(/bindPasswordReset\(form,\{/g)||[]).length,3);
+ assert.match(emailAuth,/\/api\/auth\/email\/reset\/verify/);
+ assert.match(emailAuth,/result\?\.verified!==true/);
+ assert.match(emailAuth,/passwordFields\.disabled=false;submit\.disabled=false/);
+ assert.match(emailAuth,/onReset:lockPassword/);
+ assert.match(emailAuth,/if\(!grant\|\|!current\|\|current\.id!==grant\.id\)/);
 });
