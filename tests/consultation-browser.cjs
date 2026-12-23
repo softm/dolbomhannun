@@ -68,6 +68,7 @@ const record={key:'facility:123',type:'facility',institutionId:'123',name:'í…ŒìŠ
    await page.screenshot({path:dir+'/'+width+'-share.png'});
    await page.locator('dialog [data-close]').click();
    assert.deepEqual(errors,[]);
+   if([390,1440].includes(width))await require('./match-results-browser.cjs')(page,origin,width,dir);
    console.log('PASS',width,'px: consultation, correction, visit, comparison, share defaults');
   }catch(e){await page.screenshot({path:dir+'/'+width+'-failure.png'}).catch(()=>{});throw e;}
   finally{await context.close();}

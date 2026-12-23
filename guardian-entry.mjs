@@ -1,3 +1,4 @@
+import {priorities} from './care-match-evidence.mjs';
 // Only the temporary selection lives here. Never send it to the URL or workspace conditions.
 const common = ['실내 부축','화장실 동행','식사 보조'];
 const concerns = ['시야 불편','낙상','기억력','없음'];
@@ -12,14 +13,6 @@ const groups = {
     'welfare-equipment': [['필요한 용품',['휠체어','보행기','대여','설치']]],
     dementia: [['돌봄 환경',['인지활동','전담 인력','야간 돌봄']]],
     'nursing-hospital': [['입원 상담',['간병 방식','입원 절차','재활치료']]]
-};
-const followUps = {
-    '실내 부축':'실내 이동 시 부축을 받을 수 있나요?',
-    '화장실 동행':'화장실까지 직원이 동행해 주시나요?',
-    '승하차 도움':'차량에 타고 내릴 때 부축해 주시나요?',
-    '송영 필수':'집 앞까지 송영이 가능한가요?',
-    '시야 불편':'이동 중 장애물을 피하도록 안내해 주시나요?',
-    '담당자 배정':'담당자 배정까지 얼마나 걸리나요?'
 };
 export function groupsFor(type) {
     return [...(type==='welfare-equipment'?[]:[['이동과 일상생활',common]]),
@@ -264,13 +257,7 @@ export function mountGuardianEntry({labels,select,stage,host,invalidate,syncType
             if(context?.profile){apply(context.profile);updateReview();}
         },
         typeChanged(){if(screen==='search')updateReview();},
-        questions(){
-            const questions=chosen().map(x=>followUps[x]||x+' 관련 지원과 이용 조건을 확인할 수 있나요?');
-            if(draft.sensoryNeeds?.includes('direction'))questions.push('이동할 때 길 안내와 동행이 가능한가요?');
-            if(draft.careTimeSlots?.includes('night'))questions.push('야간에 제공되는 도움과 담당 인력을 안내해 주실 수 있나요?');
-            if(draft.behaviorNeeds?.includes('cognitive'))questions.push('현재 운영하는 인지활동 프로그램과 참여 조건은 무엇인가요?');
-            return questions;
-        },
+        priorities:()=>priorities(select.value,chosen(),draft),
         detach(){
             if(!applied)return;
             applied=false;status='이번 검색에만 적용합니다.';

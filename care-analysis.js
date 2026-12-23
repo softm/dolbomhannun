@@ -1,3 +1,4 @@
+import {matchResults} from './care-match-results.mjs';
 import {comparisonCandidates} from './care-analysis-selection.mjs';
 import {listPilot,trackPilot} from './care-service-facts.mjs?v=20261121-facts1'; // SOFTM-KEY 날짜:20261121 : 확인한 시범기관 필터·최신 정보 공용화
 /** SOFTM-CARE-ANALYSIS START 날짜:20260911 : 주소 한 번 입력으로 생활권 전체의 선택 근거와 상담 질문을 묶고 입력 변경·취소 후 늦은 응답을 차단 */
@@ -72,7 +73,7 @@ async function loadRecipient() {
         renderRecipient();updateConditionSummary();}
     catch(error){if(generation!==recipientGeneration)return;if(recipientApplied){recipientApplied=false;guardian.detach();invalidate('대상자 정보를 다시 확인한 뒤 적용해 주세요.');}recipientProfile=null;guardian.prefill(null,error);updateConditionSummary();$('analysisRecipient').innerHTML=`<strong>대상자 정보를 불러오지 못했어요</strong><p>${esc(error.message)}</p><button type="button" id="retryRecipient">다시 불러오기</button>`;$('retryRecipient').onclick=()=>void loadRecipient();}
 }
-window.addEventListener('care:session',event=>{if(recipientOwner&&event.detail?.user?.id!==recipientOwner){recipientGeneration++;guardian.reset(true);recipientProfile=null;recipientOwner=null;recipientApplied=false;invalidate('계정이 변경되었습니다. 조건을 다시 확인해 주세요.');renderRecipient();}});
+window.addEventListener('care:session',event=>{if(recipientOwner&&event.detail?.user?.id!==recipientOwner){recipientGeneration++;document.querySelector('.gm-record[open]')?.close();guardian.reset(true);recipientProfile=null;recipientOwner=null;recipientApplied=false;invalidate('계정이 변경되었습니다. 조건을 다시 확인해 주세요.');renderRecipient();}});
 /** SOFTM-GUARDIAN END */
 
 /** SOFTM-GUIDED-COMPARE START 날짜:20261119 : URL에 주소·돌봄 조건을 남기지 않고 브라우저 기록과 화면 초점만 단계별로 관리 */
@@ -237,7 +238,7 @@ function draft() {
     const manualSelected = new Set([...$('analysisCriteria').querySelectorAll('input:checked')].map(input => input.value));
     const matching=recipientApplied?recipientMatching(guardian.effectiveProfile(recipientProfile),type):{criteria:[],questions:[]},criteria=criteriaFor(type);
     const selected=new Set([...manualSelected,...matching.criteria.filter(id=>criteria.some(item=>item.id===id))]);
-    return { type, region:typeof regionSelection==='function'?regionSelection():null, radiusKm: Number($('analysisRadius').value), address: $('analysisAddress').value.trim(), criteria, selected,manualSelected,recipientQuestions:[...matching.questions,...guardian.questions()] };
+    return { type, region:typeof regionSelection==='function'?regionSelection():null, radiusKm: Number($('analysisRadius').value), address: $('analysisAddress').value.trim(), criteria, selected,manualSelected,priorities:guardian.priorities(),recipientQuestions:matching.questions };
     /** SOFTM-GUARDIAN END */
 }
 /** SOFTM-EMPTY-CONDITIONS START 날짜:20261121 : 유효한 검색 입력에서 조건이 비어 있을 때만 확인하고 취소하면 선택 위치로 복귀 */
@@ -313,6 +314,7 @@ async function run(input, address, token) {
         const chosen = analyzeInstitutions(candidates, { ...options, criteria: input.criteria.filter(item => input.selected.has(item.id)) });
         const basket = CareMapExperience.createBasket(storage, input.type); basket.retain(new Set(rows.map(row => String(row.i))));
         current = { input, address, report, chosen, summaries, rows, rowById: new Map(rows.map(row => [String(row.i), row])), featureError: features.status === 'rejected', photoError: photos.status === 'rejected', basket };
+        current.match=matchResults(current);
         view = input.selected.size && chosen.allConfirmed.length ? 'confirmed' : 'nearby';
         comparisonSelection = CareComparisonWorkspace.createSelection(storage, input.type, 3); comparisonSelection.sync(comparisonRows(), true);
         limit = 12; render(); // SOFTM-STRICT-COMPARE 날짜:20261124 : 조건 검색 직후 이전 C등급·미확인 비교 선택을 조건 충족 후보로 교체
@@ -472,8 +474,10 @@ function renderCards({ append = false } = {}) {
         <div class="care-result-summary"><span>${row.z?'정원 <b>'+esc(row.z)+'명</b> · ':''}${esc(row.tn||labels[input.type])}</span><span>${esc(evaluation(row,input.type))}</span></div>
         <div class="care-list-evidence">${CareDecisionSummary.renderList({...row,_distance:distance},input.type,{showNote:false,cost})}</div>
         ${input.type==='daycare'?`<div data-service-facts-id="${esc(row.i)}" data-service-facts-compact="true"></div>`:''}
-        <button type="button" class="analysis-save-icon" data-analysis-save="${esc(row.i)}" aria-label="${esc(row.n)} 담기" aria-pressed="false">+</button>`;
+        <section class="gm-evidence" data-match-card="${esc(row.i)}"></section>
+        <button type="button" class="analysis-save-icon"  data-analysis-save="${esc(row.i)}" aria-label="${esc(row.n)} 담기" aria-pressed="false">+</button>`;
         if(photo?.representative&&photo.count>0){const figure=thumbnail(photo.representative),button=figure.querySelector('button');button.tabIndex=0;button.dataset.analysisPhotos=row.i;button.setAttribute('aria-label',row.n+' 사진 보기');card.querySelector('.analysis-standard-photo').append(figure);}
+        current.match.card(card.querySelector('[data-match-card]'),String(row.i));
         host.append(card);
     }
     $('analysisMore').hidden=entries.length<=limit;syncBasket();scheduleAnalysisMore();
@@ -493,27 +497,32 @@ function renderFullDataTable(rows) {
 function renderComparison() {
     const host = document.querySelector('[data-analysis-panel="compare"]'); if (!host || !current) return;
     const rows = activeRows(), allRows = comparisonRows(), selectedCriteria = current.input.criteria.filter(item => current.input.selected.has(item.id)).map(item => item.label);
-    host.innerHTML = `<header class="analysis-stage-heading"><div><h2 tabindex="-1">선택한 시설을 같은 기준으로 비교합니다</h2></div><button type="button" data-analysis-go="candidates">후보 다시 보기</button></header>${CareComparisonWorkspace.render({ rows, allRows, activeIds: rows.map(row => row.i), type: current.input.type, source: current.input.type === 'nursing-hospital' ? 'hira' : 'nhis', sourceDate: current.report.sourceDate, selectedCriteria })}<details class="analysis-full-data" open><summary>전체비교표</summary><div>${renderFullDataTable(rows)}<p><a href="${esc(mapBasketLink())}" rel="nofollow">지도 비교함에서 정렬·엑셀 다운로드 이용</a></p></div></details><div class="analysis-compare-actions"><button type="button" data-analysis-go="candidates">후보 추가·교체</button><button type="button" data-analysis-family-share ${rows.length ? '' : 'disabled'}>가족에게 비교 공유</button><button type="button" class="analysis-primary" data-analysis-go="prepare" ${rows.length ? '' : 'disabled'}>상담 질문 준비</button></div>`;
+    host.innerHTML = `<header class="analysis-stage-heading"><div><h2 tabindex="-1">선택한 시설을 같은 기준으로 비교합니다</h2></div><button type="button" data-analysis-go="candidates">후보 다시 보기</button></header><section class="gm-evidence" data-match-table></section>${CareComparisonWorkspace.render({ rows, allRows, activeIds: rows.map(row => row.i), type: current.input.type, source: current.input.type === 'nursing-hospital' ? 'hira' : 'nhis', sourceDate: current.report.sourceDate, selectedCriteria })}<details class="analysis-full-data" open><summary>전체비교표</summary><div>${renderFullDataTable(rows)}<p><a href="${esc(mapBasketLink())}" rel="nofollow">지도 비교함에서 정렬·엑셀 다운로드 이용</a></p></div></details><div class="analysis-compare-actions"><button type="button" data-analysis-go="candidates">후보 추가·교체</button><button type="button" data-analysis-family-share ${rows.length ? '' : 'disabled'}>가족에게 비교 공유</button><button type="button" class="analysis-primary" data-analysis-go="prepare" ${rows.length ? '' : 'disabled'}>상담 질문 준비</button></div>`;
+    current.match.comparison(host.querySelector('[data-match-table]'),rows);
     void CareComparisonWorkspace.mountCosts(host,{type:current.input.type,rows});
  const consultationHost=host,consultationType=current.input.type,consultationMarker=document.createElement("span");consultationMarker.hidden=true;consultationHost.append(consultationMarker);void import("./care-consultation-comparison.mjs").then(m=>{if(consultationMarker.isConnected)m.mountPrivateConsultationComparison(consultationHost,consultationType,rows);}).catch(()=>{}); // SOFTM-PERSONAL-COST 날짜:20261121 : 맞춤 비교표에 공식 급여 계산과 개인 등급 연결
 }
 function consultationKey() { return `careConsultation:v1:${current.input.type}`; }
 function readConsultation() { try { const value = JSON.parse(storage?.getItem(consultationKey()) || '{}'); return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; } catch { return {}; } }
 function writeConsultation(value) { try { storage?.setItem(consultationKey(), JSON.stringify(value)); } catch {} }
+function analysisRecord(row,checked=readConsultation()){
+    const entry = current.report.nearby.find(item => String(item.row.i) === String(row.i)) || { row, conditions: [] }, items = questions(entry);
+    const previous = consultationRecords().find(record => record.key === `${current.input.type}:${row.i}`);
+    const record = ensureRecord(current.input.type, row, items, {sourceDate:current.report.sourceDate});
+    if (!previous && Array.isArray(checked[row.i])) {
+        const legacy = new Set(checked[row.i].map(String));
+        items.forEach((question, index) => { const saved = record.questions.find(q => q.id === questionId(question)); if (saved && (legacy.has(String(index)) || legacy.has(saved.id))) saved.checked = true; });
+        saveRecord(record);
+    }
+    return {record,items};
+}
 function renderConsultation() {
     const host = document.querySelector('[data-analysis-panel="prepare"]'); if (!host || !current) return;
     const rows = activeRows(), checked = readConsultation();
     const cards = rows.map(row => {
-        const entry = current.report.nearby.find(item => String(item.row.i) === String(row.i)) || { row, conditions: [] }, items = questions(entry);
-        const previous = consultationRecords().find(record => record.key === `${current.input.type}:${row.i}`);
-        const record = ensureRecord(current.input.type, row, items, {sourceDate:current.report.sourceDate});
-        if (!previous && Array.isArray(checked[row.i])) {
-            const legacy = new Set(checked[row.i].map(String));
-            items.forEach((question, index) => { const saved = record.questions.find(q => q.id === questionId(question)); if (saved && (legacy.has(String(index)) || legacy.has(saved.id))) saved.checked = true; });
-            saveRecord(record);
-        }
+        const {record,items}=analysisRecord(row,checked);
         const completed = new Set(record.questions.filter(question => question.checked).map(question => question.id));
-        return `<article class="analysis-consultation-card"><header><h3>${esc(row.n)}</h3><span>${items.filter(question => completed.has(questionId(question))).length} / ${items.length} 확인</span></header><div class="analysis-question-list">${items.map((question, index) => `<label><input type="checkbox" data-consult-check="${esc(row.i)}" value="${esc(questionId(question))}" ${completed.has(questionId(question)) ? 'checked' : ''}><span>${esc(question)}</span></label>`).join('')}</div><a href="care-record.html?key=${encodeURIComponent(record.key)}">답변·방문 기록 이어가기 →</a></article>`;
+        return `<article class="analysis-consultation-card"><header><h3>${esc(row.n)}</h3><span>${items.filter(question => completed.has(questionId(question))).length} / ${items.length} 확인</span></header><button type="button" class="gm-open" data-match-record="${esc(row.i)}">맞춤 질문과 답변 기록 〉</button><div class="analysis-question-list">${items.map((question, index) => `<label><input type="checkbox" data-consult-check="${esc(row.i)}" value="${esc(questionId(question))}" ${completed.has(questionId(question)) ? 'checked' : ''}><span>${esc(question)}</span></label>`).join('')}</div><a href="care-record.html?key=${encodeURIComponent(record.key)}">답변·방문 기록 이어가기 →</a></article>`;
     }).join('');
     host.innerHTML = `<header class="analysis-stage-heading"><div><h2 tabindex="-1">전화와 방문 전에 질문을 준비하세요</h2></div><button type="button" data-analysis-go="compare">비교표로 돌아가기</button></header><div class="analysis-consultation-layout"><div class="analysis-consultation-list">${cards || '<p class="analysis-empty">상담을 준비할 시설을 먼저 선택해 주세요.</p>'}</div><aside class="analysis-consultation-side"><section id="analysisGuardianContact"></section><section><h3>가족과 비교 공유</h3><p>공개 지표 비교와 선택한 상담 기록을 7일 읽기 전용 링크로 공유합니다. 주소·연락처·대상자 정보·예상비용은 제외됩니다.</p><button type="button" class="analysis-primary" data-analysis-family-share>가족 비교 공유 관리</button></section><section><h3>후보 링크 빠르게 보내기</h3><p>로그인 없이 공개 기관기호만 담긴 후보 링크를 보냅니다.</p><button type="button" data-analysis-share>공개 후보 링크 복사</button><p id="analysisShareStatus" role="status" aria-live="polite"></p></section><section><h3>방문용 확인표</h3><p>주소와 개인 조건 없이 현재 질문표만 인쇄합니다.</p><button type="button" data-analysis-print>질문표 인쇄</button></section><section><h3>지도에서 이어보기</h3><p>보관한 전체 후보의 위치·상세정보·경로를 확인합니다.</p><a class="analysis-action" href="${esc(mapBasketLink())}" rel="nofollow">담은 기관 지도 보기</a></section><section class="analysis-session-note"><strong>다른 기기에서도 이어보기</strong><p>로그인하면 담은 기관과 상담 기록을 다른 기기에서도 이어볼 수 있습니다.</p><a class="analysis-action" href="care-records.html">상담 기록 열기</a></section></aside></div>`;
     void mountGuardianContact($('analysisGuardianContact')); // SOFTM-GUARDIAN 날짜:20261120 : 상담 회신을 받을 계정 소유자 표시
@@ -539,7 +548,7 @@ async function shareComparison() {
     if (await CareBasketShare.copyLink(url)) { status.textContent = '비교 시설 공유 링크를 복사했습니다.'; return; }
     status.replaceChildren(); const link = document.createElement('a'); link.href = url; link.textContent = '공유 링크 열기'; link.rel = 'nofollow'; status.append('자동 복사가 제한됐습니다. ', link);
 }
-function manageFamilyShare(){const rows=activeRows();if(!rows.length)return;for(const row of rows){const entry=current.report.nearby.find(item=>String(item.row.i)===String(row.i))||{row,conditions:[]};ensureRecord(current.input.type,row,questions(entry),{sourceDate:current.report.sourceDate});}location.href=`care-share.html?manage=1&type=${encodeURIComponent(current.input.type)}&ids=${encodeURIComponent(rows.map(row=>row.i).join(','))}`;}
+function manageFamilyShare(){const rows=activeRows();if(!rows.length)return;for(const row of rows)analysisRecord(row);location.href=`care-share.html?manage=1&type=${encodeURIComponent(current.input.type)}&ids=${encodeURIComponent(rows.map(row=>row.i).join(','))}`;}
 /** SOFTM-GUIDED-COMPARE END */
 $('analysisType').innerHTML = Object.entries(labels).map(([type, label]) => `<option value="${type}">${label}</option>`).join('');
 renderTypeChoices(); // SOFTM-ANALYSIS-TYPES 날짜:20261121 : 기존 URL·저장 조건 복원 전에 접근 가능한 9개 유형 카드 생성
@@ -582,6 +591,22 @@ $('analysisType').addEventListener('change', () => { invalidate(); renderCriteri
 $('analysisCriteria').addEventListener('change', () => { const count = $('analysisCriteria').querySelectorAll('input:checked').length; $('analysisPreferenceCount').textContent = count ? `${count}개 선택` : '선택 안 함'; updateConditionSummary(); });
 $('analysisCancel').onclick = () => invalidate('분석을 취소했습니다. 입력한 조건은 유지됩니다.');
 $('analysisRadius').addEventListener('change', updateConditionSummary); // SOFTM-GUIDED-COMPARE 날짜:20261119 : 거리 선택과 요약 카드 문구를 즉시 일치
+function updateMatchViews(id){
+    if(!current)return;
+    for(const host of $('analysisCards').querySelectorAll('[data-match-card]')){
+        if(host.dataset.matchCard===id)current.match.card(host,id);
+    }
+    if(currentStep==='compare'){
+        const host=document.querySelector('[data-match-table]');
+        if(host)current.match.comparison(host,activeRows());
+    }
+}
+$('analysisResults').addEventListener('care:facts-loaded',event=>{
+    const node=event.target,id=node.dataset.serviceFactsId;
+    if(!current||!id||!node.isConnected)return;
+    current.match.updateFacts(id,node._serviceFacts);
+    updateMatchViews(id);
+});
 $('analysisResults').addEventListener('click', async event => {
     if (!current) return;
     const detailLink = event.target.closest('[data-analysis-detail]');
@@ -593,6 +618,19 @@ $('analysisResults').addEventListener('click', async event => {
         return;
     }
     const button = event.target.closest('button'); if (!button || button.disabled) return;
+    if(button.dataset.matchRecord){
+        const context=current,id=button.dataset.matchRecord,row=context.rowById.get(id);
+        if(!row)return;
+        context.match.open(row,analysisRecord(row).record,button.dataset.matchTopic,()=>{
+            if(current!==context)return;
+            if(currentStep==='compare')renderComparison();
+            else if(currentStep==='prepare')renderConsultation();
+            updateMatchViews(id);
+            const target=currentStep==='compare'?'[data-match-table]':'#analysisResults';
+            document.querySelector(target)?.querySelector('[data-match-record="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});
+        });
+        return;
+    }
     if(button.hasAttribute('data-analysis-close-compare')){$('analysisComparisonDialog').close();}
     else if (button.hasAttribute('data-analysis-retry')) { const { input, address } = current; invalidate('확인되지 않은 자료를 다시 확인합니다.'); void run(input, address, generation); }
     else if (button.dataset.analysisView) { if(button.dataset.analysisView==='recent'){const context=current;button.disabled=true;try{const rows=await listPilot();if(current!==context)return;current.recentIds=new Set(rows.filter(row=>row.recent).map(row=>String(row.institutionId)));}catch(error){$('analysisBulkStatus').textContent='최근 정보를 불러오지 못했습니다. 현재 후보는 유지됩니다. 잠시 후 다시 눌러 주세요.';return;}finally{button.disabled=false;}} view = button.dataset.analysisView; limit = 12; $('analysisBulkStatus').textContent = ''; document.querySelectorAll('[data-analysis-view]').forEach(item => item.setAttribute('aria-pressed', String(item.dataset.analysisView === view))); comparisonSelection.sync(comparisonRows(),false);renderCards();renderTray(); } // SOFTM-STRICT-COMPARE 날짜:20261124 : 후보 필터를 바꾸면 비교 선택도 현재 필터 안에서만 유지

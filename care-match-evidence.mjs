@@ -1,0 +1,74 @@
+import {recordQuestions,lastAnswers,formatConsultationAnswer,CALL_OUTCOMES} from './care-consultation-model.mjs';
+import {factState,knownFact,SOURCE_LABELS,factText} from './care-service-facts-model.mjs';
+
+const topics={
+ '실내 부축':'mobility.escort','화장실 동행':'support.toilet','식사 보조':'support.meal',
+ '시야 불편':'mobility.guide','낙상':'support.fall','기억력':'support.memory',
+ '토요일':'schedule.saturday','승하차 도움':'shuttle.boarding','송영 필수':'shuttle.door',
+ '오전':'schedule.morning','오후':'schedule.afternoon','저녁':'schedule.evening',
+ '담당자 배정':'staff.assignment','교체 절차':'replacement','야간 돌봄':'support.night',
+ '입소 대기':'availability','면회':'visiting','간호 범위':'procedure','방문 절차':'admission',
+ '차량 목욕':'bath','가정 내 목욕':'bath','숙박 가능일':'schedule','휠체어':'product','보행기':'product',
+ '대여':'rental','설치':'delivery','인지활동':'cognition','전담 인력':'staff','간병 방식':'caregiver',
+ '입원 절차':'admission','재활치료':'rehab','평일':'schedule','일요일':'schedule'
+};
+export function priorities(type,items,draft={}){
+ const defs=recordQuestions(type),ids=new Set(items.map(item=>topics[item]));
+ const has=(key,x)=>draft[key]?.includes(x);
+ if(has('sensoryNeeds','direction'))ids.add('mobility.guide');
+ if(has('behaviorNeeds','cognitive'))ids.add('support.memory');
+ if(has('careTimeSlots','night'))ids.add('support.night');
+ if(has('mobilitySupport','equipment'))ids.add('product');
+ if(['walker','wheelchair','bedridden','assisted'].includes(draft.mobility)||has('mobilitySupport','walker'))ids.add('mobility');
+ if(has('behaviorNeeds','nursing'))ids.add(type==='facility'?'nursing':'procedure');
+ if(has('behaviorNeeds','bath'))ids.add('bath');
+ if(ids.has('schedule.saturday')&&type==='daycare')ids.add('availability.saturday');
+ if(type==='home-care')for(const id of ['schedule','staff.assignment','staff','support'])ids.add(id);
+ const matched=[...ids].map(id=>defs.find(q=>q.id===id)).filter(Boolean);
+ return matched.length?matched:defs.filter(q=>q.core).slice(0,3);
+}
+const factKey={
+ 'schedule.saturday':'schedule','availability.saturday':'availability','shuttle.door':'shuttle','shuttle.boarding':'shuttle',
+ 'mobility.escort':'support','support.toilet':'support','support.meal':'support','mobility.guide':'support',
+ 'support.fall':'support','support.memory':'support','support.night':'support'
+};
+const statusLabels={available:'상담 가능',waiting:'대기',unavailable:'이용 불가',unknown:'미확인'};
+export function publicEvidence(type,q,data,now=Date.now()/1000){
+ const unknown={value:'미확인',source:'상담 필요',confirmed:false};
+ if(type!=='daycare'||!data?.pilot)return unknown;
+ const key=factKey[q.id]||q.id,fact=data.facts?.[key];
+ if(!knownFact(key,fact))return unknown;
+ const state=factState(fact,now);
+ if(state==='unknown')return unknown;
+ const source=SOURCE_LABELS[fact.source]+' · '+new Date(fact.confirmedAt*1000).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'});
+ if(state==='stale')return {value:'재확인 필요',source,confirmed:false};
+ const detail=factText(key,fact);
+ if(q.id.endsWith('.saturday')){
+  const day=fact.value.days.find(d=>d.day===6);
+  if(!day||day.state==='unknown')return unknown;
+  const value=key==='schedule'?day.start+'–'+day.end:statusLabels[day.state];
+  return {value,source,detail:fact.conditions,confirmed:!fact.conditions};
+ }
+ if(q.private||['support','shuttle'].includes(key))return {...unknown,source,detail:[detail,fact.conditions].filter(Boolean).join(' · ')};
+ return {value:detail,source,confirmed:!fact.conditions};
+}
+export function institutionEvidence(input,entry,data,record){
+ const {type,priorities:questions}=input;
+ const history=record?.key===type+':'+entry.row.i?lastAnswers(record):new Map();
+ return questions.map(q=>{
+  const published=publicEvidence(type,q,data);
+  const call=history.get(q.id);
+  if(!call)return {q,...published};
+  const {answer,date}=call;
+  const value=answer.outcome==='unknown'?'미확인':q.outcomes[answer.outcome]||CALL_OUTCOMES[answer.outcome];
+  return {q,value,source:'보호자 통화 · '+date,confirmed:answer.outcome!=='unknown',
+    detail:formatConsultationAnswer(q,answer),published};
+ });
+}
+export function publicFeatures(input,entry){
+ const ids=new Set(input.selected);
+ if(input.priorities.some(q=>['support.memory','cognition'].includes(q.id))){
+  ids.add('feature:cognitive');ids.add('feature:dementia');
+ }
+ return entry.conditions.filter(c=>ids.has(c.id)&&c.id.startsWith('feature:'));
+}
