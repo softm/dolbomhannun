@@ -25,3 +25,19 @@
  root.CareGuestStorage={storage,guest,readCost,saveCost};
  root.addEventListener?.('storage',event=>{if(event.key===costKey&&guest())root.dispatchEvent(new CustomEvent('care:guest-cost',{detail:readCost()}))});
 })(globalThis);
+
+// Cloudflare Web Analytics — 운영 웹에서만 한 번 로드하고 로그인 콜백은 제외합니다.
+(function(root){
+ const doc=root.document, url=root.location;
+ if(!doc||url?.origin!=='https://dolbomhannun.kr'||url.pathname==='/auth-callback.html')return;
+ function install(){
+  if(doc.querySelector('script[data-cf-beacon],script[src^="https://static.cloudflareinsights.com/beacon.min.js"]'))return;
+  const beacon=doc.createElement('script');
+  beacon.type='module';
+  beacon.src='https://static.cloudflareinsights.com/beacon.min.js';
+  beacon.setAttribute('data-cf-beacon',JSON.stringify({token:'e785b6e73aae445980ea58a64ecc9059'}));
+  doc.body.appendChild(beacon);
+ }
+ if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',install,{once:true});
+ else install();
+})(globalThis);
