@@ -13,6 +13,7 @@ module.exports=async(page,origin,width,dir)=>{
   if(req.url().endsWith('/shares')){
    posts.push(req.postDataJSON());result={id:'test',url:origin+'/care-share.html#sample'};
   }else if(req.url().endsWith('/shared')){
+   if(req.postDataJSON().token==='old')return route.fulfill({headers,json:{data:{title:'기존 가족 공유',expiresAt:Date.now()/1000+60,records:[{type:'facility',institutionId:'123',name:'기존 기관',status:'preparing',questions:[],checklist:[]}]}}});
    result=await page.evaluate(async body=>(await import('/care-family-projection.mjs')).familyProjection(body),posts[0]);
    result.expiresAt=Date.now()/1000+600;
   }else if(req.method()==='PUT'){
@@ -82,6 +83,9 @@ module.exports=async(page,origin,width,dir)=>{
  await receiver.locator('[data-publish]').click();
  await receiver.getByText(/선택한 항목만 확인일/).waitFor({timeout:3000});
  assert.deepEqual(changes[1].items,[{key:'support',revision:2}]);
+ await receiver.goto(origin+'/care-share.html?old=1#old');
+ await receiver.locator('#familyPublicComparison').waitFor({state:'attached',timeout:3000});
+ assert.match(await receiver.locator('#hcContent').innerText(),/기존 기관/);
  await receiver.close();
  console.log('PASS',width,'px: family preview, request, read-only recipient and institution support');
 };

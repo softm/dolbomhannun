@@ -1,8 +1,8 @@
 importScripts('member-shell.js'); // SOFTM-MEMBERS 날짜:20261120 : 빌드가 생성한 정적 화면 의존성만 선캐시
-const CACHE_NAME='hannun-pwa-shell-20261224-guardian1-'+self.HOMECARE_MEMBER_REVISION; // SOFTM-GUIDED-PWA 날짜:20261120 : 맞춤 비교 화면과 안전한 탐색 캐시 정책을 이전 셸과 구분해 즉시 갱신
+const CACHE_NAME='hannun-pwa-shell-20261224-guardian5-'+self.HOMECARE_MEMBER_REVISION; // SOFTM-GUIDED-PWA 날짜:20261120 : 맞춤 비교 화면과 안전한 탐색 캐시 정책을 이전 셸과 구분해 즉시 갱신
 const ROOT='./';
 // 회원 화면의 첫 진입은 브라우저 HTTP 캐시보다 최신 배포본을 우선한다.
-const freshMemberAsset=url=>/\/(?:care-mypage|care-account|institution-inbox|care-analysis|care-shell|care-workspace(?:-sync)?|care-guest-records|care-pages|care-records|care-web-config)\.(?:html|mjs|js)$/.test(url.pathname);
+const freshMemberAsset=url=>/\/(?:care-mypage|care-account|institution-inbox|care-analysis|care-shell|care-workspace(?:-sync)?|care-guest-records|care-pages|care-records|care-web-config|guardian-entry|care-match(?:-dialog|-results|-evidence)?|care-matching-save|care-recommendation|care-recipient(?:-model)?|care-family-(?:ui|projection)|care-service-facts(?:-model|-editor)?|care-share|institution-portal)\.(?:html|mjs|js|css)$/.test(url.pathname);
 // 맞춤찾기 진입 시 이전 HTML이 구버전 지도 모듈을 선택하지 않도록 HTTP 캐시를 건너뛴다.
 const matchEntry=url=>url.searchParams.get('match')==='1' &&
  [new URL(ROOT,self.location.href).pathname,new URL('index.html',self.location.href).pathname].includes(url.pathname);

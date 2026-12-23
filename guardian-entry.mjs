@@ -1,7 +1,7 @@
 import {priorities} from './care-match-evidence.mjs';
 // Only the temporary selection lives here. Never send it to the URL or workspace conditions.
 const common = ['실내 부축','화장실 동행','식사 보조'];
-const concerns = ['시야 불편','낙상','기억력','없음'];
+const concerns = ['시야 불편','길 찾기 어려움','낙상','기억력','없음'];
 const days = ['평일','토요일','일요일'];
 const groups = {
     daycare: [['센터에 다니는 날',days],['차량 이용',['송영 필수','승하차 도움','직접 이동']]],
@@ -62,7 +62,7 @@ export function mountGuardianEntry({labels,select,stage,host,invalidate,syncType
         toggleAnswer(answers,item);
         for(const key of linked){
             const entries=Object.entries(fields[key][1]);
-            if(entries.some(([,label])=>label===item)||item==='없음'&&key==='mobilitySupport'){
+            if(entries.some(([,label])=>label===item)||(item==='없음'&&key==='mobilitySupport')||(item==='낙상'&&key==='sensoryNeeds')){
                 if(key==='transportNeeds')answers.delete('미정');
                 draft[key]=entries.filter(([,label])=>answers.has(label)).map(([id])=>id);
             }
@@ -160,14 +160,27 @@ export function mountGuardianEntry({labels,select,stage,host,invalidate,syncType
         }
         const heading=screen==='save'?'변경 전 확인':['life','family','gaps','recommend'].includes(screen)?'선택한 돌봄정보':name();
         host.innerHTML=`<section>${trail.length?button('back','‹ 이전'):''}<h2 tabindex="-1">${title}</h2><div class="ge-banner">${screen==='save'?'':banner()}</div>${content}</section>
-            <aside><h3>이번 검색 조건</h3><strong>${heading}</strong><p aria-live="polite"></p><small>직접 저장하기 전까지 원본은 바뀌지 않습니다.</small>${action}</aside>`;
+            <aside class="${action&&screen!=='save'?'ge-dock':''}"><button type="button" class="ge-toggle" aria-controls="geDetails" aria-expanded="false">이번 검색 조건 보기</button><div id="geDetails"><h3>이번 검색 조건</h3><strong>${heading}</strong><p aria-live="polite"></p><small>직접 저장하기 전까지 원본은 바뀌지 않습니다.</small></div>${action}</aside>`;
         summary();
-        if(focus)host.querySelector('h2').focus();
+        if(focus){
+            host.querySelector('h2').focus({preventScroll:true});
+            host.scrollIntoView({block:'start',behavior:'instant'});
+        }
     }
     function summary(){host.querySelector('[aria-live]').textContent=info()||'선택한 추가 조건이 없습니다.';}
+    function previous(){
+        if(saving)return true;
+        if(!trail.length)return false;
+        if(screen==='search')invalidate();
+        show(trail.pop());
+        return true;
+    }
     function reset(logout=false){
         generation++;saving=false;
-        if(logout)context=null;
+        if(logout){
+            context=null;
+            review.replaceChildren();
+        }
         status=logout?'계정이 변경되었습니다.':'이번 검색에만 적용합니다.';
         trail.length=0;answers.clear();imported.clear();draft={};applied=false;touched=true;
         onClear();
@@ -215,6 +228,12 @@ export function mountGuardianEntry({labels,select,stage,host,invalidate,syncType
     host.addEventListener('click',event=>{
         const b=event.target.closest('button');
         if(!b||saving)return;
+        if(b.matches('.ge-toggle')){
+            const next=b.getAttribute('aria-expanded')!=='true';
+            b.setAttribute('aria-expanded',String(next));
+            b.textContent=next?'이번 검색 조건 접기':'이번 검색 조건 보기';
+            return;
+        }
         let {answer,go,field,value}=b.dataset;
         if(go==='retry'){retry();return;}
         touched=true;
@@ -235,7 +254,7 @@ export function mountGuardianEntry({labels,select,stage,host,invalidate,syncType
         if(go==='reset')return reset();
         if(go==='commit')return void commit();
         if(go==='restore'){apply(context.profile);onSaved(context);return show(screen);}
-        if(go==='back')return show(trail.pop()||route);
+        if(go==='back')return previous();
         trail.push(screen);
         if(go==='guide'){
             gaps=missing(draft);
@@ -247,12 +266,12 @@ export function mountGuardianEntry({labels,select,stage,host,invalidate,syncType
         }else show(go);
     });
     review.addEventListener('click',event=>{
-        if(event.target.closest('[data-go=edit]')){invalidate();show(trail.pop()||route);}
+        if(event.target.closest('[data-go=edit]'))previous();
         if(event.target.closest('[data-go=save]')){trail.push('search');show('save');}
     });
     show(route,false);
     return {
-        reset,effectiveProfile,
+        reset,effectiveProfile,previous,
         restore(){
             if(context?.profile){apply(context.profile);updateReview();}
         },
@@ -268,6 +287,7 @@ export function mountGuardianEntry({labels,select,stage,host,invalidate,syncType
         prefill(data,error){
             context=data;
             status=error?(error.status===401?'로그인이 만료되었습니다.':'돌봄정보 조회 실패'):!data?'로그인 없이도 검색할 수 있어요.':data.profile?'이번 검색에만 적용합니다.':'저장된 돌봄정보가 없습니다.';
+            if(screen==='save'&&!saving)show('save',false);
             if(!touched&&data?.profile){apply(data.profile);show(route,false);return true;}
             const bannerHost=host.querySelector('.ge-banner');
             if(bannerHost&&screen!=='save')bannerHost.innerHTML=banner();

@@ -78,3 +78,23 @@ body:not([data-analysis-step=conditions]) #guardianReview {display:none}
  .gm-scroll th:first-child{min-width:82px}
  .gm-scroll small{line-height:1.5}
 }
+#guardianEntry>*{min-width:0;overflow-wrap:anywhere}
+#guardianEntry button,#guardianReview button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#guardianEntry .ge-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:760px){
+ #guardianEntry .ge-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #guardianEntry .ge-options button{font-size:1rem}
+ #guardianEntry .ge-options button[aria-pressed=true]::before{content:"✓ "}
+ #guardianEntry aside{padding-bottom:max(16px,env(safe-area-inset-bottom))}
+ #guardianEntry .ge-next{min-height:48px}
+}
+#guardianEntry .ge-toggle{display:none}
+.analysis-page .analysis-main.guardian-start{padding-bottom:12px!important}
+@media(max-width:760px) and (min-height:420px){
+ #guardianEntry aside.ge-dock{position:sticky;top:auto;bottom:0;z-index:2;padding:4px 12px max(10px,env(safe-area-inset-bottom));box-shadow:0 -5px 15px #10392c0c}
+ #guardianEntry .ge-dock .ge-toggle{display:block;margin:auto;background:none;border:0}
+ #guardianEntry .ge-toggle[aria-expanded=false]+#geDetails{display:none}
+ #guardianEntry .ge-dock #geDetails{max-height:30dvh;overflow:auto;padding:0 6px}
+ #guardianEntry .ge-dock .ge-next{margin-top:0}
+ #guardianEntry section button{scroll-margin-bottom:120px}
+}

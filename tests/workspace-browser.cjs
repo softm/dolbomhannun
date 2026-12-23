@@ -11,7 +11,8 @@ const conditions={type:'facility',address:'테스트 주소',radius:3,preference
 const saved={v:1,baskets:emptyTypes(),activeCompare:emptyTypes(),savedStates:emptyTypes(),conditions,consultations:[]};
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json','.woff2':'font/woff2'};
 const server=http.createServer((req,res)=>{
- const filename=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+ const pathname=new URL(req.url,'http://localhost').pathname;
+ const filename=path.resolve(root,pathname==='/'?'index.html':'.'+pathname);
  if(!filename.startsWith(root+path.sep)||!fs.existsSync(filename)||!fs.statSync(filename).isFile()){res.writeHead(404).end();return;}
  res.writeHead(200,{'Content-Type':mime[path.extname(filename)]||'application/octet-stream'});fs.createReadStream(filename).pipe(res);
 });
@@ -220,8 +221,13 @@ const server=http.createServer((req,res)=>{
    await press('retry');
    await frame.locator('[data-go=reset]').waitFor({timeout:6000});
    assert.equal(profileWrites,2);
+   await page.evaluate(()=>dispatchEvent(new CustomEvent('care:session',{detail:{user:{id:'other-member'}}})));
+   await frame.getByText(/계정이 변경되었습니다/).first().waitFor({timeout:5000});
+   assert.equal(await frame.locator('[data-answer="시야 불편"]').getAttribute('aria-pressed'),'false');
+   assert.equal(await frame.locator('#guardianReview').textContent(),'');
+   assert.equal(profileWrites,2);
    console.log('PASS consent, conflict, recheck, saved skip, reset and retry',width);
    assert.deepEqual(errors,[]);
   }finally{await context.close();}
- }));}finally{await browser.close();server.close();}
+ }));await require("./guardian-layout-browser.cjs")(browser,origin);await require("./guardian-pwa-browser.cjs")(browser,origin);}finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});

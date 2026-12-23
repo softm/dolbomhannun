@@ -45,7 +45,7 @@ document.addEventListener('click', async event => {
     if (!trigger) return;
     const type = new URLSearchParams(location.search).get('type') || 'daycare';
     try {
-        const { matchDialog } = await import('./care-match-dialog.js?v=20261224-guardian1');
+        const { matchDialog } = await import('./care-match-dialog.js?v=20261224-guardian5');
         matchDialog(type).open('needs');
     } catch {
         const fallback = new URL('care-analysis.html', location.href);

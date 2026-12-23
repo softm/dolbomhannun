@@ -16,17 +16,19 @@ module.exports=async function verifyMatching(page,origin,width,dir){
  });
  let sent=0;
  await page.route('**/api/consultation-requests*',route=>{if(route.request().method()==='POST')sent++;return route.abort();});
- await page.route('**/data/care/manifest.json',route=>route.fulfill({headers:{'access-control-allow-origin':'*'},json:{daycare:{file:'daycare.json.gz',revision:'mock',count:2,sourceDate:'2026-06-01'}}}));
+ await page.route('**/data/care/manifest.json',route=>route.fulfill({headers:{'access-control-allow-origin':'*'},json:{'home-care':{file:'home-care.json.gz',revision:'mock',count:2},daycare:{file:'daycare.json.gz',revision:'mock',count:2,sourceDate:'2026-06-01'}}}));
+ await page.route('**/data/care/home-care.json.gz*',route=>route.fulfill({headers:{'access-control-allow-origin':'*'},json:rows}));
  await page.route('**/data/care/daycare.json.gz*',route=>route.fulfill({headers:{'access-control-allow-origin':'*'},json:rows}));
  await page.goto(origin+'/care-analysis.html?type=daycare&entry=needs');
  page.setDefaultTimeout(6500);
  await page.locator('[data-answer="토요일"]').waitFor();
- await page.evaluate(ids=>{
+ const setup=()=>page.evaluate(ids=>{
   sessionStorage.setItem('careConsultation:v1:daycare',JSON.stringify({[ids[0]]:[0]}));
   window.naver={maps:{Service:{geocode(){}}}};
-  ids.forEach((id,i)=>localStorage.setItem('daycareCoord:'+id,JSON.stringify({lat:37.48+i*.001,lng:126.85})));
+  ids.forEach((id,i)=>localStorage.setItem('careCoord:'+id,JSON.stringify({lat:37.48+i*.001,lng:126.85})));
   window.CareAdvancedSearch={...CareAdvancedSearch,loadIndex:async()=>({sourceDate:'2026-06-01'}),createMatcher:()=>({hasFeature:row=>row.i===ids[0]})};
  },ids);
+ await setup();
  for(const label of ['토요일','승하차 도움','화장실 동행','기억력'])await page.locator('[data-answer="'+label+'"]').click();
  await page.locator('[data-go=search]').click();
  await page.locator('#analysisProvince').selectOption('테스트지역');
@@ -64,5 +66,36 @@ module.exports=async function verifyMatching(page,origin,width,dir){
  assert.equal(saved.callHistory[0].answers['support.toilet'].outcome,'possible');
  assert.equal(sent,0);
  await page.screenshot({path:dir+'/'+width+'-matching.png'});
+ await page.locator("#analysisComparisonDialog [data-analysis-family-share]").first().click();
+ const family=page.locator("dialog.family-safe[open]");
+ await family.locator("[name=includeAnswers]").check();
+ await family.locator('[value="shuttle.boarding"]').check();
+ await family.locator("[type=submit]").click();
+ assert.match(await family.locator("[data-output]").innerText(),/가족 상담 · 조건부/);
+ assert.doesNotMatch(await family.locator("[data-output]").innerText(),/현관에서 협의/);
+ await family.locator("[data-close]").click();
+ assert.equal(await cell.innerText(),"조건부");
+ assert.equal(sent,0);
+ for(const type of ['daycare','home-care']){
+  await page.goto(origin+'/care-analysis.html?type=daycare'+(type==='daycare'?'':'&entry=needs'));
+  await page.locator('[data-go=types]').waitFor();
+  await setup();
+  if(type==='home-care'){
+   await page.locator('[data-answer="송영 필수"]').click();
+   await page.locator('[data-go=types]').click();
+   await page.locator('[data-go=home-care]').click();
+   await page.locator('[data-answer="담당자 배정"]').click();
+  }
+  await page.locator('#guardianEntry [data-go=search]').click();
+  assert.doesNotMatch(await page.locator('#guardianReview').innerText(),/송영 필수/);
+  await page.locator('#analysisProvince').selectOption('테스트지역');
+  await page.locator('#analysisRun').click();
+  await card.waitFor();
+  if(type==='home-care'){
+   assert.match(await card.innerText(),/담당자 배정/);
+   assert.doesNotMatch(await card.innerText(),/승하차|송영 필수/);
+  }
+  await page.screenshot({path:dir+'/'+width+(type==='daycare'?'-10D':'-10V')+'.png'});
+ }
  console.log('PASS',width,'px: matching evidence, comparison, private answers and history');
 };

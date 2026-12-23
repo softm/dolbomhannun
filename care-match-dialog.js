@@ -38,13 +38,33 @@ export function matchDialog(type) {
         syncMatchLink(true, needs);
         dialog.querySelector('#careMatchTitle').textContent = needs ? '부모님 상태로 찾기' : '맞춤찾기';
         dialog.classList.add('care-match-unified');dialog.querySelector('footer').hidden=true;dialog.querySelector('.care-match-step').hidden=true;dialog.querySelector('.care-match-status').hidden=true;
-        body.replaceChildren();const frame=document.createElement('iframe');frame.title='맞춤찾기 주소와 거리 조건';frame.src=`care-analysis.html?type=${encodeURIComponent(type)}&embedded=1${needs ? '&entry=needs' : ''}`;frame.allow='geolocation';body.append(frame);dialog.showModal();
+        body.replaceChildren();const frame=document.createElement('iframe');frame.title='맞춤찾기 주소와 거리 조건';frame.src=`care-analysis.html?type=${encodeURIComponent(type)}&embedded=1${needs ? '&entry=needs' : ''}`;frame.allow='geolocation';
+        frame.addEventListener('care:exit-match',close);
+        body.append(frame);dialog.showModal();
     }
-    function close() { const detailDocument=body.querySelector('iframe')?.contentDocument;const comparison=detailDocument?.querySelector('#analysisFacilityDialog[open]')||detailDocument?.querySelector('#analysisComparisonDialog[open]');if(comparison){comparison.close();return;}dialog.close(); if(dialog.classList.contains('care-match-unified')){body.replaceChildren();window.dispatchEvent(new Event('pageshow'));} }
+    function close() {
+        const doc=body.querySelector('iframe')?.contentDocument;
+        const modal=doc?.querySelector('dialog.family-safe[open],dialog.gm-record[open]')||
+            doc?.querySelector('#analysisFacilityDialog[open]')||doc?.querySelector('#analysisComparisonDialog[open]');
+        if(modal){
+            const nested=modal.querySelector('iframe')?.contentDocument?.querySelector('dialog[open]');
+            (nested||modal).close();
+            return;
+        }
+        syncMatchLink(false);
+        dialog.close();
+        body.replaceChildren();
+        window.dispatchEvent(new Event('pageshow'));
+    }
     dialog.querySelector('[data-match-close]').addEventListener('click', close);
     dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
     dialog.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
-    dialog.addEventListener('close', () => { syncMatchLink(false); (opener?.isConnected ? opener : document.querySelector('.care-match-start'))?.focus({ preventScroll: true }); });
+    dialog.addEventListener('close', () => {
+        if(dialog.open)return;
+        syncMatchLink(false);
+        const fallback=document.querySelector('#hcPrimaryNav a[href^="care-analysis"],.care-match-start');
+        (opener?.isConnected&&opener!==document.body?opener:fallback)?.focus({preventScroll:true});
+    });
     controller = { dialog, open, close };
     if (matchLinkRequested(globalThis.location?.search, globalThis.location?.hash)) open();
     return controller;

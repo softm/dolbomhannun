@@ -1111,7 +1111,7 @@
         options = config; rowById = new Map(allRows().map(row => [String(row.i), row]));
         /** SOFTM-CARE-MATCH START 날짜:20260910 : 공용 질문 흐름이 준비되지 않아도 기존 지도는 계속 사용할 수 있게 독립 초기화 */
         if (options.match) {
-            const connect = (attempt = 0) => import(`./care-match.js?v=20261224-guardian1&attempt=${attempt}`).then(module => { // SOFTM-MATCH-LINK 날짜:20261221 : 주소의 match=1 링크로 맞춤찾기 팝업을 바로 열 수 있게 새 모듈을 받음
+            const connect = (attempt = 0) => import(`./care-match.js?v=20261224-guardian5&attempt=${attempt}`).then(module => { // SOFTM-MATCH-LINK 날짜:20261221 : 주소의 match=1 링크로 맞춤찾기 팝업을 바로 열 수 있게 새 모듈을 받음
                 matchController = module.mount({ ...options.match, type: options.type, allRows, onChange: updateInsights });
             }).catch(() => {
                 if (document.querySelector('.care-match-load-retry')) return;

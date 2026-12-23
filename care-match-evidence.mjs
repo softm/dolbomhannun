@@ -3,7 +3,7 @@ import {factState,knownFact,SOURCE_LABELS,factText,SUPPORT_STATES,SUPPORT_ITEMS}
 
 const topics={
  '실내 부축':'mobility.escort','화장실 동행':'support.toilet','식사 보조':'support.meal',
- '시야 불편':'mobility.guide','낙상':'support.fall','기억력':'support.memory',
+ '시야 불편':'mobility.guide','길 찾기 어려움':'mobility.guide','낙상':'support.fall','기억력':'support.memory',
  '토요일':'schedule.saturday','승하차 도움':'shuttle.boarding','송영 필수':'shuttle.door',
  '오전':'schedule.morning','오후':'schedule.afternoon','저녁':'schedule.evening',
  '담당자 배정':'staff.assignment','교체 절차':'replacement','야간 돌봄':'support.night',
