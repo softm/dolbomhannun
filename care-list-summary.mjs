@@ -92,69 +92,69 @@ function compactCardLabels(host) {
   }
 }
 
-const expandedLists = new Map();
-let expansionId = 0;
-function usesCompactCard() {
-  return matchMedia('(max-width:1000px)').matches &&
-    (document.body.dataset.careMode === 'map' || document.body.dataset.careListView === 'cards');
+// Reuse the member area's common native dialog. Keep every source <details> closed,
+// so opening a calculation never changes the list's row height or scroll anchor.
+const metricDetailsSelector = '.care-list-metric-details,.care-summary-ratio-details,.care-cost-details';
+let metricDialog, activeMetric = null;
+function metricSourceChanged(details, summary) {
+  return [...details.childNodes].some(node => node !== summary);
 }
-function restoreListDetails(host) {
-  const active = expandedLists.get(host);
-  if (!active) return;
-  expandedLists.delete(host);
-  if (active.details.isConnected) active.details.append(...[...active.panel.childNodes].filter(node => node !== active.header));
-  active.summary.removeAttribute('aria-controls');
-  active.panel.remove();
+function closeMetricDialog() {
+  if (!activeMetric) return;
+  const { details, summary, nodes } = activeMetric;
+  activeMetric = null;
+  if (details.isConnected && !metricSourceChanged(details, summary)) details.append(...nodes);
+  summary.removeAttribute('aria-controls');
+  if (metricDialog.open) metricDialog.close();
+  metricDialog.querySelector('[data-metric-content]').replaceChildren();
+  if (summary.isConnected) summary.focus({ preventScroll: true });
 }
-function expandListDetails(host, details) {
-  if (!details.matches('.care-list-metric-details,.care-summary-ratio-details,.care-cost-details')) return;
-  if (!details.open) {
-    if (expandedLists.get(host)?.details === details) restoreListDetails(host);
-    return;
-  }
-  host.querySelectorAll('details[open]').forEach(other => { if (other !== details) other.open = false; });
-  restoreListDetails(host);
-  if (!usesCompactCard()) return;
+function getMetricDialog() {
+  if (metricDialog) return metricDialog;
+  metricDialog = document.createElement('dialog');
+  metricDialog.className = 'hc-dialog care-list-metric-dialog';
+  metricDialog.id = 'careListMetricDialog';
+  metricDialog.setAttribute('aria-labelledby', 'careListMetricTitle');
+  metricDialog.innerHTML = `<header class="care-list-metric-header"><div><h2 id="careListMetricTitle"></h2><p data-metric-institution></p></div><button type="button" data-metric-close aria-label="닫기" autofocus>×</button></header><div class="care-list-metric-body"><p data-metric-value></p><div data-metric-content></div></div>`;
+  metricDialog.querySelector('[data-metric-close]').addEventListener('click', closeMetricDialog);
+  metricDialog.addEventListener('cancel', event => { event.preventDefault(); closeMetricDialog(); });
+  metricDialog.addEventListener('close', () => { if (!metricDialog.open) closeMetricDialog(); });
+  metricDialog.addEventListener('click', event => {
+    if (event.target !== metricDialog) return;
+    const rect = metricDialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeMetricDialog();
+  });
+  document.body.append(metricDialog);
+  return metricDialog;
+}
+function openMetricDialog(host, details) {
+  if (!details.matches(metricDetailsSelector)) return;
   const summary = details.querySelector('summary');
-  const panel = document.createElement('div');
-  panel.className = 'care-list-expanded-panel'; panel.id = `careListExpansion${++expansionId}`;
-  panel.setAttribute('role', 'region');
-  const label = summary.querySelector(':scope > span')?.textContent.trim() || summary.getAttribute('aria-label') || summary.textContent.trim();
-  panel.setAttribute('aria-label', label + ' 상세');
-  const header = document.createElement('div');
-  header.className = 'care-list-expanded-heading';
-  const title = document.createElement('strong');
-  title.textContent = label + ' 상세';
-  const close = document.createElement('button');
-  close.type = 'button'; close.textContent = '접기';
-  close.setAttribute('aria-label', label + ' 상세 접기');
-  close.addEventListener('click', () => {
-    details.open = false;
-    summary.focus({ preventScroll: true });
-    restoreListDetails(host);
-  });
-  header.append(title, close);
-  panel.append(header, ...[...details.childNodes].filter(node => node !== summary));
-  summary.setAttribute('aria-controls', panel.id);
-  expandedLists.set(host, { details, summary, panel, header }); host.append(panel);
-  // Reveal the heading when the opened content starts below the visible list area.
-  if (document.body.dataset.careMode === 'list') requestAnimationFrame(() => {
-    if (expandedLists.get(host)?.panel !== panel || !panel.isConnected) return;
-    const rect = header.getBoundingClientRect();
-    const list = host.closest('#list,#careSavedItems,#analysisCards');
-    const bottom = Math.min(window.innerHeight, list?.getBoundingClientRect().bottom ?? window.innerHeight);
-    const top = Math.max(0, list?.getBoundingClientRect().top ?? 0);
-    if (rect.bottom > bottom || rect.top < top) {
-      header.scrollIntoView({block:'nearest',inline:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-    }
-  });
+  if (!summary) return;
+  // The native click is intercepted before it changes the layout.
+  details.open = false;
+  if (activeMetric?.details === details) return;
+  closeMetricDialog();
+  const dialog = getMetricDialog();
+  const labelNode = summary.querySelector(':scope > span');
+  const label = labelNode?.title || labelNode?.textContent.trim() || summary.textContent.trim();
+  const value = summary.querySelector(':scope > strong')?.textContent.trim() || '';
+  let institution = '';
+  try { institution = JSON.parse(host.dataset.listSummary).row.n || ''; } catch {}
+  dialog.querySelector('#careListMetricTitle').textContent = label + ' 상세';
+  dialog.querySelector('[data-metric-institution]').textContent = institution;
+  const valueNode = dialog.querySelector('[data-metric-value]');
+  valueNode.textContent = value; valueNode.hidden = !value;
+  const nodes = [...details.childNodes].filter(node => node !== summary);
+  // Move the original calculation/notes, not a separately computed or cloned value.
+  dialog.querySelector('[data-metric-content]').replaceChildren(...nodes);
+  activeMetric = { host, details, summary, nodes };
+  summary.setAttribute('aria-controls', dialog.id);
+  dialog.showModal();
+  dialog.querySelector('[data-metric-close]').focus({ preventScroll: true });
 }
 function cleanListDetails() {
-  for (const [host, active] of expandedLists) {
-    if (!host.isConnected || !active.details.isConnected || !usesCompactCard()) {
-      restoreListDetails(host); active.details.open = false;
-    }
-  }
+  if (activeMetric && (!activeMetric.host.isConnected || !activeMetric.details.isConnected || metricSourceChanged(activeMetric.details, activeMetric.summary))) closeMetricDialog();
 }
 
 function compactMetrics(host) {
@@ -232,7 +232,7 @@ function compactMetrics(host) {
       display.textContent = formatted;
     }
     const summary = details.querySelector('summary'), caption = document.createElement('span');
-    caption.textContent = ({'월 예상 비용':'월 예상','월 예상 총액':'월 총액'})[label.textContent] || label.textContent; caption.title = label.textContent; summary.setAttribute('aria-label', `${label.textContent} ${exact}, 급여·비급여 내역 펼치기`);
+    caption.textContent = ({'월 예상 비용':'월 예상','월 예상 총액':'월 총액'})[label.textContent] || label.textContent; caption.title = label.textContent; summary.setAttribute('aria-label', `${label.textContent} ${exact}, 급여·비급여 상세 보기`);
     summary.replaceChildren(caption, display);
     const composition = cell.querySelector(':scope>.care-cost-composition');
     if (composition) summary.append(composition);
@@ -241,6 +241,9 @@ function compactMetrics(host) {
   }
   emphasizeMetrics(host);
   compactCardLabels(host);
+  host.querySelectorAll(metricDetailsSelector).forEach(details => {
+    details.querySelector('summary')?.setAttribute('aria-haspopup', 'dialog');
+  });
 }
 
 let started = false;
@@ -305,14 +308,24 @@ export function observeListSummaries() {
     if (seen.has(node)) return;
     seen.add(node);
     compactMetrics(node);
-    // Expanded calculations share one full-width row below the compact photo/metrics.
-    node.addEventListener('toggle', event => {
-      if (event.target.tagName === 'DETAILS') expandListDetails(node, event.target);
-    }, true);
-    // Expanding cost or ratio details must not open the surrounding institution.
-    for (const name of ['click', 'keydown']) node.addEventListener(name, event => {
-      if (event.target.closest('details,.care-list-expanded-panel')) event.stopPropagation();
+    // The metric is an independent trigger, not a click on the surrounding institution.
+    node.addEventListener('click', event => {
+      const summary = event.target.closest('summary');
+      const details = summary?.parentElement;
+      if (!details?.matches(metricDetailsSelector)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openMetricDialog(node, details);
     });
+    // Keep native summary keyboard activation (which dispatches a click) without
+    // letting Enter/Space activate the parent institution card.
+    node.addEventListener('keydown', event => {
+      if (event.target.closest('details')) event.stopPropagation();
+    });
+    // A programmatic/native toggle is also routed to the same popup.
+    node.addEventListener('toggle', event => {
+      if (event.target.tagName === 'DETAILS' && event.target.open && event.target.matches(metricDetailsSelector)) openMetricDialog(node, event.target);
+    }, true);
     if (observer) {
       const target = node.closest('.row,.analysis-standard-card') || node;
       visibleHosts.set(target, node); observer.observe(target);
@@ -329,6 +342,5 @@ export function observeListSummaries() {
     cleanListDetails();
     for (const record of records) for (const node of record.addedNodes) scan(node);
   }).observe(document.body, { childList: true, subtree: true });
-  new MutationObserver(cleanListDetails).observe(document.body, { attributes: true, attributeFilter: ['data-care-list-view', 'data-care-mode'] });
-  window.addEventListener('resize', cleanListDetails);
+
 }
