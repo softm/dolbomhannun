@@ -13,12 +13,12 @@ test('Cloudflare endpoints are retained',()=>{assert.match(readFileSync('care-me
 test('production Pages custom domain is retained',()=>{assert.equal(readFileSync('CNAME','utf8').trim(),'dolbomhannun.kr');});
 
 const indexHtml=readFileSync('index.html','utf8');
-function shareSearch({list=true,sort='name',source='nhis',native=false,mapReady=true}={}){
+function shareSearch({list=true,sort='name',source='nhis',native=false,mapReady=true,view='cards'}={}){
  const shared=[],copied=[],input={q:'  행복 요양  ',province:'경기도',city:'광명시',sort};
  const context=vm.createContext({
   URL,location:{href:'https://dolbomhannun.kr/?loginView=secret&token=private&lat=37.123&lng=126.123#private'},
   TYPE:'daycare',CONFIG:{label:'주간보호센터',source},
-  $:id=>({value:input[id]}),CareListMode:{isList:()=>list},
+  $:id=>({value:input[id]}),CareListMode:{isList:()=>list},CareListView:{getView:()=>view},
   gradeFilters:new Set(['B','A']),scoreFilters:new Set(['high']),confidenceFilters:new Set(['high']),vacancyOnly:true,
   advancedSearch:{write(params){params.set('service','visit');}},mapReady,
   map:{getCenter:()=>({lat:()=>37.123456,lng:()=>126.123456}),getZoom:()=>12},
@@ -34,7 +34,7 @@ test('list share uses the existing public search filters, restores list mode, an
  const {url,shared}=shareSearch({native:true});
  assert.equal(shared[0].title,'전국 주간보호센터 목록');
  assert.equal(url.hash,'');
- assert.deepEqual(Object.fromEntries(url.searchParams),{type:'daycare',q:'행복 요양',p:'경기도',c:'광명시',grades:'A,B',scores:'high',conf:'high',vacancy:'1',service:'visit',mode:'list',sort:'name'});
+ assert.deepEqual(Object.fromEntries(url.searchParams),{type:'daycare',q:'행복 요양',p:'경기도',c:'광명시',grades:'A,B',scores:'high',conf:'high',vacancy:'1',service:'visit',mode:'list',listView:'cards',sort:'name'});
  const context=vm.createContext({URL});
  vm.runInContext(readFileSync('care-list-mode.js','utf8'),context);
  assert.equal(context.CareListMode.resolveMode(url.href),'list');
@@ -62,4 +62,34 @@ test('list share button is connected to the map share handler and visible in lis
  const css=readFileSync('care-list-mode.css','utf8');
  assert.match(css,/\.care-list-share-btn \{ display:none!important; \}/);
  assert.ok(css.includes('body.care-map-page[data-care-mode="list"]:not([data-care-workspace="saved"]) .results .list-head .care-list-share-btn'));
+});
+
+const listViewSource=readFileSync('care-list-view.js','utf8');
+function readListView(url,saved){
+ const context=vm.createContext({URL,location:{href:url},sessionStorage:{getItem:()=>saved}});
+ vm.runInContext(listViewSource,context);
+ return context.CareListView.getView();
+}
+test('all list view modes survive sharing and take priority over recipients local preference',()=>{
+ for(const view of ['cards','rows','compact']){
+  const {url}=shareSearch({view});
+  assert.equal(url.searchParams.get('listView'),view);
+  assert.equal(readListView(url.href,view==='cards'?'compact':'cards'),view);
+ }
+ assert.equal(readListView('https://dolbomhannun.kr/?mode=list&listView=invalid','rows'),'rows');
+ assert.equal(readListView('https://dolbomhannun.kr/?mode=list','compact'),'compact');
+ assert.equal(readListView('https://dolbomhannun.kr/?mode=map&listView=rows','cards'),'cards');
+ assert.equal(shareSearch({list:false,view:'rows'}).url.searchParams.has('listView'),false);
+});
+test('expanded metric panel has visible state, a heading and close control, restores only original content and reveals heading',()=>{
+ const source=readFileSync('care-list-summary.mjs','utf8');
+ const css=readFileSync('care-list-summary.css','utf8');
+ assert.match(css,/content:'펼치기 ↓'/);
+ assert.match(css,/content:'접기 ↑'/);
+ assert.match(css,/\[open\]>summary\s*\{/);
+ assert.match(source,/title.textContent = label \+ ' 상세'/);
+ assert.match(source,/close.addEventListener\('click'/);
+ assert.match(source,/details.open = false;\s*summary.focus\(\{ preventScroll: true \}\);\s*restoreListDetails\(host\)/);
+ assert.match(source,/filter\(node => node !== active.header\)/);
+ assert.match(source,/header.scrollIntoView\(\{block:'nearest'/);
 });

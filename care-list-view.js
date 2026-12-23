@@ -11,6 +11,15 @@
         const savedView = root.sessionStorage?.getItem(storageKey);
         view = savedView === null || savedView === undefined ? defaultView : resolveView(savedView);
     } catch {}
+    // A shared list's explicit, supported view takes precedence over local preferences.
+    function sharedView(href) {
+        try {
+            const params = new URL(href).searchParams;
+            const chosen = params.get('listView');
+            return params.get('mode') === 'list' && views.includes(chosen) ? chosen : null;
+        } catch { return null; }
+    }
+    view = sharedView(root.location?.href) || view;
     /** SOFTM-COMPETITIVE-LIST END */
 
     function sync() {
@@ -40,6 +49,12 @@
         const offset = anchor ? anchor.getBoundingClientRect().top - top : 0;
         view = value;
         try { root.sessionStorage?.setItem(storageKey, view); } catch {}
+        // Keep an explicitly shared view accurate if its recipient changes the view and reloads.
+        if (!analysis && !saved && sharedView(root.location?.href)) {
+            const url = new URL(root.location.href);
+            url.searchParams.set('listView', view);
+            root.history.replaceState(root.history.state, '', url);
+        }
         sync();
         if(savedScroll) savedScroll.scrollTop=savedTop;
         else if (position) root.CareListSticky.restore(position); // SOFTM-LIST-STICKY 날짜:20260930 : 단일 본문 스크롤과 고정 도구 아래 기준선으로 복원
