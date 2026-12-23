@@ -35,3 +35,16 @@ body:not([data-analysis-step=conditions]) #guardianReview {display:none}
     #guardianEntry .ge-grid {grid-template-columns:repeat(2,1fr)}
     #guardianEntry .ge-options button {font-size:14px;padding:8px 10px}
 }
+#guardianEntry .ge-banner p {padding:9px 12px;background:#eff8f4;border-radius:12px}
+#guardianEntry label {display:block;margin:14px 0;line-height:1.6}
+#guardianEntry select {font:inherit;max-width:100%;min-height:42px;border:1px solid #aabdbb;border-radius:9px}
+#guardianEntry li {margin-bottom:10px;line-height:1.55}
+#guardianEntry [role=alert] {color:#9f2828}
+#guardianEntry button:disabled {opacity:.55}
+#guardianReview p {margin:8px 0}
+#guardianEntry aside {max-height:calc(100dvh - 24px);overflow:auto}
+@media(max-width:760px){
+ #guardianEntry aside {max-height:none;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+ #guardianEntry fieldset {margin-top:20px}
+ #guardianReview button {margin:3px}
+}

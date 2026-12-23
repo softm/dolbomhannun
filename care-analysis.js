@@ -59,20 +59,20 @@ let recipientProfile=null,recipientApplied=false,recipientOwner=null,recipientGe
 function renderRecipient() {
     const host=$('analysisRecipient');
     if(!recipientProfile){host.innerHTML='<div><span class="analysis-optional">선택 사항</span><strong>저장한 대상자 정보로 더 쉽게 찾아요</strong><p>관계·성별·돌봄 상태를 조건과 상담 질문에 적용해요. 입력 없이도 찾을 수 있어요.</p></div><a class="analysis-recipient-button" href="care-account.html?return=care-account.html%23careRecipient#careRecipient">돌봄 대상자 정보 입력 <span aria-hidden="true">→</span></a>';host.classList.remove('active');return;} // SOFTM-ANALYSIS-GUIDE 날짜:20261121 : 선택 입력을 분명히 알리고 실제 대상자 편집으로 이어지는 버튼 강조
-    const matching=recipientMatching(recipientProfile,$('analysisType').value),available=criteriaFor($('analysisType').value);
+    const matching=recipientMatching(guardian.effectiveProfile(recipientProfile),$('analysisType').value),available=criteriaFor($('analysisType').value);
     const applied=available.filter(item=>matching.criteria.includes(item.id));
     host.classList.toggle('active',recipientApplied);
     host.innerHTML=`<strong>저장한 돌봄 대상자</strong><p>${esc(recipientSummary(recipientProfile))}</p><p>공개 조건: ${esc(applied.map(item=>item.label).join(' · ')||'현재 유형에서 자동 적용할 공개 조건이 없어요.')}</p><p>이동·재활·간호 지원과 성별별 이용 가능 여부는 상담 질문으로 확인합니다.</p><div class="hc-actions"><button type="button" id="applyRecipient" class="analysis-recipient-button" aria-pressed="${recipientApplied}">${recipientApplied?'대상자 조건 적용 중 · 해제':'대상자 조건 적용'}</button><a class="analysis-recipient-button secondary" href="care-account.html#careRecipient">대상자 정보 수정 →</a></div><p class="hc-help">대상자 원문과 보호자 연락처는 가족 공유 링크에 포함하지 않습니다. 상담 기록에 저장한 일반 질문은 공유 항목에 포함될 수 있습니다.</p>`; // SOFTM-ANALYSIS-GUIDE 날짜:20261121 : 저장된 대상자의 적용·수정도 명확한 버튼으로 제공
-    $('applyRecipient').onclick=()=>{recipientApplied=!recipientApplied;if(!recipientApplied)guardian.detach();invalidate(recipientApplied?'대상자 조건을 적용했습니다. 추천 후보 보기를 눌러 주세요.':'대상자 조건 적용을 해제했습니다.');renderRecipient();updateConditionSummary();};
+    $('applyRecipient').onclick=()=>{recipientApplied=!recipientApplied;if(!recipientApplied)guardian.detach();else guardian.restore();invalidate(recipientApplied?'대상자 조건을 적용했습니다. 추천 후보 보기를 눌러 주세요.':'대상자 조건 적용을 해제했습니다.');renderRecipient();updateConditionSummary();};
 }
 async function loadRecipient() {
     const generation=++recipientGeneration;
     try{const context=await recipientContext();if(generation!==recipientGeneration)return;if(recipientApplied&&JSON.stringify(recipientProfile)!==JSON.stringify(context?.profile||null)){recipientApplied=false;guardian.detach();invalidate('대상자 정보가 변경되었습니다. 다시 적용해 주세요.');}recipientProfile=context?.profile||null;recipientOwner=context?.guardian.userId||null;
-        if(guardian.prefill(recipientProfile))recipientApplied=true;
+        if(guardian.prefill(context))recipientApplied=true;
         renderRecipient();updateConditionSummary();}
-    catch(error){if(generation!==recipientGeneration)return;if(recipientApplied){recipientApplied=false;guardian.detach();invalidate('대상자 정보를 다시 확인한 뒤 적용해 주세요.');}recipientProfile=null;updateConditionSummary();$('analysisRecipient').innerHTML=`<strong>대상자 정보를 불러오지 못했어요</strong><p>${esc(error.message)}</p><button type="button" id="retryRecipient">다시 불러오기</button>`;$('retryRecipient').onclick=()=>void loadRecipient();}
+    catch(error){if(generation!==recipientGeneration)return;if(recipientApplied){recipientApplied=false;guardian.detach();invalidate('대상자 정보를 다시 확인한 뒤 적용해 주세요.');}recipientProfile=null;guardian.prefill(null,error);updateConditionSummary();$('analysisRecipient').innerHTML=`<strong>대상자 정보를 불러오지 못했어요</strong><p>${esc(error.message)}</p><button type="button" id="retryRecipient">다시 불러오기</button>`;$('retryRecipient').onclick=()=>void loadRecipient();}
 }
-window.addEventListener('care:session',event=>{if(recipientOwner&&event.detail?.user?.id!==recipientOwner){recipientGeneration++;guardian.reset();recipientProfile=null;recipientOwner=null;recipientApplied=false;invalidate('계정이 변경되었습니다. 조건을 다시 확인해 주세요.');renderRecipient();}});
+window.addEventListener('care:session',event=>{if(recipientOwner&&event.detail?.user?.id!==recipientOwner){recipientGeneration++;guardian.reset(true);recipientProfile=null;recipientOwner=null;recipientApplied=false;invalidate('계정이 변경되었습니다. 조건을 다시 확인해 주세요.');renderRecipient();}});
 /** SOFTM-GUARDIAN END */
 
 /** SOFTM-GUIDED-COMPARE START 날짜:20261119 : URL에 주소·돌봄 조건을 남기지 않고 브라우저 기록과 화면 초점만 단계별로 관리 */
@@ -120,7 +120,7 @@ function setStep(next, { push = false, focus = true } = {}) {
 function updateConditionSummary() {
     const type = $('analysisType').value, selected = [...$('analysisCriteria').querySelectorAll('input:checked')].map(input => input.nextElementSibling?.textContent || input.value);
     $('analysisPreferenceCount').textContent = type === 'nursing-hospital' ? '위치로 확인' : selected.length ? `${selected.length}개 선택` : '선택 안 함'; // SOFTM-ANALYSIS-GUIDE 날짜:20261121 : 저장 조건 복원 시에도 펼친 조건의 실제 선택 개수를 표시
-    if(recipientApplied)selected.push(...criteriaFor(type).filter(item=>recipientMatching(recipientProfile,type).criteria.includes(item.id)).map(item=>`${item.label} (대상자)`)); // SOFTM-GUARDIAN 날짜:20261120 : 자동 연결된 조건도 요약에서 숨기지 않음
+    if(recipientApplied)selected.push(...criteriaFor(type).filter(item=>recipientMatching(guardian.effectiveProfile(recipientProfile),type).criteria.includes(item.id)).map(item=>`${item.label} (대상자)`)); // SOFTM-GUARDIAN 날짜:20261120 : 자동 연결된 조건도 요약에서 숨기지 않음
     $('analysisSummaryRegion').textContent = $('analysisAddress').value.trim() || '주소 확인 전';
     $('analysisSummaryType').textContent = labels[type] || '시설 유형 확인 전';
     $('analysisSummaryRadius').textContent = regionSelection().province ? '선택 지역 전체' : ($('analysisRadius').selectedOptions[0]?.textContent || '거리 확인 전');
@@ -235,7 +235,7 @@ function draft() {
     const type = $('analysisType').value;
     /** SOFTM-GUARDIAN START 날짜:20261120 : 대상자에서 유도된 조건을 일반 검색 저장본에 자동 복제하지 않음 */
     const manualSelected = new Set([...$('analysisCriteria').querySelectorAll('input:checked')].map(input => input.value));
-    const matching=recipientApplied?recipientMatching(recipientProfile,type):{criteria:[],questions:[]},criteria=criteriaFor(type);
+    const matching=recipientApplied?recipientMatching(guardian.effectiveProfile(recipientProfile),type):{criteria:[],questions:[]},criteria=criteriaFor(type);
     const selected=new Set([...manualSelected,...matching.criteria.filter(id=>criteria.some(item=>item.id===id))]);
     return { type, region:typeof regionSelection==='function'?regionSelection():null, radiusKm: Number($('analysisRadius').value), address: $('analysisAddress').value.trim(), criteria, selected,manualSelected,recipientQuestions:[...matching.questions,...guardian.questions()] };
     /** SOFTM-GUARDIAN END */
@@ -645,6 +645,14 @@ history.replaceState({ ...history.state, analysisStep: 'conditions' }, '', locat
 const guardian = mountGuardianEntry({
     labels, select: $('analysisType'), stage: $('analysisConditionStage'),
     host: $('guardianEntry'), invalidate, syncTypeChoices,
+    retry:loadRecipient,
+    onReview(){renderRecipient();updateConditionSummary();},
+    onSaved(context){
+        recipientProfile=context.profile;
+        recipientOwner=context.guardian.userId;
+        recipientApplied=!!recipientProfile;
+        renderRecipient();updateConditionSummary();
+    },
     onClear(){recipientApplied=false;renderRecipient();updateConditionSummary();}
 });
 void loadRecipient(); // SOFTM-GUARDIAN 날짜:20261120 : 검색 UI를 막지 않고 개인 대상자 정보를 별도로 불러옴

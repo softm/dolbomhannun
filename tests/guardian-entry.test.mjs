@@ -21,3 +21,29 @@ test('mutually exclusive choices stay consistent',()=>{
     toggleAnswer(answers,'송영 필수');
     assert.deepEqual([...answers],['낙상','송영 필수']);
 });
+
+import {fromProfile,recommend,missing,toggle} from '../care-recommendation.mjs';
+import {MATCH_CONSENT} from '../care-recipient-model.mjs';
+test('assisted movement does not imply inability to go out; unknown is an answer',()=>{
+    const draft=fromProfile({mobility:'assisted',careNeeds:[],outing:'hard'});
+    assert.deepEqual(recommend(draft),[]);
+    assert.equal(missing(draft).length,3);
+    for(const key of missing(draft))toggle(draft,key,'unknown');
+    assert.deepEqual(missing(draft),[]);
+    assert.deepEqual(recommend(draft),[]);
+});
+test('recommendations include reasons, alternatives and checks for all services',()=>{
+    const options=recommend({careTimeSlots:['saturday','temporary'],outing:'assisted',livingArrangement:'limited',behaviorNeeds:['bath','nursing','cognitive','hospital'],mobilitySupport:['equipment']});
+    assert.equal(new Set(options.map(x=>x.type)).size,9);
+    assert.ok(options.every(x=>x.reason&&x.check));
+    assert.deepEqual(recommend({outing:'hard',careTimeSlots:['weekday']}).map(x=>x.type),['home-care']);
+    assert.deepEqual(recommend({outing:'yes',careTimeSlots:['weekday']}).map(x=>x.type),['daycare','home-care']);
+});
+test('explicit clears win over old profile defaults and unknown grade is not converted',()=>{
+    const d=fromProfile({matchingConsent:MATCH_CONSENT,mobility:'assisted',mobilitySupport:[],careNeeds:['meals'],mealSupport:[],gradeStatus:'pending'});
+    assert.deepEqual(d.mobilitySupport,[]);
+    assert.deepEqual(d.mealSupport,[]);
+    assert.equal(d.grade,'pending');
+    toggle(d,'preferredDays','6');
+    assert.deepEqual(d.preferredDays,[6]);
+});

@@ -20,7 +20,7 @@ const server=http.createServer((req,res)=>{
  const browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{})});
  try{await Promise.all([466,1440].map(async width=>{
   const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
-  let remote=structuredClone(saved),revision=1,requests=[],conflicts=0,profileWrites=0;
+  let remote=structuredClone(saved),revision=1,requests=[],conflicts=0,profileWrites=0,profile=null,profileRev=4,failProfile=false;
   await context.addInitScript(({conditions})=>{
    if(!sessionStorage.getItem('careWorkspaceOwner')){
     sessionStorage.setItem('careWorkspaceOwner','test-member');
@@ -35,8 +35,20 @@ const server=http.createServer((req,res)=>{
     const headers={'access-control-allow-origin':origin,'access-control-allow-credentials':'true','access-control-allow-headers':req.headers()['access-control-request-headers']||'content-type,x-csrf-token,if-match','access-control-allow-methods':'GET,PUT,POST,OPTIONS'};
     if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
     if(u.pathname==='/api/auth/session')return route.fulfill({json:{data:{user:{id:'test-member',kind:'personal',onboarding:'complete',name:'테스트'},csrf:'test'}},headers});
-    if(u.pathname==='/api/me/care-recipient'&&req.method()!=='GET')profileWrites++;
-    if(u.pathname==='/api/me/care-recipient')return route.fulfill({json:{data:{guardian:{userId:'test-member'},profile:null}},headers});
+    if(u.pathname==='/api/me/care-recipient'){
+     if(failProfile)return route.fulfill({status:503,json:{error:{message:'test error'}},headers});
+     if(req.method()==='PUT'){
+      profileWrites++;
+      assert.equal(req.headers()['if-match'],String(profileRev));
+      profileRev++;
+      if(profileWrites===1){
+       profile.burden='reduced40';
+       return route.fulfill({status:409,json:{error:{code:'conflict',message:'conflict'}},headers});
+      }
+      profile=req.postDataJSON();
+     }
+     return route.fulfill({json:{data:{guardian:{userId:'test-member'},profile,revision:profileRev,matchingVersion:'care-matching-20261224'}},headers});
+    }
     if(u.pathname==='/api/me/workspace'){
      requests.push({method:req.method(),frame:req.frame().parentFrame()?'iframe':'top'});
      if(req.method()==='PUT'){
@@ -128,12 +140,88 @@ const server=http.createServer((req,res)=>{
    await press('back');
    await frame.locator('.ge-grid').waitFor({state:'visible'});
    await press('guide');
+   await press('family');
+   await frame.locator('[data-field=careTimeSlots][data-value=weekday]').click();
+   await frame.locator('[data-field=outing][data-value=assisted]').click();
+   await press('recommend');
+   await press('daycare');
+   await frame.locator('[data-go=edit]').click();
+   await press('back');
+   await press('back');
+   await press('back');
    await press('daycare');
    assert.equal(await frame.locator('[data-answer="송영 필수"]').getAttribute('aria-pressed'),'true');
    assert.equal(profileWrites,0);
    assert.equal(requests.length,9);
    assert.deepEqual(errors,[]);
    console.log('PASS',width,'px',JSON.stringify(requests));
+   const shots=()=>frame.locator('#guardianEntry h2').innerText();
+   const option=(key,val)=>frame.locator(`[data-field="${key}"][data-value="${val}"]`).click({timeout:4500});
+   for(const savedInfo of [false,true])for(const known of [true,false])for(const needs of [false,true]){
+    profile=savedInfo?{relationship:'parent',sex:'unspecified',mobility:'assisted',careNeeds:['meals'],grade:'',burden:'',authority:'subject-consent'}:null;
+    await page.goto(origin+'/index.html?type=daycare&match=1'+(needs?'&entry=needs':''));
+    await frame.locator('.ge-banner').getByText(savedInfo?/저장한 돌봄정보 적용 중/:/저장된 돌봄정보가 없습니다/).first().waitFor({timeout:9000});
+    assert.match(await shots(),needs?/부모님께/:/돌봄유형/);
+    if(needs){
+     assert.equal(await frame.locator('[data-answer="실내 부축"]').getAttribute('aria-pressed'),String(savedInfo));
+     await frame.locator('[data-answer="시야 불편"]').click();
+    }
+    if(known)await press('search');
+    else{
+     await press('guide');
+     if(!savedInfo){
+      await option('mobility','assisted');
+      await press('family');
+     }else assert.equal(await frame.locator('[data-field=mobility]').count(),0);
+     await option('careTimeSlots','saturday');
+     await option('outing','assisted');
+     await option('preferredSetting','center');
+     await press('recommend');
+     assert.match(await frame.locator('[data-go=daycare]').innerText(),/토요일 운영/);
+     await press('daycare');
+    }
+    await address.waitFor({state:'visible',timeout:5000});
+    const summary=await frame.locator('#guardianReview').innerText();
+    if(needs)assert.match(summary,/시야 불편/);
+    if(savedInfo)assert.match(summary,/식사 보조/);
+    if(!known)assert.match(summary,/토요일/);
+    assert.equal(profileWrites,0);
+    assert.doesNotMatch(page.url(),/vision|assisted|saturday/);
+   }
+   console.log('PASS eight routes',width);
+   await frame.locator('[data-go=save]').click();
+   const consent=async()=>{
+    await frame.locator('#geAuthority').selectOption('subject-consent');
+    await frame.locator('#geConsent').check();
+    await press('commit');
+   };
+   await press('commit');
+   await frame.locator('#guardianEntry [role=alert]').getByText(/동의/).waitFor({timeout:4000});
+   assert.equal(profileWrites,0);
+   await consent();
+   await frame.getByText(/다른 화면에서 변경/).waitFor({timeout:4000});
+   assert.equal(profileWrites,1);
+   await consent();
+   await frame.getByText(/내 돌봄정보에 저장했습니다/).waitFor({timeout:4000});
+   assert.equal(profileWrites,2);
+   assert.equal(profile.burden,'reduced40');
+   assert.equal(profile.outing,'assisted');
+   await page.reload();
+   await frame.locator('[data-go=reset]').waitFor({timeout:6000});
+   await press('guide');
+   assert.match(await shots(),/어떤 방식/);
+   await press('reset');
+   assert.equal(await frame.locator('[data-answer="시야 불편"]').getAttribute('aria-pressed'),'false');
+   assert.equal(profileWrites,2);
+   failProfile=true;
+   await page.reload();
+   await frame.locator('[data-go=retry]').waitFor({timeout:6000});
+   failProfile=false;
+   await press('retry');
+   await frame.locator('[data-go=reset]').waitFor({timeout:6000});
+   assert.equal(profileWrites,2);
+   console.log('PASS consent, conflict, recheck, saved skip, reset and retry',width);
+   assert.deepEqual(errors,[]);
   }finally{await context.close();}
  }));}finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
