@@ -31,7 +31,7 @@ export function toggleAnswer(answers,item) {
     if(['직접 이동','송영 필수','미정'].includes(item))for(const x of ['직접 이동','송영 필수','미정'])answers.delete(x);
     answers.add(item);
 }
-import {fields,life,family,fromProfile,describe,toggle,recommend} from './care-recommendation.mjs';
+import {fields,life,family,fromProfile,describe,toggle,recommend,clarification} from './care-recommendation.mjs';
 import {savePanel,saveMatching} from './care-matching-save.mjs';
 
 const linked=['mobilitySupport','sensoryNeeds','mealSupport','transportNeeds'];
@@ -43,7 +43,7 @@ export function mountGuardianEntry({labels,typeIcon,select,stage,host,invalidate
     const params=new URLSearchParams(location.search);
     const route=params.get('entry')==='needs'?'life':'match';
     const byType=new Map();
-    let activeType=select.value;
+    let activeType=select.value, resolution=null;
     let screen=route, applied=false, context=null, draft={}, status='저장한 돌봄정보 확인 중…';
     let saving=false, generation=0;
     const name=()=>labels[select.value];
@@ -95,10 +95,20 @@ export function mountGuardianEntry({labels,typeIcon,select,stage,host,invalidate
         if(applied)return '<p>저장한 돌봄정보 적용 중 '+button('reset','새로 입력')+'</p>';
         return '<p role="status">'+status+(context?.profile?button('restore','저장한 돌봄정보 불러오기'):'')+(status.includes('실패')?button('retry','다시 시도'):'')+'</p>';
     }
+    function questions(separate){
+        return priorities(select.value,chosen(),{...draft,careNeeds:applied?context?.profile?.careNeeds:[]},separate);
+    }
     function updateReview(){
         review.innerHTML=button('edit','‹ 선택 내용 수정')+button('save','돌봄정보에 저장')+
             '<p>이번 검색에만 적용 · '+name()+'</p><span></span>';
         review.querySelector('span').textContent=info()?'기관에 확인할 내용 · '+info():'지역과 거리로 직접 검색합니다.';
+        const separate=new Set();
+        questions(separate);
+        if(separate.size){
+            const note=document.createElement('p');
+            note.textContent='이 유형의 상담 질문에 포함되지 않아 별도로 확인할 항목 · '+[...separate].join(', ');
+            review.append(note);
+        }
     }
     function controls(keys,onlyBoarding=false){
         return keys.map(k=>{
@@ -113,7 +123,8 @@ export function mountGuardianEntry({labels,typeIcon,select,stage,host,invalidate
         return draft.careTimeSlots?.some(t=>['night','all'].includes(t))?controls(['nightPlan']):'';
     }
     function show(next,focus=true){
-        screen=next;
+        const question=next==='recommend'?clarification(draft):null;
+        screen=question&&!resolution?'clarify':next;
         main.classList.toggle('guardian-start',screen!=='search');
         host.hidden=screen==='search';
         if(host.hidden){
@@ -149,12 +160,16 @@ export function mountGuardianEntry({labels,typeIcon,select,stage,host,invalidate
             content='<p>2 / 2　가족이 돌보기 어려운 시간과 원하는 장소를 선택하세요. 모르는 항목은 건너뛸 수 있어요.</p>'+controls(family)+
                 '<div id="geNight">'+nightControls()+'</div>';
             action=nextButton('recommend','돌봄유형 추천받기');
+        }else if(screen==='clarify'){
+            title=question.question;
+            content='<p>선택하신 조건이 겹쳐서 한 가지만 더 확인할게요. 이번 추천에만 반영됩니다.</p>'+
+                [...question.choices,['unknown','잘 모르겠어요 · 함께 비교하기']].map(([id,label])=>button('resolve-'+id,label,'ge-choice')).join('');
         }else if(screen==='recommend'){
             title='부모님께 맞는 돌봄유형을 살펴보세요';
-            const candidates=recommend(draft);
-            const compare=!candidates.some(x=>x.role==='먼저 살펴볼 유형');
+            const candidates=recommend(draft,resolution);
+            const compare=!question&&!candidates.some(x=>x.role==='먼저 살펴볼 유형');
             const nightOnly=draft.careTimeSlots?.includes('night')&&!draft.nightPlan;
-            content=(nightOnly?'<p>야간 방문과 숙박 중 어느 쪽이 필요한지 이전 화면에서 선택하면 더 구체적으로 안내할 수 있어요.</p>':'')+'<p>급여 자격과 실제 이용 가능 여부는 별도 확인이 필요합니다.</p>'+
+            content=(question&&resolution==='unknown'?'<p>우선순위를 정하지 않고 함께 비교합니다.</p>':'')+(nightOnly?'<p>야간 방문과 숙박 중 어느 쪽이 필요한지 이전 화면에서 선택하면 더 구체적으로 안내할 수 있어요.</p>':'')+'<p>급여 자격과 실제 이용 가능 여부는 별도 확인이 필요합니다.</p>'+
                 (compare?'<p>아직 한 유형을 정하기 어려워요. 집에서 방문 도움을 받을지, 낮에 센터를 이용할지 비교해 보세요.</p>'+
                     ['home-care','daycare'].map(k=>button(k,typeIcon(k)+labels[k]+(k==='daycare'?' · 낮에 센터 이용':' · 집에서 방문 도움'),'ge-choice')).join(''):'')+
                 candidates.map(({type,reason,check,role})=>button(type,'<small>'+role+'</small>'+typeIcon(type)+labels[type]+' 〉<small>'+reason+'</small><small>'+check+'</small><b>이 유형으로 기관 찾기 →</b>','ge-choice')).join('')+
@@ -200,12 +215,19 @@ export function mountGuardianEntry({labels,typeIcon,select,stage,host,invalidate
     }
     function apply(profile){
         byType.clear();
+        activeType=select.value;
+        for(const [type,p] of Object.entries(profile.servicePreferences||{})){
+            if(Object.hasOwn(labels,type))byType.set(type,{days:p.preferredDays,transport:p.transportNeeds,extras:[]});
+        }
         draft=fromProfile(profile);
         if(Object.hasOwn(labels,draft.preferredServiceType)&&draft.preferredServiceType!==select.value){
             byType.set(draft.preferredServiceType,{days:draft.preferredDays,transport:draft.transportNeeds,extras:[]});
-            delete draft.preferredDays;
+            const current=byType.get(select.value);
+            if(current?.days)draft.preferredDays=current.days;
+            else delete draft.preferredDays;
             if(draft.transportNeeds?.includes('boarding'))draft.transportNeeds=['boarding'];
             else delete draft.transportNeeds;
+            if(current?.transport?.length)draft.transportNeeds=[...current.transport,...(draft.transportNeeds||[])];
         }
         answers.clear();imported.clear();reflect();
         for(const item of answers)imported.add(item);
@@ -242,7 +264,8 @@ export function mountGuardianEntry({labels,typeIcon,select,stage,host,invalidate
                 const before=fromProfile(context.profile);
                 const changes=Object.fromEntries(Object.entries(draft).filter(([key])=>JSON.stringify(before[key])!==JSON.stringify(draft[key])));
                 context=result.fresh;
-                draft={...fromProfile(context.profile),...changes};reflect();
+                apply(context.profile);
+                draft={...draft,...changes};reflect();
                 show('save');
                 host.querySelector('h2').after(Object.assign(document.createElement('p'),{textContent:'다른 화면에서 변경되었습니다. 최신 내용과 비교하고 다시 확인해 주세요.'}));
                 return;
@@ -267,6 +290,11 @@ export function mountGuardianEntry({labels,typeIcon,select,stage,host,invalidate
             return;
         }
         let {answer,go,field,value}=b.dataset;
+        if(go?.startsWith('resolve-')){
+            resolution=go.slice(8);
+            show('recommend');return;
+        }
+        if(go==='recommend')resolution=null;
         if(go==='retry'){retry();return;}
 
         if(field){
@@ -312,7 +340,7 @@ export function mountGuardianEntry({labels,typeIcon,select,stage,host,invalidate
         },
         typeChanged(){switchPreferences(select.value);if(screen==='search')updateReview();},
         specialist:()=>draft.behaviorNeeds?.includes('specialist')||applied&&context?.profile?.careNeeds?.includes('dementia'),
-        priorities:()=>priorities(select.value,chosen(),{...draft,careNeeds:applied?context?.profile?.careNeeds:[]}),
+        priorities:()=>questions(),
         detach(){
             if(!applied)return;
             applied=false;status='이번 검색에만 적용합니다.';

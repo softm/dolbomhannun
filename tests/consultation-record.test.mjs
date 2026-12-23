@@ -178,3 +178,30 @@ test('family comparison removes raw questions and unselected outcomes at both bo
  assert.doesNotMatch(JSON.stringify(snapshot),/비공개|support.toilet|noteCode/);
  assert.throws(()=>familyProjection({records:[row,row]}));
 });
+
+test('nursing alongside mobility is retained as a private record topic',()=>{
+ const q=priorities('daycare',['실내 부축'],{behaviorNeeds:['nursing']});
+ assert.deepEqual(q.map(x=>x.id),['mobility.escort','support.nursing']);
+ assert.ok(q[1].private);
+ assert.ok(priorities('home-nursing',[],{behaviorNeeds:['nursing']}).some(x=>x.id==='procedure'));
+});
+test('compare states, Saturday hours and conditional details without treating unknown as conflict',()=>{
+ const now=Math.floor(Date.now()/1000);
+ const fact=value=>({value,source:'operator_phone',confirmedAt:now-1,expiresAt:now-1+FRESH_SECONDS});
+ const data={pilot:true,facts:{availability:fact({days:[{day:6,state:'waiting'}]}),schedule:fact({days:[{day:6,start:'08:00',end:'18:00'}]}),support:fact({capabilities:{'support.toilet':{state:'conditional',condition:'오전만'}}})}};
+ const input={type:'daycare',priorities:priorities('daycare',['토요일','화장실 동행'])};
+ const check=(key,outcome,extra={})=>institutionEvidence(input,{row:{i:'1'}},data,{type:'daycare',key:'daycare:1',callHistory:[{...call(1),answers:{[key]:{outcome,...extra}}}]}).find(x=>x.q.id===key);
+ assert.match(check('availability.saturday','possible').value,/재확인/);
+ assert.equal(check('availability.saturday','waiting').confirmed,true);
+ assert.equal(check('availability.saturday','unknown').value,'미확인');
+ assert.match(check('schedule.saturday','possible',{details:{start:'09:00'}}).value,/재확인/);
+ assert.equal(check('schedule.saturday','possible',{details:{start:'08:00'}}).confirmed,true);
+ assert.match(check('support.toilet','conditional',{answer:'오후만'}).value,/재확인/);
+ assert.equal(check('support.toilet','conditional',{answer:'오전 만'}).confirmed,true);
+});
+test('unsupported topics stay visible for separate follow-up',()=>{
+ const separate=new Set();
+ const defs=priorities('welfare-equipment',['대여'],{behaviorNeeds:['nursing'],sensoryNeeds:['vision']},separate);
+ assert.ok(defs.some(x=>x.id==='rental'));
+ assert.deepEqual([...separate].sort(),['전문 간호','이동 안내'].sort());
+});

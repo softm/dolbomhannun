@@ -248,6 +248,15 @@ const server=http.createServer((req,res)=>{
    await page.goto(origin+'/index.html?type=daycare&match=1&entry=needs');
    await press('restore');await press('import');
    assert.equal(await frame.locator('[data-field=mobilitySupport][data-value=dressing]').getAttribute('aria-pressed'),'true');
+   await press('family');
+   await option('preferredSetting','center');
+   await option('outing','hard');
+   await press('recommend');
+   assert.match(await shots(),/송영과 승하차/);
+   await press('resolve-unknown');
+   assert.doesNotMatch(await frame.locator("#guardianEntry").innerText(),/먼저 살펴볼 유형/);
+   assert.match(await frame.locator("#guardianEntry").innerText(),/함께 비교/);
+   console.log('PASS equal comparison after clarification',width);
    console.log('PASS mypage round trip and unchanged PUT suppression',width);
    // SOFTM-GUARDIAN6 END
    assert.deepEqual(errors,[]);

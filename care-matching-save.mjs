@@ -3,11 +3,29 @@ import {fields,fromProfile,describe} from './care-recommendation.mjs';
 import {api,currentSession} from './care-member-api.mjs';
 import {recipientContext} from './care-recipient.mjs';
 
+// Compare against the destination service, not the controls hidden by switching.
+export function matchingChanges(profile,draft){
+    const old=fromProfile(profile);
+    if(old.preferredServiceType&&draft.preferredServiceType!==old.preferredServiceType){
+        const saved=profile.servicePreferences?.[draft.preferredServiceType];
+        old.preferredDays=saved?.preferredDays||[];
+        old.transportNeeds=[...(saved?.transportNeeds||[]),...(old.transportNeeds||[]).filter(x=>x==='boarding')];
+    }
+    const patch=Object.fromEntries(Object.entries(draft).filter(([k])=>Object.hasOwn(fields,k)&&describe(old,k)!==describe(draft,k)));
+    const clear=old.nightPlan&&old.careTimeSlots?.some(t=>['night','all'].includes(t))&&
+        patch.careTimeSlots&&!patch.careTimeSlots.some(t=>['night','all'].includes(t));
+    const rows=Object.keys(patch);
+    if(clear){
+        delete patch.nightPlan;
+        patch.clearMatchingKeys=['nightPlan'];
+        if(!rows.includes('nightPlan'))rows.push('nightPlan');
+    }
+    return {old,patch,rows};
+}
 export function savePanel(context,draft){
     if(!context)return '<p>저장하려면 보호자 계정으로 로그인해 주세요. 지금은 저장 없이 검색할 수 있어요.</p><a href="care-account.html" target="_top">로그인하기</a>';
     if(!context.capabilities?.includes(EXT_CONSENT)||context.matchingVersion!==MATCH_CONSENT)return '<p>지금은 확장 정보를 저장할 수 없어요. 이번 검색에만 적용됩니다.</p>';
-    const old=fromProfile(context.profile);
-    const rows=Object.keys(fields).filter(key=>Object.hasOwn(draft,key)&&describe(old,key)!==describe(draft,key));
+    const {old,rows}=matchingChanges(context.profile,draft);
     const options=items=>Object.entries(items).map(([id,label])=>`<option value="${id}">${label}</option>`).join('');
     if(!rows.length)return '<p>변경된 항목이 없습니다.</p>';
     return `<p>아래 항목만 내 돌봄정보에 반영합니다. 나머지는 그대로 유지해요.</p>
@@ -25,8 +43,7 @@ export async function saveMatching(host,context,draft){
     const base=context.profile||{relationship:host.querySelector('#geRelation').value,sex:host.querySelector('#geSex').value,mobility:'unspecified',careNeeds:[]};
     // SOFTM-GUARDIAN6 START 날짜:20261224 : 원본에 직접 확인한 차이만 덧씌움
     if(!context.capabilities?.includes(EXT_CONSENT))throw Error('저장 기능을 다시 확인해 주세요.');
-    const old=fromProfile(context.profile);
-    const patch=Object.fromEntries(Object.entries(draft).filter(([k])=>fields[k]&&describe(old,k)!==describe(draft,k)));
+    const {patch}=matchingChanges(context.profile,draft);
     if(!Object.keys(patch).length)throw Error('변경한 정보가 없습니다.');
     const {relationship,sex,mobility,careNeeds,grade,burden}=base;
     const body={relationship,sex,mobility,careNeeds,grade,burden,...patch,detailConsent:EXT_CONSENT,authority:host.querySelector('#geAuthority').value,healthConsent:host.querySelector('#geConsent').checked,matchingConsent:MATCH_CONSENT};

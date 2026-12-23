@@ -47,7 +47,19 @@ export function toggle(d,key,value){
 export function missing(d){
     return ['careTimeSlots','outing','preferredSetting'].filter(k=>!d[k]?.length);
 }
-export function recommend(d){
+// These answers affect only this search, never the saved profile.
+export function clarification(d){
+    const slots=d.careTimeSlots||[];
+    const night=slots.some(x=>['night','all'].includes(x))?d.nightPlan:null;
+    const long=d.preferredSetting==='residential'||night==='residential'||d.longTermGap==='yes'||(!d.longTermGap&&d.livingArrangement==='limited');
+    const temporary=slots.includes('temporary')||night==='stay';
+    const home=d.preferredSetting==='home'||night==='visit';
+    if(temporary&&long)return {question:'이번에는 얼마나 머물 곳이 필요하세요?',choices:[['short-stay','일시적으로 숙박'],['facility','장기간 입소']]};
+    if(home&&long)return {question:'집에서 계속 지내는 방법을 먼저 알아볼까요?',choices:[['home-care','집에서 방문 도움 받기'],['facility','장기 입소 알아보기']]};
+    if(d.preferredSetting==='center'&&d.outing==='hard')return {question:'송영과 승하차 도움이 있으면 센터에 다닐 수 있나요?',choices:[['daycare','네, 센터 이용을 원해요'],['home-care','어려워요. 집에서 도움받고 싶어요']]};
+    return null;
+}
+export function recommend(d,choice){
     const result=[];
     const add=(type,reason,check)=>result.push({type,reason,check});
     const times=d.careTimeSlots||[], extra=d.behaviorNeeds||[];
@@ -68,6 +80,14 @@ export function recommend(d){
     if(extra.includes('specialist'))add('dementia','전담 돌봄을 희망하셨어요.','전담실과 실제 프로그램, 이용 조건을 확인하세요.');
     if(d.mobilitySupport?.includes('equipment'))add('welfare-equipment','이동 보조용품이 필요하다고 하셨어요.','품목별 대여와 설치를 확인하세요.');
     if(extra.includes('hospital'))add('nursing-hospital','입원 치료를 직접 문의하셨어요.','입원 필요성은 의료진과 상의하세요.');
-    return result.map((item,i)=>({...item,role:item.type==='nursing-hospital'?'의료기관 상담':i>=mainCount?'추가 서비스':i?'함께 비교할 유형':'먼저 살펴볼 유형'}));
+    const question=clarification(d);
+    const selected=question?.choices.find(([id])=>id===choice);
+    if(selected){
+        const index=result.findIndex(x=>x.type===choice);
+        const [first]=result.splice(index,1);
+        first.reason='추가 확인에서 “'+selected[1]+'”를 선택하셨어요.';
+        result.unshift(first);
+    }
+    return result.map((item,i)=>({...item,role:item.type==='nursing-hospital'?'의료기관 상담':i>=mainCount?'추가 서비스':i||question&&!selected?'함께 비교할 유형':'먼저 살펴볼 유형'}));
 }
 // SOFTM-GUARDIAN6 END

@@ -58,3 +58,25 @@ test('explicit intent, temporary gap, and non-diagnostic alternatives',()=>{
  assert.deepEqual(fromProfile({careNeeds:['meals','cognitive'],mobility:'assisted'}),{mobility:'assisted'});
 });
 // SOFTM-GUARDIAN6 END
+
+import {matchingChanges} from '../care-matching-save.mjs';
+import {clarification} from '../care-recommendation.mjs';
+test('destination preferences are not hidden-field edits; inactive night deletion is visible',()=>{
+ const profile={matchingConsent:MATCH_CONSENT,preferredServiceType:'daycare',preferredDays:[1,3],transportNeeds:['ride','boarding'],careTimeSlots:['night'],nightPlan:'visit'};
+ const draft={preferredServiceType:'home-care',transportNeeds:['boarding'],careTimeSlots:['weekday']};
+ const {rows,patch}=matchingChanges(profile,draft);
+ assert.deepEqual(patch,{preferredServiceType:'home-care',careTimeSlots:['weekday'],clearMatchingKeys:['nightPlan']});
+ assert.ok(rows.includes('nightPlan'));
+ assert.deepEqual(matchingChanges(profile,{preferredServiceType:'home-care'}).patch,{preferredServiceType:'home-care'});
+ assert.deepEqual(profile.transportNeeds,['ride','boarding']);
+});
+test('resolve conflicting preferences once, or compare without a default winner',()=>{
+ for(const d of [{preferredSetting:'home',longTermGap:'yes'},{preferredSetting:'residential',careTimeSlots:['temporary']},{preferredSetting:'center',outing:'hard'}]){
+  for(const choice of [undefined,'unknown'])assert.ok(recommend(d,choice).every(x=>x.role==='함께 비교할 유형'));
+  for(const [choice] of clarification(d).choices){
+   const [first]=recommend(d,choice);
+   assert.equal(first.type,choice);
+   assert.equal(first.role,'먼저 살펴볼 유형');
+  }
+ }
+});
