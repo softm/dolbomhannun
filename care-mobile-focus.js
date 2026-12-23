@@ -44,7 +44,7 @@
         <button type="button" class="care-mobile-focus-menu" data-mobile-focus="menu" aria-controls="careMobileFocusTools" aria-expanded="false" aria-label="지도 메뉴 열기" title="지도 메뉴 열기" hidden>${svg('menu')}</button>
         <div class="care-mobile-account-dock care-mobile-account-dock--collapsed" data-mobile-account-dock="collapsed"></div>
         <button type="button" class="care-mobile-focus-query-status" data-mobile-focus="query-status" aria-controls="careMobileFocusSearch" hidden>${svg('search')}<span data-focus-query-status></span></button>
-        <div class="care-mobile-focus-side"><button type="button" data-mobile-focus="share" aria-label="현재 지도 공유" title="현재 지도 공유">${svg('share')}</button><button type="button" data-mobile-focus="layers" aria-label="기본지도로 전환" aria-pressed="true">${svg('layers')}</button></div><nav class="care-mobile-focus-dock" aria-label="전체 지도 도구"><button type="button" data-mobile-focus="list" aria-expanded="false">${svg('list')}<span>목록 <b data-focus-count>0</b></span></button><button type="button" data-mobile-focus="needs" data-needs-entry aria-haspopup="dialog"><span>♡ 부모님 상태로 찾기</span></button><button type="button" data-mobile-focus="more" aria-haspopup="dialog">${svg('more')}<span>더보기</span></button></nav>`;
+        <div class="care-mobile-focus-side"><button type="button" data-mobile-focus="share" aria-label="현재 지도 공유" title="현재 지도 공유">${svg('share')}</button><button type="button" data-mobile-focus="layers" aria-label="기본지도로 전환" aria-pressed="true">${svg('layers')}</button></div><nav class="care-mobile-focus-dock" aria-label="전체 지도 도구"><button type="button" data-mobile-focus="list" aria-expanded="false">${svg('list')}<span>목록 <b data-focus-count>0</b></span></button><button type="button" data-mobile-focus="saved" aria-expanded="false">${svg('saved')}<span>담은기관 <b data-focus-saved>0</b></span></button><button type="button" data-mobile-focus="more" aria-haspopup="dialog">${svg('more')}<span>더보기</span></button></nav>`;
         /** SOFTM-MOBILE-SEARCH-MENU END */
         const searchTools = document.createElement('div');
         searchTools.className = 'care-mobile-focus-search-tools';
@@ -196,6 +196,7 @@
             /** SOFTM-ROUTE-MAP END */
             const listOpen = body.classList.contains('care-focus-list');
             ui.querySelector('[data-mobile-focus="list"]').setAttribute('aria-expanded', String(listOpen));
+            ui.querySelector('[data-mobile-focus="saved"]').setAttribute('aria-expanded', String(isSaved));
             const loading = body.classList.contains('care-map-loading'); // SOFTM-INITIAL-LOADING 날짜:20261026 : 첫 조회의 0건을 확정 결과처럼 표시하지 않음
             const count = loading ? '확인 중' : document.querySelector('#areaCount,#filteredCount')?.textContent.trim() || '0곳'; // SOFTM-INITIAL-LOADING 날짜:20261026 : 지도 진행 표시와 하단 목록 상태를 같은 시점에 전환
             const setText = (selector, value) => { const node = ui.querySelector(selector); if (node.textContent !== value) node.textContent = value; };
@@ -221,6 +222,7 @@
             /** SOFTM-MOBILE-QUERY-STATE END */
             setText('[data-focus-count]', loading ? count : count.replace(/\s*곳$/, '')); // SOFTM-INITIAL-LOADING 날짜:20261026 : 조회 중에는 숫자 대신 명확한 진행 문구를 유지
             ui.querySelector('[data-mobile-focus="list"]').setAttribute('aria-label', loading ? '검색 결과 확인 중' : `검색 결과 ${count} 목록`); // SOFTM-INITIAL-LOADING 날짜:20261026 : 보조기기에도 미완료 상태를 0건과 구분
+            setText('[data-focus-saved]', String(root.CareMapExperience?.rows().length || 0));
             /* SOFTM-MAP-STYLE START 날짜:20261005 : 조건 갱신으로 아이콘이 사라지지 않도록 문구만 변경 */
             /** SOFTM-TYPE-SELECTOR START 날짜:20261121 : 모바일 지도에서도 현재 유형과 변경 동작을 함께 안내 */
             const selectedType = document.querySelector('.care-type-menu-item[aria-current="true"]')?.textContent;
@@ -261,6 +263,7 @@
             else if (action === 'menu') setMenuCollapsed(!body.classList.contains('care-mobile-map-menu-collapsed'));
             else if (action === 'query-status') { setMenuCollapsed(false); setSearchOpen(true, { focus:true }); } // SOFTM-MOBILE-QUERY-STATE 날짜:20261027 : 접힌 검색어 표식에서 바로 입력창으로 복귀
             else if (action === 'list') { if (body.classList.contains('care-focus-list')) closeSheet(); else { config.results(); body.classList.add('care-focus-list'); update(); } }
+            else if (action === 'saved') { if (body.dataset.careWorkspace === 'saved') closeSheet(); else { config.saved(); update(); } }
             else if (action === 'voice') { voiceFromMobileSearch = true; document.querySelector('.care-voice-trigger')?.click(); }
             else if (action === 'share') document.getElementById('shareBtn')?.click(); // SOFTM-MAP-SHARE 날짜:20261007 : 기존 위치·배율·조건 공유 처리를 재사용
             else if (action === 'more') document.querySelector('.care-menu-trigger')?.click();

@@ -51,19 +51,6 @@ function renderShell(){
  const nav=document.createElement('nav');nav.className='hc-nav';nav.setAttribute('aria-label','주요 서비스');
  nav.innerHTML=[['map',mapTabUrl(type),'기관찾기'],['saved',`care-saved.html?type=${encodeURIComponent(type||'daycare')}&mode=list`,'담은기관'],['match',`care-analysis.html?type=${encodeURIComponent(type||'daycare')}`,'맞춤찾기'],['records','care-mypage.html?tab=records','상담기록']].map(([key,url,label])=>`<a href="${url}" ${selected===key&&!file?.includes('account')&&!file?.includes('institution')&&!file?.includes('mypage')?'aria-current="page"':''}>${icon(key==='map'?'search':key)}<span>${label}</span></a>`).join('');
  if(map)nav.addEventListener('click',event=>{const link=event.target.closest('a');if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;const currentType=new URLSearchParams(location.search).get('type');if(!TYPES.includes(currentType))return;if(link===nav.querySelector('a')){event.preventDefault();document.getElementById('careSearchTab')?.click();}else if(link.getAttribute('href').startsWith('care-saved.html')){event.preventDefault();document.getElementById('careSavedTab')?.click();}else if(link.getAttribute('href').startsWith('care-analysis.html')&&globalThis.CareMapExperience?.openMatch?.()){event.preventDefault();}});
- if(map){
-  const savedLink=nav.querySelector('a[href^="care-saved"]');
-  const badge=document.createElement('b');
-  badge.className='guardian-count';badge.hidden=true;
-  savedLink.append(badge);
-  const update=()=>{
-   const count=globalThis.CareMapExperience?.rows?.().length || 0;
-   badge.hidden=!count;
-   badge.textContent=count?String(count):'';
-  };
-  window.addEventListener('care:basket-count',update);
-  update();
- }
  document.body.append(nav);
  // SOFTM-SAVED-NAV 날짜:20261210 : 통합 지도에서 담은 기관 작업공간의 메뉴 선택 상태도 동기화
  if(map){const syncNav=()=>{const saved=document.body.dataset.careWorkspace==='saved',mode=globalThis.CareListMode?.isList()?'list':'map';nav.querySelector('a').href=mapTabUrl(type,mode);try{sessionStorage.setItem('careBrowseMode:v1',mode);}catch{}for(const [index,link] of [...nav.querySelectorAll('a')].entries()){if(index===(saved?1:0))link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}};new MutationObserver(syncNav).observe(document.body,{attributes:true,attributeFilter:['data-care-workspace','data-care-mode']});syncNav();}
@@ -84,7 +71,7 @@ export async function storageDialog(){
  document.body.append(dialog);dialog.showModal();dialog.addEventListener('close',()=>dialog.remove());
  dialog.onclick=event=>{if(event.target.closest('[data-storage="close"]'))dialog.close();};
 }
-if(typeof document!=='undefined'&&!(document.body?.dataset.page==='care-share'&&location.hash.length>1)){
+if(typeof document!=='undefined'){
  if(!document.querySelector('.hc-nav'))renderShell();
  mountCareAccountMenu();
  if(isAdminPreviewWindow()){
