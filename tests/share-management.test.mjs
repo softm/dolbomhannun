@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {beginShareAction,beginShareDelivery,shareUrlUnavailableReason,validatedShareUrl} from '../care-share-delivery.mjs';
 
 const mypage=readFileSync(new URL('../care-mypage.mjs',import.meta.url),'utf8');
@@ -15,15 +16,15 @@ test('My Page invokes the one-click delivery helper without awaiting a link look
  assert.doesNotMatch(handler,/\bawait\b/);
  assert.match(mypage,/activityApi\('\/api\/activity\/shares'\)/);
  assert.doesNotMatch(mypage,/\/reissue|sessionStorage|localStorage|ready\.get|links\.has/);
- assert.match(mypage,/care-share-delivery\.mjs\?v=20261216-share-status2/);
- assert.match(mypageHtml,/care-mypage\.mjs\?v=20261216-share-status2/);
+ assert.match(mypage,/care-share-delivery\.mjs\?v=20261223-share-status1/);
+ assert.match(mypageHtml,/care-mypage\.mjs\?v=20261223-share-status1/);
  assert.match(mypage,/data-kind/);
  assert.match(mypage,/다시 보기/);
  assert.match(mypage,/data-summary/);
  assert.match(mypage,/r\.visits\?\?'\u2014'/);
  assert.match(mypage,/care:session/);
  assert.match(mypage,/shareOwner=currentSession\(\)\?\.user\?\.id\|\|null/);
- assert.match(mypage,/shareOwner=nextOwner;items=\[\];paint\(\);/);
+ assert.match(mypage,/shareOwner=nextOwner;loadRevision\+\+;items=\[\];host.replaceChildren\(\);/);
  assert.match(mypage,/rows\.map\(r=>\{/);
  assert.match(mypage,/data-copy="\$\{esc\(r\.id\)\}" \$\{url\?'':'disabled'\}/);
  assert.match(mypage,/data-share="\$\{esc\(r\.id\)\}" \$\{url\?'':'disabled'\}/);
@@ -147,4 +148,27 @@ test('explicit copy does not open native sharing and rejected share remains dist
 
 test('copy reports unsupported clipboard instead of returning a success-shaped result',()=>{
  assert.throws(()=>beginShareDelivery({url:'safe-url',title:'기관 공유',mode:'copy',share:undefined,copy:undefined}),/복사할 수 없습니다/);
+});
+
+test('owner switch clears hidden share rows and rejects a stale in-flight list response',async()=>{
+ const start=mypage.indexOf('async function load(){');
+ const end=mypage.indexOf('try{const params=new URLSearchParams(location.search)',start);
+ assert.ok(start>=0&&end>start);
+ let owner='A',requests=[],listeners={},painted=[],clears=0;
+ const context={
+  currentSession:()=>({user:{id:owner}}),isAdmin:()=>false,institutionMember:()=>false,
+  activityApi:()=>new Promise((resolve,reject)=>requests.push({resolve,reject})),
+  addEventListener:(name,fn)=>listeners[name]=fn,
+  paint:()=>painted.push(context.readItems().map(x=>x.id)),syncNavigation:()=>{},
+  host:{replaceChildren:()=>clears++},recordPanel:{querySelector:()=>({replaceChildren(){}})},
+  loadRecords:()=>{},status:()=>{}
+ };
+ runInNewContext("let loadRevision=0,shareOwner='A',items=[{id:'old'}],requestItems=[],recordTicket=0,selectedTab='records';"+mypage.slice(start,end)+";globalThis.readItems=()=>items;globalThis.loadShares=load;",context);
+ const pending=context.loadShares();
+ owner='B';listeners['care:session']({detail:{user:{id:'B'}}});
+ assert.equal(clears,1);assert.equal(context.readItems().length,0);
+ requests[0].resolve([{id:'A-stale'}]);await pending;
+ assert.equal(context.readItems().length,0);assert.equal(painted.length,0);
+ const next=context.loadShares();requests[1].resolve([{id:'B-new'}]);await next;
+ assert.equal(context.readItems()[0].id,'B-new');assert.equal(painted.length,1);
 });

@@ -1,10 +1,60 @@
 import {finishLoading} from './care-shell.mjs';
 import {activityApi} from './care-share-activity.mjs?v=20261216-share-stability1';
-import {beginShareAction,shareUrlUnavailableReason,validatedShareUrl} from './care-share-delivery.mjs?v=20261216-share-status2';
-import {currentSession} from './care-member-api.mjs';
+import {beginShareAction,shareUrlUnavailableReason,validatedShareUrl} from './care-share-delivery.mjs?v=20261223-share-status1';
+import {currentSession,refreshSession,isAdminPreviewWindow,previewPage} from './care-member-api.mjs';
 import {escapeHtml as esc} from './care-photos-common.js';
 
 const host=document.getElementById('hcContent');
+if(isAdminPreviewWindow())for(const link of document.querySelectorAll('a[href^="care-account.html"],a[href^="institution-portal.html"],a[href^="institution-signup.html"]')){link.href=previewPage(link.getAttribute('href'));link.target='_self';}
+const navigation=document.getElementById('mypageNavigation'),inbox=document.getElementById('mypageInbox'),shareTab=document.getElementById('mypageShareTab'),inboxTab=document.getElementById('mypageInboxTab'),recordsTab=document.getElementById('mypageRecordsTab'),recordPanel=document.getElementById('mypageRecords');
+let inboxModule=null,recordModule=null,requestModule=null,requestItems=[],selectedTab=null,recordTicket=0;
+function institutionMember(){return currentSession()?.user?.kind==='institution'&&currentSession()?.user?.onboarding==='complete';}
+function paintRecords(){
+ if(selectedTab!=='records'||!recordModule)return;
+ recordModule.dashboard({host:document.getElementById('mypageRecordList'),intro:document.getElementById('mypageRecordHeading'),requests:requestItems,onRequestChanged:()=>void loadRecords()});
+}
+async function loadRecords(){
+ const ticket=++recordTicket,account=currentSession()?.user?.id||null,notice=document.getElementById('mypageRecordNotice');
+ notice.textContent='상담 신청 정보를 불러오는 중…';
+ try{
+  recordModule??=await import('./care-records.mjs?v=20261220-question2');
+  requestModule??=await import('./care-request-history.mjs');
+  if(ticket!==recordTicket||selectedTab!=='records')return;
+  paintRecords();
+  const rows=await requestModule.loadOwnRequests();
+  if(ticket!==recordTicket||selectedTab!=='records'||account!==(currentSession()?.user?.id||null))return;
+  requestItems=rows;notice.textContent='';notice.dataset.error='false';paintRecords();
+ }catch(error){
+  if(ticket!==recordTicket||selectedTab!=='records')return;
+  notice.textContent='상담 신청 정보를 불러오지 못했습니다. '+error.message+' ';notice.dataset.error='true';
+  const retry=document.createElement('button');retry.type='button';retry.className='secondary';retry.textContent='다시 불러오기';retry.onclick=()=>void loadRecords();notice.append(retry);
+ }
+}
+const institutionsTab=document.getElementById('mypageInstitutionsTab'),reviewTab=document.getElementById('mypageReviewTab'),institutionsPanel=document.getElementById('mypageInstitutions'),reviewPanel=document.getElementById('mypageReview');
+const isAdmin=()=>currentSession()?.isAdmin===true;
+const defaultTab=()=>isAdmin()?'institutions':institutionMember()?'inbox':'records';
+const allowed=tab=>isAdmin()?['institutions','review'].includes(tab):institutionMember()?tab==='inbox':['records','share'].includes(tab);
+async function selectTab(tab,registrationId=''){
+ if(!allowed(tab))tab=defaultTab();
+ selectedTab=tab;host.hidden=tab!=='share';inbox.hidden=tab!=='inbox';recordPanel.hidden=tab!=='records';institutionsPanel.hidden=tab!=='institutions';reviewPanel.hidden=tab!=='review';
+ for(const [button,key] of [[shareTab,'share'],[inboxTab,'inbox'],[recordsTab,'records'],[institutionsTab,'institutions'],[reviewTab,'review']]){button.setAttribute('aria-selected',String(tab===key));button.tabIndex=tab===key?0:-1;}
+ const url=new URL(location.href);url.searchParams.set('tab',tab);if(tab==='review'&&registrationId)url.searchParams.set('registration',registrationId);else url.searchParams.delete('registration');history.replaceState(null,'',url);
+ if(tab==='inbox'){try{inboxModule??=await import('./institution-inbox.mjs?v=20261220-new-expanded1');if(selectedTab==='inbox'&&institutionMember())await inboxModule.openInbox(currentSession());}catch(error){status(error.message,true);}}
+ if(tab==='records')await loadRecords();
+ if(tab==='share')await load().catch(error=>status(error.message,true));
+ if(tab==='institutions'){try{const mod=await import('./care-admin-institutions.mjs?v=20261220-admin-detail-link1');if(selectedTab===tab&&isAdmin())await mod.mountAdminInstitutions(institutionsPanel);}catch(error){status(error.message,true);}}
+ if(tab==='review'){try{const mod=await import('./care-institution-review.mjs');if(selectedTab===tab&&isAdmin()){reviewPanel.innerHTML='<h2>운영자 기관 심사</h2><div data-review-host></div>';await mod.renderInstitutionReviews(reviewPanel.querySelector('[data-review-host]'),{registrationId});}}catch(error){status(error.message,true);}}
+}
+function syncNavigation(){
+ navigation.hidden=false;
+
+ inboxTab.hidden=isAdmin()||!institutionMember();recordsTab.hidden=isAdmin()||institutionMember();shareTab.hidden=isAdmin()||institutionMember();institutionsTab.hidden=reviewTab.hidden=!isAdmin();
+ if(!isAdmin()){institutionsPanel.replaceChildren();reviewPanel.replaceChildren();}
+ if(selectedTab&&!allowed(selectedTab))void selectTab(defaultTab());
+}
+shareTab.onclick=()=>void selectTab('share');inboxTab.onclick=()=>void selectTab('inbox');recordsTab.onclick=()=>void selectTab('records');institutionsTab.onclick=()=>void selectTab('institutions');reviewTab.onclick=()=>void selectTab('review');
+navigation.addEventListener('keydown',event=>{const buttons=[...navigation.querySelectorAll('button:not([hidden])')],index=buttons.indexOf(event.target);if(index<0)return;const next=event.key==='ArrowRight'?(index+1)%buttons.length:event.key==='ArrowLeft'?(index+buttons.length-1)%buttons.length:event.key==='Home'?0:event.key==='End'?buttons.length-1:-1;if(next<0)return;event.preventDefault();buttons[next].focus();buttons[next].click();});
+addEventListener('care:records-loaded',paintRecords);
 let items=[],kind='detail',loadRevision=0,shareOwner=currentSession()?.user?.id||null;
 const labels={detail:'상세',basket:'담은기관',family:'가족공유'};
 const delivery={prepared:'링크 생성',copied:'링크 복사',shared:'공유 창 전달',cancelled:'공유 취소',failed:'공유 실패'};
@@ -99,18 +149,24 @@ async function summary(r){
 }
 
 async function load(){
- const revision=++loadRevision,nextItems=await activityApi('/api/activity/shares');
- if(revision!==loadRevision)return;
- items=nextItems;paint();
+ const revision=++loadRevision,owner=shareOwner;
+ const stale=()=>revision!==loadRevision||owner!==shareOwner||owner!==(currentSession()?.user?.id||null)||isAdmin()||institutionMember();
+ try{
+  const nextItems=await activityApi('/api/activity/shares');
+  if(stale())return;
+  items=nextItems;paint();
+ }catch(error){if(!stale())throw error;}
 }
 
 globalThis.addEventListener?.('care:session',event=>{
  const nextOwner=event.detail?.user?.id||null;
- if(shareOwner===nextOwner)return;
- shareOwner=nextOwner;items=[];paint();
- void load().catch(error=>status(error.message,true));
+ if(shareOwner===nextOwner){syncNavigation();return;}
+ shareOwner=nextOwner;loadRevision++;items=[];host.replaceChildren();requestItems=[];recordTicket++;recordPanel.querySelector('#mypageRecordList').replaceChildren();
+ syncNavigation();
+ if(selectedTab==='records')void loadRecords();
+ if(selectedTab==='share'){paint();void load().catch(error=>status(error.message,true));}
 });
 
-try{await load();}
+try{const params=new URLSearchParams(location.search),requested=params.get('tab');await refreshSession();syncNavigation();await selectTab(requested||defaultTab(),params.get('registration')||'');}
 catch(error){host.textContent=error.message;const button=document.createElement('button');button.textContent='다시 불러오기';button.onclick=()=>location.reload();host.append(button);}
 finally{finishLoading();}

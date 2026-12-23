@@ -7,7 +7,7 @@ const root=document.getElementById('hcContent');
 const params=new URLSearchParams(location.search);
 const isAdmin=params.get('kind')==='admin';
 const returnTo=safeReturn(params.get('return'));
-const loginUrl=`care-account.html?kind=${isAdmin?'admin':'institution'}&return=${encodeURIComponent(returnTo)}`;
+const loginUrl=`care-account.html?kind=${isAdmin?'admin&admin=1':'institution'}&return=${encodeURIComponent(returnTo)}`;
 const usernameField='<label>아이디<input name="username" required minlength="4" maxlength="32" pattern="[a-zA-Z0-9][a-zA-Z0-9_.-]{3,31}" autocomplete="username" placeholder="영문·숫자 4~32자"></label>';
 const emailField='<label>이메일 주소<input type="email" name="email" required maxlength="254" autocomplete="email" placeholder="name@example.com"></label>';
 const codeField='<label>인증번호<input type="text" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6자리 숫자" aria-describedby="emailCodeStatus"></label>';
@@ -20,6 +20,15 @@ function title(text){document.querySelector('h1').textContent=text;}
 function errorNotice(message){if(!showAccountToast(message))notice(message,true);}
 function validate(form,names){
  const fields=names?names.map(name=>form.elements[name]).filter(Boolean):[...form.elements];
+ const email=fields.find(field=>field.name==='email'&&field.willValidate);
+ if(email){
+  const address=email.value.trim();
+  if(!address||address.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(address)||address.split('@').length!==2||email.validity.typeMismatch){
+   email.focus();
+   errorNotice(!address?'이메일을 입력해 주세요.':'올바른 이메일 주소를 입력해 주세요.');
+   return false;
+  }
+ }
  const invalid=fields.find(field=>field.willValidate&&!field.validity.valid);
  if(!invalid)return true;
  invalid.focus();
@@ -33,12 +42,12 @@ function validPasswordPair(form){
  errorNotice('새 비밀번호가 일치하지 않습니다.');
  return false;
 }
-function bindSubmit(form,handler,{confirmPassword=false}={}){
+function bindSubmit(form,handler,{confirmPassword=false,preValidate=()=>true}={}){
  form.noValidate=true;
  let pending=false;
  form.addEventListener('submit',async event=>{
   event.preventDefault();
-  if(pending||!validate(form)||(confirmPassword&&!validPasswordPair(form)))return;
+  if(pending||!preValidate()||!validate(form)||(confirmPassword&&!validPasswordPair(form)))return;
   pending=true;
   const button=event.submitter;
   if(button)button.disabled=true;
@@ -74,6 +83,7 @@ function bindEmailChallenge(form,{request,identityNames,requestFields=identityNa
  });
  button.addEventListener('click',async()=>{
   if(pending||button.disabled)return;
+  if(requestFields.includes('terms')&&!form.elements.terms.checked){errorNotice('서비스 이용에대한 동의가 필요합니다.');form.elements.terms.focus();return;}
   if(!validate(form,requestFields))return;
   const lockedFields=[...new Set([...identityNames,...requestFields])].map(name=>form.elements[name]).filter(Boolean);
   const wasDisabled=lockedFields.map(field=>field.disabled);
@@ -113,14 +123,14 @@ export function emailSignupView(){
  const otp=bindEmailChallenge(form,{
   identityNames:['username','email'],
   requestFields:['username','email','terms'],
-  neutralMessage:'이 이메일을 사용하는 경우 인증번호가 전송됩니다.',
+  neutralMessage:'입력 정보가 인증 조건에 맞으면 인증번호가 전송됩니다.',
   request:fields=>api('/api/auth/email/signup/request',{method:'POST',body:{kind:'institution',terms:form.elements.terms.checked,username:fields.username,email:fields.email}})
  });
  bindSubmit(form,async()=>{
   const challenge=validateOtp(form,otp);if(!challenge)return;
   await signup({kind:'institution',terms:form.elements.terms.checked,username:value(form,'username'),email:value(form,'email'),password:value(form,'password'),challengeId:challenge.id,code:value(form,'code')});
   location.href='institution-signup.html';
- },{confirmPassword:true});
+ },{confirmPassword:true,preValidate:()=>{if(!form.elements.terms.checked){errorNotice('서비스 이용에대한 동의가 필요합니다.');form.elements.terms.focus();return false;}if(!otp.getChallenge()){errorNotice('인증번호 받기를 요청하세요.');form.querySelector('[data-email-send]').focus();return false;}return true;}});
 }
 
 export function emailRecoverView(){
@@ -140,16 +150,17 @@ export function emailRecoverView(){
  },{confirmPassword:true});
 }
 
-export function emailPasswordView(data){
+export function emailPasswordView(data,panel=null){
  if((data.user.kind!=='institution'&&!data.isAdmin)||!data.user.username){notice('이 계정은 아이디 비밀번호 변경을 사용할 수 없습니다.',true);location.replace('care-account.html');return;}
- title('비밀번호 변경');
- root.innerHTML=`<div class="hc-grid"><section class="hc-card white"><span class="hc-pill">계정 보안</span><h2 style="margin-top:16px">현재 비밀번호를 확인해 주세요</h2><form class="hc-form" id="passwordChangeForm">${passwordField('currentPassword','현재 비밀번호','current-password')}${passwordField('password','새 비밀번호','new-password')}${confirmationField}<button type="submit">비밀번호 변경</button></form><p id="passwordChanged" class="hc-help" role="status" hidden></p><p><a href="care-account.html">내 정보로 돌아가기</a></p></section>${side}</div>`;
- const form=root.querySelector('#passwordChangeForm');
+ if(!panel)title('비밀번호 변경');
+ const target=panel||root;
+ target.innerHTML=`${panel?'':'<div class="hc-grid">'}<section class="hc-card white"><span class="hc-pill">계정 보안</span><h2 style="margin-top:16px">현재 비밀번호를 확인해 주세요</h2><form class="hc-form" id="passwordChangeForm">${passwordField('currentPassword','현재 비밀번호','current-password')}${passwordField('password','새 비밀번호','new-password')}${confirmationField}<button type="submit">비밀번호 변경</button></form><p id="passwordChanged" class="hc-help" role="status" hidden></p>${panel?'':'<p><a href="care-account.html">내 정보로 돌아가기</a></p>'}</section>${panel?'':side+'</div>'}`;
+ const form=target.querySelector('#passwordChangeForm');
  bindSubmit(form,async()=>{
   const result=await api('/api/auth/password',{method:'POST',body:{currentPassword:value(form,'currentPassword'),password:value(form,'password')}});
   acceptSession(result);
   form.hidden=true;
-  const changed=root.querySelector('#passwordChanged');changed.hidden=false;changed.textContent='비밀번호를 변경했습니다. 이 계정의 다른 로그인 세션은 종료되었습니다.';
+  const changed=target.querySelector('#passwordChanged');changed.hidden=false;changed.textContent='비밀번호를 변경했습니다. 이 계정의 다른 로그인 세션은 종료되었습니다.';
  },{confirmPassword:true});
 }
 
@@ -160,10 +171,11 @@ export async function mountEmailSecurity(data){
  if(!profile)return;
  root.querySelector('#passwordForm')?.closest('section')?.remove();
  const section=document.createElement('section');section.id='emailAuthSection';section.className='hc-card white';section.innerHTML='<h2>계정 보안</h2><div data-email-auth-status class="hc-help" role="status" aria-live="polite">이메일 인증 정보를 불러오는 중…</div>';
- profile.insertAdjacentElement('afterend',section);
+ const panel=root.querySelector('#accountSecurityPanel');
+ if(panel)panel.append(section);else profile.insertAdjacentElement('afterend',section);
  if(location.hash==='#emailAuthSection')section.scrollIntoView({block:'start'});
  const status=section.querySelector('[data-email-auth-status]');
- const passwordLink=document.createElement('a');passwordLink.className='hc-action secondary';passwordLink.href=`care-account.html?view=password&kind=${data.isAdmin?'admin':'institution'}`;passwordLink.textContent='비밀번호 변경';section.append(passwordLink);
+ const passwordLink=document.createElement('a');passwordLink.className='hc-action secondary';passwordLink.href=`care-account.html?view=password&kind=${data.isAdmin?'admin':'institution'}`;passwordLink.textContent='비밀번호 변경';if(!panel)section.append(passwordLink);
  let emailState;
  try{emailState=await api('/api/auth/email');}
  catch(error){
@@ -178,7 +190,7 @@ export async function mountEmailSecurity(data){
  section.append(form);
  const otp=bindEmailChallenge(form,{
   identityNames:['email','currentPassword'],
-  neutralMessage:'입력한 이메일 주소로 인증번호가 전송됩니다.',
+  neutralMessage:'입력 정보가 인증 조건에 맞으면 인증번호가 전송됩니다.',
   request:fields=>api('/api/auth/email/enroll/request',{method:'POST',body:{email:fields.email,currentPassword:fields.currentPassword}})
  });
  bindSubmit(form,async()=>{

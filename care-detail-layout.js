@@ -12,13 +12,7 @@
     }
     /** SOFTM-MAP-LINK END */
     function links(c, point, ua = navigator.userAgent) {
-        const valid = point && Number.isFinite(point.lat) && Number.isFinite(point.lng) && point.lat >= 31.43 && point.lat <= 44.35 && point.lng >= 122.37 && point.lng <= 132;
-        const web = valid ? `https://map.kakao.com/link/to/${encodeURIComponent(c.n)},${point.lat},${point.lng}` : `https://map.naver.com/p/search/${encodeURIComponent(c.a || c.n)}`;
-        if (!valid) return { href: web, web, label: '주소로 지도 검색' };
-        const query = new URLSearchParams({dlat:point.lat, dlng:point.lng, dname:c.n, appname:'https://dolbomhannun.kr'}).toString(); // SOFTM-DOMAIN-MIGRATION 날짜:20261124 : 외부 길안내에도 새 서비스 주소를 앱 식별자로 전달
-        if (/Android/i.test(ua)) return {href:`intent://navigation?${query}#Intent;scheme=nmap;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.nmap;S.browser_fallback_url=${encodeURIComponent(web)};end`, web, label:'네이버 내비 길안내'};
-        if (/iPhone|iPad|iPod/i.test(ua)) return {href:`nmap://navigation?${query}`, web, label:'네이버 내비 길안내'};
-        return {href:web, web, label:'길안내'};
+        return window.CareNavigationLink.links(c, point, ua);
     }
     /** SOFTM-CONTACT-INFO START 날짜:20261129 : 주소와 등록 연락처를 같은 기호와 읽을 수 있는 이름으로 표시 */
     const contactIcons = {

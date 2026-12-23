@@ -31,8 +31,14 @@ test('OTP forms guard duplicate requests, bind inputs, expire challenges and con
  assert.match(emailAuth,/재발송 가능/);
 });
 
-test('password change uses a separate screen and recovery codes are not shown',()=>{
- assert.match(account,/view==='password'\)emailPasswordView\(data\)/);
+test('password change uses the institution password tab or the separate administrator screen and recovery codes are not shown',()=>{
+ assert.match(account,/\['password','비밀번호 변경','accountPasswordPanel'\]/);
+ assert.match(account,/if\(panels\[2\]\)emailPasswordView\(data,panels\[2\]\)/);
+ assert.match(account,/const requested=params.get\('tab'\)\|\|params.get\('view'\);/);
+ assert.match(account,/requested==='password'\?2:0/);
+ assert.match(account,/view==='password'&&data.user.kind!=='institution'\)emailPasswordView\(data\)/);
+ assert.match(emailAuth,/if\(\(data.user.kind!=='institution'&&!data.isAdmin\)\|\|!data.user.username\)/);
+ assert.match(account,/isAdminPreviewWindow\(\)\?0:/);
  assert.match(emailAuth,/\/api\/auth\/password/);
  assert.match(emailAuth,/body:\{currentPassword:value\(form,'currentPassword'\),password:value\(form,'password'\)\}/);
  assert.doesNotMatch(account,/recoveryDisplay|\/api\/auth\/recover|name="recoveryCode"/);
@@ -48,4 +54,12 @@ test('My Page links directly to account security settings and the target scrolls
  assert.match(mypage,/href="care-account\.html\?view=security#emailAuthSection"/);
  assert.match(mypage,/회원정보·계정 보안 설정/);
  assert.match(emailAuth,/location\.hash==='#emailAuthSection'\)section\.scrollIntoView/);
+});
+
+test('all email requests validate empty, whitespace and malformed input before the API; responses stay neutral',()=>{
+ assert.match(emailAuth,/const address=email\.value\.trim\(\)/);
+ assert.ok(emailAuth.includes('이메일을 입력해 주세요.'));
+ assert.ok(emailAuth.includes('올바른 이메일 주소를 입력해 주세요.'));
+ assert.ok(emailAuth.indexOf('if(!validate(form,requestFields))return;')<emailAuth.indexOf('await request(identity(form,identityNames))'));
+ assert.equal((emailAuth.match(/입력 정보가 인증 조건에 맞으면 인증번호가 전송됩니다\./g)||[]).length,2);
 });

@@ -100,6 +100,7 @@ export function mountSiteAccount({siteId, name = '이 서비스', target = 'head
     $('login').hidden = $('signup').hidden = view.signedIn;
     $('manage').hidden = $('logout').hidden = !view.signedIn;
     $('manage').href = account.accountPageUrl || 'https://softm.github.io/account/';
+    if(account.manageSameTab){$('manage').target='_self';$('manage').removeAttribute('rel');}
     $('manage').textContent=account.manageLabel||'계정 관리';
     if(account.myPageUrl&&!$('site-mypage')){const link=document.createElement('a');link.id='site-mypage';link.className='action';link.href=account.myPageUrl;link.textContent='마이페이지';$('manage').after(link);}
     $('withdraw-group').hidden = !view.signedIn || Boolean(account.accountPageUrl);

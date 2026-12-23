@@ -22,3 +22,13 @@ body.care-map-page #detailSheet .care-detail-name-bar #detailName{flex:1 1 0;wid
 body.hc-page[data-page="care-facility"] .hc-family-title-row>div.hc-consult-identity>.hc-consult-heading{grid-column:1/-1;grid-row:1}
 body.hc-page[data-page="care-facility"] .hc-family-title-row>div.hc-consult-identity>.hc-family-report-row{grid-column:2;grid-row:2;align-self:start}
 body.hc-page[data-page="care-facility"] .hc-family-title-row>div.hc-consult-identity>p.hc-family-address-row{grid-column:1;grid-row:2}
+
+/* Keep consultation at the actual right edge in both detail views. */
+body.care-map-page #detailSheet .care-detail-name-bar,
+body.care-map-page #detailSheet[data-detail-at-top=true] .care-detail-name-bar{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;width:100%;min-width:0;padding-right:0;box-sizing:border-box}
+body.care-map-page #detailSheet .care-detail-name-bar #detailName{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+body.care-map-page #detailSheet .care-detail-name-bar>.care-consult-trigger,
+body.hc-page[data-page="care-facility"] .hc-consult-heading>.care-consult-trigger{flex:0 0 auto;margin-left:auto;margin-right:0}
+body.hc-page[data-page="care-facility"] .hc-family-title-row>div.hc-consult-identity>.hc-consult-heading{width:100%;min-width:0;justify-content:space-between}
+/* With no hero photo, reserve room above the identity for the floating window controls. */
+body.care-map-page #detailSheet[data-detail-at-top=true] .care-compact-head:has(.care-detail-page-entry:empty){padding-top:64px}

@@ -105,6 +105,7 @@ export function normalizePublicProfile(payload, expectedInstitutionId = '') {
     const updatedAt = cleanDate(raw.updatedAt || envelope?.updatedAt) || confirmedAt;
     return {
         institutionId,
+        publicationSource: envelope?.publicationSource === 'operator' ? 'operator' : 'institution',
         institutionName: cleanText(raw.displayName || envelope?.name, 120),
         summary: cleanText(raw.summary, 2000),
         address: cleanText(raw.address, 500),
@@ -115,6 +116,8 @@ export function normalizePublicProfile(payload, expectedInstitutionId = '') {
         transportation: cleanText(raw.transportation, 500),
         capacity: optionalCount(raw.capacity),
         availableSlots: optionalCount(raw.availableSlots),
+        availableSlotsMale: optionalCount(raw.availableSlotsMale),
+        availableSlotsFemale: optionalCount(raw.availableSlotsFemale),
         programs,
         photos,
         confirmedAt,
@@ -167,11 +170,11 @@ function node(tag, className = '', text = '') {
 function heading(profile) {
     const header = node('header', 'care-institution-head');
     const title = node('div');
-    const badge = node('span', 'care-institution-badge', '기관 직접 제공');
-    const h3 = node('h3', '', '기관에서 확인한 운영정보');
+    const badge = node('span', 'care-institution-badge', profile.publicationSource==='operator'?'운영자 제공':'기관 직접 제공');
+    const h3 = node('h3', '', profile.publicationSource==='operator'?'운영자가 등록한 운영정보':'기관에서 확인한 운영정보');
     title.append(badge, h3);
     const date = profile.confirmedAt || profile.updatedAt;
-    const meta = node('p', 'care-institution-date', `${profile.confirmedAt ? '확인' : '수정'} ${formatKoreanDate(date)}`);
+    const meta = node('p', 'care-institution-date', `${profile.publicationSource==='operator'?'등록':profile.confirmedAt ? '확인' : '수정'} ${formatKoreanDate(date)}`);
     header.append(title, meta);
     return header;
 }
@@ -184,10 +187,12 @@ function information(profile) {
         profile.phone && ['전화', profile.phone.label, profile.phone.href, 'phone_click'],
         profile.email && ['이메일', profile.email, `mailto:${profile.email}`, 'inquiry_click'],
         profile.website && ['홈페이지', '기관 홈페이지·문의 보기', profile.website, 'inquiry_click'],
-        profile.address && ['기관 확인 주소', profile.address],
+        profile.address && [profile.publicationSource==='operator'?'운영자 등록 주소':'기관 확인 주소', profile.address],
         profile.transportation && ['교통·방문 안내', profile.transportation],
         profile.capacity !== null && ['정원', `${profile.capacity.toLocaleString('ko-KR')}명`],
-        profile.availableSlots !== null && ['기관 확인 가능 인원', `${profile.availableSlots.toLocaleString('ko-KR')}명`],
+        (profile.availableSlotsMale !== null || profile.availableSlotsFemale !== null)
+            ? [profile.publicationSource==='operator'?'운영자 등록 가능 인원':'기관 확인 가능 인원', `남 ${profile.availableSlotsMale===null?'미확인':profile.availableSlotsMale.toLocaleString('ko-KR')+'명'} · 여 ${profile.availableSlotsFemale===null?'미확인':profile.availableSlotsFemale.toLocaleString('ko-KR')+'명'}`]
+            : profile.availableSlots !== null && [profile.publicationSource==='operator'?'운영자 등록 가능 인원':'기관 확인 가능 인원', `${profile.availableSlots.toLocaleString('ko-KR')}명`],
     ].filter(Boolean);
     if (rows.length) {
         const grid = node('dl', 'care-institution-grid');
@@ -233,15 +238,16 @@ function photos(profile) {
     if (!profile.photos.length) return null;
     const section = node('section', 'care-institution-section care-institution-photo-section');
     const title = node('div', 'care-institution-section-title');
-    title.append(node('h4', '', '기관 등록사진'), node('small', '', `${profile.photos.length}장 · 최대 10장`));
+    title.append(node('h4', '', profile.publicationSource==='operator'?'운영자 등록사진':'기관 등록사진'), node('small', '', `${profile.photos.length}장 · 최대 10장`));
     const gallery = node('div', 'care-institution-photos');
     gallery.dataset.photoGallery = '';
-    gallery.dataset.photoInstitution = profile.institutionName || '기관 직접 제공 사진';
+    gallery.dataset.photoInstitution = profile.institutionName || (profile.publicationSource==='operator'?'운영자 제공 사진':'기관 직접 제공 사진');
     for (const photo of profile.photos) {
         const figure = node('figure');
         const button = node('button');
         button.type = 'button';
         button.dataset.photoViewer = '';
+        button.dataset.photoSrc = photo.url;
         button.setAttribute('aria-label', `${photo.altText} 크게 보기`);
         const image = node('img');
         image.src = photo.url;
@@ -261,13 +267,14 @@ function photos(profile) {
 export function renderPublicProfile(host, profile) {
     host.replaceChildren();
     const card = node('section', 'care-institution-profile');
-    card.setAttribute('aria-label', '기관 직접 제공 정보');
+    card.setAttribute('aria-label', profile.publicationSource==='operator'?'운영자 제공 정보':'기관 직접 제공 정보');
     card.append(heading(profile), information(profile));
     for (const section of [programs(profile), photos(profile)]) if (section) card.append(section);
-    card.append(node('p', 'care-institution-source', '이 내용과 사진은 기관이 직접 제공하고 확인했습니다. 국민건강보험공단 공개정보·평가와 별도이며, 최신 이용 가능 여부는 기관에 확인해 주세요.'));
+    card.append(node('p', 'care-institution-source', profile.publicationSource==='operator'?'운영자가 등록한 정보와 사진입니다. 공단 공개정보·평가와 별도이며, 실제 이용 가능 여부는 기관에 확인해 주세요.':'이 내용과 사진은 기관이 직접 제공하고 확인했습니다. 국민건강보험공단 공개정보·평가와 별도이며, 최신 이용 가능 여부는 기관에 확인해 주세요.'));
     host.append(card);
     host.hidden = false;
     host.dataset.profileActive = 'true';
+    host.dataset.profileSource = profile.publicationSource;
 }
 
 async function readPublicProfile(institutionId) {
@@ -320,6 +327,7 @@ export async function mountPublicProfile({ host, institution, institutionType = 
     loadTokens.set(host, token);
     host.hidden = true;
     host.removeAttribute('data-profile-active');
+    delete host.dataset.profileSource;
     host.replaceChildren();
     try {
         const profile = await readPublicProfile(institutionId);
@@ -358,12 +366,25 @@ export function bindDetailTracking(host, institutionId, institutionType = '') {
     }, true);
 }
 
+// A cover is only sourced from publicly published institution content.
+const photoCache=new Map();
+export async function institutionPhotos(value,type=''){
+ const id=memberInstitutionId(value,type);if(!INSTITUTION_ID.test(id))return [];
+ const cached=photoCache.get(id);if(cached&&Date.now()-cached.time<60000)return cached.photos;
+ try{const profile=await readPublicProfile(id),photos=(profile?.photos||[]).map(photo=>({url:photo.url,thumbnailUrl:photo.url,title:photo.altText||'기관 등록사진',isInstitutionCover:photo.isCover===true}));
+  photoCache.set(id,{time:Date.now(),photos});if(photoCache.size>1500)photoCache.delete(photoCache.keys().next().value);return photos;
+ }catch{return [];}
+}
+export async function institutionCover(value,type=''){
+ return (await institutionPhotos(value,type)).find(photo=>photo.isInstitutionCover)||null;
+}
 if (typeof window !== 'undefined') {
     window.InstitutionContent = Object.freeze({
         mount: mountPublicProfile,
         bindDetailActions: bindDetailTracking,
         track: trackPublicEvent,
         normalizePublicProfile,
+        cover: institutionCover,
     });
     window.dispatchEvent(new CustomEvent('care:institution-content-ready'));
 }

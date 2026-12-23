@@ -273,9 +273,8 @@
         if (markup !== lastItems) { cancelBasketDrag(); bar.querySelector('.care-basket-items').innerHTML = markup; lastItems = markup;
             // SOFTM-SAVED-CARDS 날짜:20261210 : 검색과 같은 지표와 실제 대표사진을 담은 기관에도 표시
             for(const item of bar.querySelectorAll('[data-basket-id]')){
-                if(options.source==='hira')continue;
                 const photo=document.createElement('span');photo.className=options.savedCard?'care-result-photo':'care-saved-photo';photo.textContent='사진 확인 중';(item.querySelector('.row')||item.querySelector('.care-basket-name')).prepend(photo);
-                root.NhisStaticData.photos(item.dataset.basketId).then(async data=>{if(!photo.isConnected)return;const {sortDetailPhotos}=await import('./care-detail-content.mjs');const value=sortDetailPhotos(data.photos||[])[0];if(!value){photo.textContent='등록사진 없음';return;}const url=new URL(value.thumbnailUrl||value.url,location.href);if(!['https:','http:'].includes(url.protocol))throw new Error('사진 주소');const image=new Image();image.alt=value.title||'기관 등록사진';image.loading='lazy';image.src=url.href;image.onerror=()=>{photo.textContent='사진 정보 없음';};photo.replaceChildren(image);}).catch(()=>{photo.textContent='사진 정보 없음';});
+                (async()=>{const {institutionCover}=await import('./institution-content.js?v=20261220-admin-public1'),cover=await institutionCover(item.dataset.basketId,options.type);return cover?{cover}:options.source==='hira'?{photos:[]}:root.NhisStaticData.photos(item.dataset.basketId);})().then(async data=>{if(!photo.isConnected)return;const {sortDetailPhotos}=await import('./care-detail-content.mjs');const value=data.cover||sortDetailPhotos(data.photos||[])[0];if(!value){photo.textContent='등록사진 없음';return;}const url=new URL(value.thumbnailUrl||value.url,location.href);if(!['https:','http:'].includes(url.protocol))throw new Error('사진 주소');const image=new Image();image.alt=value.title||'기관 등록사진';image.loading='lazy';image.src=url.href;image.onerror=()=>{photo.textContent='사진 정보 없음';};photo.replaceChildren(image);}).catch(()=>{photo.textContent='사진 정보 없음';});
             }
         }
         dock.querySelector('[data-saved-count]').textContent = selected.length; // SOFTM-TAB-FEEDBACK 날짜:20260905 : 반복 갱신에서도 숫자 강조 요소를 유지
@@ -440,23 +439,26 @@
     }
     /** SOFTM-MARKER-PERSIST START 날짜:20260915 : 상세 복귀의 DOM·크기·스크롤 복원이 클릭한 기관을 첫 카드로 덮지 않도록 선택을 보존 */
     let detailSelection = null;
+    let markerDetailOrigin = false, selectionPaused = false;
     let selectionInteracted = false; // SOFTM-MAP-INITIAL 날짜:20261005 : 최초 렌더링을 사용자의 기관 선택으로 취급하지 않음
     function releaseDetailSelection() { detailSelection = null; }
     function bindSelectionIntent(host) {
-        for (const name of ['wheel', 'touchmove', 'pointerdown']) host.addEventListener(name, () => { selectionInteracted = true; releaseDetailSelection(); }, { passive: true }); // SOFTM-MAP-INITIAL 날짜:20261005 : 직접 목록을 조작한 뒤부터 보이는 카드의 마커를 선택
+        for (const name of ['wheel', 'touchmove', 'pointerdown']) host.addEventListener(name, () => { selectionPaused = false; selectionInteracted = true; releaseDetailSelection(); }, { passive: true }); // SOFTM-MAP-INITIAL 날짜:20261005 : 직접 목록을 조작한 뒤부터 보이는 카드의 마커를 선택
         host.addEventListener('keydown', event => {
-            if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) { selectionInteracted = true; releaseDetailSelection(); } // SOFTM-MAP-INITIAL 날짜:20261005 : 키보드 목록 탐색도 명시적인 선택 시작으로 인정
+            if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) { selectionPaused = false; selectionInteracted = true; releaseDetailSelection(); } // SOFTM-MAP-INITIAL 날짜:20261005 : 키보드 목록 탐색도 명시적인 선택 시작으로 인정
         });
     }
     /** SOFTM-MARKER-PERSIST END */
     /** SOFTM-PC-SELECTION-RESTORE START 날짜:20261010 : 새 마커 선택이 이전 상세의 지연 복원과 선택 고정에 덮이지 않도록 함께 전환 */
     function selectMarker(id) {
         cancelDetail();
+        markerDetailOrigin = true; selectionPaused = false;
         detailSelection = { id: String(id), workspace };
         selectionInteracted = true;
     }
     /** SOFTM-PC-SELECTION-RESTORE END */
     function beginDetail(showMap = true, id = null) {
+        selectionPaused = false;
         detailSelection = id == null ? null : { id: String(id), workspace }; // SOFTM-MARKER-PERSIST 날짜:20260915 : 마커와 목록의 명시적인 선택을 같은 기관기호로 보존
         restoreGeneration++;
         if (!detailOrigin) detailOrigin = { workspace, view, position: remember(), focus: document.activeElement, sheet: mobileSheet?.state() };
@@ -465,7 +467,14 @@
         if (showMap && media?.matches) setView('map', false);
     }
     function finishDetail() {
-        const previous = detailOrigin; detailOrigin = null;
+        const previous = detailOrigin, fromMarker = markerDetailOrigin; detailOrigin = null; markerDetailOrigin = false;
+        if (fromMarker) {
+            // Closing a marker detail is not a list selection gesture.
+            selectionPaused = true; selectionInteracted = false; releaseDetailSelection(); restoreGeneration++;
+            document.querySelectorAll('#list .care-scroll-active,.care-basket-items .care-scroll-active').forEach(row => {
+                row.classList.remove('care-scroll-active'); row.removeAttribute('aria-current');
+            });
+        }
         if (!previous || previous.workspace !== workspace) return;
         /** SOFTM-DETAIL-MAP-PERSIST START 날짜:20260914 : 전체 목록에서 연 상세를 닫아도 선택 기관을 확인한 지도 위치를 유지 */
         const returnToMarker = media?.matches && workspace === 'search' && previous.sheet === 'list';
@@ -475,10 +484,10 @@
             syncView(); options.resizeMap?.();
         }
         /** SOFTM-DETAIL-MAP-PERSIST END */
-        restore(previous.position);
+        if (!fromMarker) restore(previous.position);
         if (previous.focus?.isConnected) previous.focus.focus({ preventScroll: true });
     }
-    function cancelDetail() { detailOrigin = null; releaseDetailSelection(); restoreGeneration++; } // SOFTM-MARKER-PERSIST 날짜:20260915 : 새 지도 탐색에는 이전 상세 선택 고정을 해제
+    function cancelDetail() { detailOrigin = null; markerDetailOrigin = false; releaseDetailSelection(); restoreGeneration++; } // SOFTM-MARKER-PERSIST 날짜:20260915 : 새 지도 탐색에는 이전 상세 선택 고정을 해제
     /** SOFTM-CARE-INSIGHTS START 날짜:20260910 : 설명을 요청한 경우에만 자료를 읽고 변경된 비교함에 이전 결과가 남지 않게 갱신 */
     let insightRevision = 0, insightAttempt = 0, insightTask;
     function loadInsights() {
@@ -823,13 +832,13 @@
                 if (!entry.isIntersecting) continue; // SOFTM-DESKTOP-LIST-PHOTO 날짜:20260910 : PC에서도 화면에 들어온 기관 카드부터 대표사진을 불러와 초기 부하를 제한
                 const row = entry.target; photoObserver.unobserve(row);
                 const id = row.dataset.id || row.querySelector('[data-care-basket]')?.dataset.careBasket;
-                if (!id || options.type === 'nursing-hospital') continue;
+                if (!id) continue;
                 const figure = document.createElement('span'); figure.className = 'care-result-photo';
                 figure.textContent = '공단 사진 확인 중'; row.prepend(figure);
-                if (!photoCache.has(id)) photoCache.set(id, root.NhisStaticData.photos(id));
+                if (!photoCache.has(id)) photoCache.set(id, (async()=>{const mod=await import('./institution-content.js?v=20261220-admin-public1'),cover=await mod.institutionCover(id,options.type);if(cover)return {cover};return options.type==='nursing-hospital'?{photos:[]}:root.NhisStaticData.photos(id);})());
                 photoCache.get(id).then(async data => {
                     const {sortDetailPhotos}=await import('./care-detail-content.mjs');
-                    const photo = sortDetailPhotos(data.photos||[])[0];
+                    const photo = data.cover||sortDetailPhotos(data.photos||[])[0];
                     if (!photo) { figure.textContent = '등록사진 없음'; return; }
                     const url = new URL(photo.thumbnailUrl || photo.url, location.href);
                     if (!['https:', 'http:'].includes(url.protocol)) throw new Error('사진 주소');
@@ -847,6 +856,7 @@
             /** SOFTM-SEARCH-LIST-SCROLL START 날짜:20260910 : 광고가 선택 기준선을 지난 상태에서도 현재 보이는 기관으로 강조를 갱신 */
             const requested = scrollRequested;
             scrollRequested = false;
+            if (selectionPaused) { active = null; return; }
             const listRect = list.getBoundingClientRect();
             const rows = [...list.querySelectorAll('.row')];
             /** SOFTM-MARKER-PERSIST START 날짜:20260915 : 선택 기관이 현재 목록 페이지 밖에 있어도 복귀 시 첫 기관으로 교체하지 않음 */
@@ -857,7 +867,7 @@
             /** SOFTM-SEARCH-LIST-SCROLL END */
             if (!row) return;
             const id = row.dataset.id || row.querySelector('[data-care-basket]')?.dataset.careBasket;
-            if (active !== row) {
+            if (active !== row || !row.classList.contains('care-scroll-active')) {
                 active?.classList.remove('care-scroll-active'); active?.removeAttribute('aria-current');
                 active = row; row.classList.add('care-scroll-active'); row.setAttribute('aria-current', 'true');
             }
@@ -885,7 +895,7 @@
         let explicitId = null;
         /** SOFTM-SAVED-CLICK-SELECTION START 날짜:20261120 : 목록 전용 모드에서도 클릭한 카드의 선택 강조를 상세 팝업과 즉시 동기화 */
         const activateCard = card => {
-            if (!card || active === card) return;
+            if (!card || (active === card && card.classList.contains('care-scroll-active'))) return;
             active?.classList.remove('care-scroll-active'); active?.removeAttribute('aria-current');
             active = card; card.classList.add('care-scroll-active'); card.setAttribute('aria-current', 'true');
         };
@@ -893,7 +903,7 @@
         document.addEventListener('click', event => {
             const card = event.target.closest('[data-basket-id]');
             if (workspace !== 'saved' || !card || event.target.closest('[data-care-basket],.care-drag-handle')) return;
-            explicitId = card.dataset.basketId; activateCard(card); schedule(); // SOFTM-SAVED-CLICK-SELECTION 날짜:20261120 : 상세 전환 전에 목록의 현재 기관 표시를 먼저 갱신
+            selectionPaused = false; explicitId = card.dataset.basketId; activateCard(card); schedule(); // SOFTM-SAVED-CLICK-SELECTION 날짜:20261120 : 상세 전환 전에 목록의 현재 기관 표시를 먼저 갱신
         }, true);
         const resumeScrollSelection = () => { explicitId = null; };
         for (const name of ['wheel', 'touchmove']) bar.addEventListener(name, resumeScrollSelection, { passive: true });
@@ -902,6 +912,7 @@
         function sync() {
             frame = 0;
             const requested = follow; follow = false;
+            if (selectionPaused) { active = null; explicitId = null; return; }
             if (isListMode()) { tail.remove(); return; } // SOFTM-LIST-MODE 날짜:20260930 : 담은 기관 목록 스크롤의 지도와 상세 자동 선택을 중지
             if (workspace !== 'saved' || document.body.classList.contains('care-basket-dragging')) return;
             const rect = bar.getBoundingClientRect();
@@ -1099,7 +1110,7 @@
         options = config; rowById = new Map(allRows().map(row => [String(row.i), row]));
         /** SOFTM-CARE-MATCH START 날짜:20260910 : 공용 질문 흐름이 준비되지 않아도 기존 지도는 계속 사용할 수 있게 독립 초기화 */
         if (options.match) {
-            const connect = (attempt = 0) => import(`./care-match.js?v=20261211-error-report1&attempt=${attempt}`).then(module => { // SOFTM-MATCH-CLEAR 날짜:20260911 : 맞춤 조건 지우기 동작을 이전 캐시 없이 적용
+            const connect = (attempt = 0) => import(`./care-match.js?v=20261221-first1&attempt=${attempt}`).then(module => { // SOFTM-MATCH-LINK 날짜:20261221 : 주소의 match=1 링크로 맞춤찾기 팝업을 바로 열 수 있게 새 모듈을 받음
                 matchController = module.mount({ ...options.match, type: options.type, allRows, onChange: updateInsights });
             }).catch(() => {
                 if (document.querySelector('.care-match-load-retry')) return;
@@ -1221,7 +1232,7 @@
             /** SOFTM-TAB-FEEDBACK START 날짜:20260905 : 실제 추가 클릭에만 반응하고 삭제·순서 변경·세션 복원은 담기 효과에서 제외 */
             if (node.hasAttribute('data-care-basket')) {
                 const row = rowById.get(node.dataset.careBasket);
-                if (row) { const added = !basket.has(row.i), fromDetail=!!node.closest('#detailSheet'); if(!added&&workspace==='saved'&&node.closest('[data-basket-id]'))savedVisibleRows=savedVisibleRows||rows(); basket.toggle(row.i); changed(); showBasketFeedback(row, added); if(added&&fromDetail&&media.matches){options.closeDetail?.();root.dispatchEvent(new CustomEvent('care:show-comparison-tray'));} }
+                if (row) { const added = !basket.has(row.i), fromDetail=!!node.closest('#detailSheet'); if(!added&&workspace==='saved'&&node.closest('[data-basket-id]'))savedVisibleRows=savedVisibleRows||rows(); basket.toggle(row.i); changed(); showBasketFeedback(row, added); if(added&&(!media.matches||fromDetail)){if(fromDetail&&media.matches)options.closeDetail?.();root.dispatchEvent(new CustomEvent('care:show-comparison-tray'));} }
             }
             /** SOFTM-TAB-FEEDBACK END */
             else if (node.hasAttribute('data-workspace')) setWorkspace(node.dataset.workspace);

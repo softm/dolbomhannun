@@ -92,3 +92,36 @@ body[data-page="care-record"] .rd-menu>[data-rd-action=deleteRecord]{color:#a53f
 .rd-options>label>input[type=radio]{width:18px;min-width:18px;height:18px;min-height:18px;padding:0;accent-color:#176e58}
 body[data-page="care-record"] #hcStatus[data-error=false]:not(:empty){position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:210;width:max-content;max-width:calc(100% - 28px);padding:10px 16px;border-radius:10px;background:#194d3e;color:white;font-size:13px;box-shadow:0 3px 16px #143b3220}
 @media(max-width:1000px){body[data-page="care-record"] #hcStatus[data-error=false]:not(:empty){bottom:calc(138px + env(safe-area-inset-bottom))}}
+
+/* Inline call outcomes: one selection, no nested sheet. */
+.rd-inline-outcome{display:grid;gap:6px;padding:9px 4px;border-bottom:1px solid #e1e9e4}.rd-inline-outcome>div{display:flex;align-items:center;gap:8px}.rd-inline-outcome>div>span{flex:1;min-width:0}.rd-inline-outcome>select{width:100%;min-height:42px;font-size:16px}.rd-inline-outcome svg{width:20px;height:20px;flex:none}
+/* Unified consultation editor: all fields in normal document flow, no nested sheets. */
+body[data-page="care-record"] .rd-panel>.hc-form{gap:12px}
+body[data-page="care-record"] .rd-panel .hc-question{display:grid;gap:8px;padding:12px;border:1px solid #dce7e3;border-radius:12px}
+body[data-page="care-record"] .rd-panel .hc-question h3{margin:0;font-size:1rem}
+body[data-page="care-record"] .rd-panel textarea{min-height:68px;width:100%;box-sizing:border-box}
+body[data-page="care-record"] .rd-tabs button{white-space:normal;min-width:0;font-size:14px}
+body[data-page="care-record"] .rd-panel details>summary{cursor:pointer;font-weight:600}
+@media print{body[data-page="care-record"] .rd-panel[hidden]{display:block!important}body[data-page="care-record"] .rd-dock,body[data-page="care-record"] .rd-tabs{display:none!important}}
+
+/* Compact status keeps the first consultation question within easy reach. */
+body[data-page="care-record"] .rd-progress{padding:10px 16px;margin-bottom:12px}
+body[data-page="care-record"] .rd-progress .hc-two{display:block}
+body[data-page="care-record"] .rd-progress label:not([hidden]){display:flex;align-items:center;gap:12px;white-space:nowrap}
+body[data-page="care-record"] .rd-progress label select{flex:1;min-width:0;max-width:360px;margin:0}
+body[data-page="care-record"] .rd-progress label[hidden]{display:none}
+body[data-page="care-record"] .rd-panel > .hc-card + .hc-card{margin-top:12px}
+
+/* Consultation controls remain inside the existing scrollable panel. */
+.rd-layout .hc-question[hidden]{display:none!important}
+.rd-outcomes{display:flex;flex-wrap:wrap;gap:6px;border:0;margin:4px 0;padding:0;min-width:0}
+.rd-outcomes label{display:inline-flex;position:relative;cursor:pointer;margin:0!important}
+.rd-outcomes input,.rd-sr-only{position:absolute;width:1px;height:1px;min-width:1px;min-height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.rd-outcomes span{border:1px solid #cbd5d1;border-radius:8px;padding:8px 10px;color:inherit;line-height:1.2}
+.rd-outcomes input:checked+span{background:#e0f3ec;color:#155e4c;border-color:#18866c;font-weight:700}
+.rd-outcomes input:focus-visible+span{outline:2px solid #12664e;outline-offset:2px}
+.rd-extra{border:1px solid #d3ded8;border-radius:10px;padding:10px;min-width:0}
+.rd-extra summary{cursor:pointer;font-weight:700;padding:8px 0}
+.rd-extra .rd-question{margin-top:10px}
+.rd-call-progress{font-weight:700;color:#155e4c;margin:0}
+.rd-question input,.rd-question select,.rd-question textarea{min-width:0;max-width:100%}

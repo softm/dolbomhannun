@@ -100,6 +100,14 @@ function isExteriorPhoto(photo){
  return /외관|외부|건물전경|건물정면|외벽|시설전경|센터전경|건물전체|^건물$/.test(text)&&!/내부|실내/.test(text);
 }
 export function sortDetailPhotos(photos=[]){return [...photos].sort((a,b)=>{const x=photoCategory(a),y=photoCategory(b);return x===y?(x==='시설구조·전경'?Number(isExteriorPhoto(b))-Number(isExteriorPhoto(a)):0):x==='시설구조·전경'?-1:y==='시설구조·전경'?1:x.localeCompare(y,'ko');});}
+export function combineDetailPhotos(official=[],direct=[]){
+ const order=direct.some(photo=>photo.isInstitutionCover)?[...direct,...official]:[...official,...direct],seen=new Set();
+ return order.filter(photo=>{const url=safePhotoUrl(photo.url||photo.thumbnailUrl);if(!url||seen.has(url))return false;seen.add(url);return true;});
+}
+export function registerUnifiedDetailPhotos(host,photos){
+ host.dataset.photoUnified='';
+ host.carePhotoCatalog=photos.filter(p=>safePhotoUrl(p.url||p.thumbnailUrl)).map(p=>({url:safePhotoUrl(p.url||p.thumbnailUrl),thumbnailUrl:safePhotoUrl(p.thumbnailUrl||p.url),title:p.title||p.alt||'기관 등록사진'}));
+}
 export function registerDetailPhotos(host,photos){host.carePhotoCatalog=sortDetailPhotos(photos).filter(p=>safePhotoUrl(p.url||p.thumbnailUrl)).map(p=>({url:safePhotoUrl(p.url||p.thumbnailUrl),thumbnailUrl:safePhotoUrl(p.thumbnailUrl||p.url),title:p.title||p.alt||'기관 등록사진'}));}
 let photoTabsId=0;
 export function mountPhotoCategories(host,photos,render){
@@ -150,14 +158,15 @@ export function facilityDetailHtml(row,payload,{sourceDate,serviceCode,type,aggr
  const staffDate=document.officialPage?.tabs?.['14']?.lastModifiedDate;
  const staffBody=`<p class="care-staff-updated">최종변경일 ${esc(staffDate||'미공개')}</p>`+selectedCategories.map(staffChart).join('')+tenureDiagram(staffTables);
  const main=groupStaff(selectedCategories[0]).mainCount,totalCapacity=detailNumber((aggregated?capacity.capacity:capacity.capacity??row.z));
- const ratioCapacity=detailNumber(document.capacity?.capacity??(document.serviceFallbackAllowed?row.z:undefined));
- const staffRatio=main>0&&ratioCapacity!==null?(ratioCapacity/main).toFixed(1)+'명당 1명':'산출 불가';
- capacityBody+=detailMetrics([['주요 돌봄인력',main===null?'미확인':main+'명','요양보호사·사회복지사·간호인력·물리/작업치료사 등록 합계'],['정원÷주요 돌봄인력',staffRatio,'공개 정원 기준 · 실제 동시 근무인원 비율과 다름']]);
+ const ratioMale=detailNumber(document.capacity?.current?.male),ratioFemale=detailNumber(document.capacity?.current?.female);
+ const ratioPopulation=ratioMale!==null&&ratioFemale!==null?ratioMale+ratioFemale:null;
+ const staffRatio=main>0&&ratioPopulation!==null?(ratioPopulation/main).toFixed(1)+'명당 1명':'산출 불가';
+ capacityBody+=detailMetrics([['주요 돌봄인력',main===null?'미확인':main+'명','요양보호사·사회복지사·간호인력·물리/작업치료사 등록 합계'],['이용 현원(남+여) ÷ 주요 돌봄인력',staffRatio,'이용 현원·등록 인력 기준 · 남녀 현원 모두 확인된 경우 계산 · 실제 동시 근무인원 비율과 다름']]);
  const evaluation=evaluationsFor(row,type,payload.evaluations||[])[0]||{grade:row.g,score:row.es,year:row.ey},score=detailNumber(evaluation.score),grade=/^[A-E]$/.test(evaluation.grade)?evaluation.grade:evaluation.grade==='N'?'신설':'미확인';
  const caregiverItems=selectedCategories[0].items.filter(i=>/요양보호사/.test(i.label)),caregiverKnown=caregiverItems.length>0&&caregiverItems.every(i=>i.value!==null),caregiverCount=aggregated?aggregated.caregivers:caregiverKnown?caregiverItems.reduce((sum,i)=>sum+i.value,0):null;
  const summaryCost=globalThis.CareCostPreview?.build(type,{...row,t:serviceCode||row.t});
- const staffRatioValue=main>0&&ratioCapacity!==null?(ratioCapacity/main).toFixed(1):null;
- const staffRatioCard=`<article class="care-summary-staff-ratio"><span>돌봄인력</span><strong class="care-staff-ratio-value">${staffRatioValue!==null?`<span class="care-staff-ratio-person">어르신 <b>${esc(staffRatioValue)}명</b></span><span class="care-staff-ratio-basis">돌봄인력 1명당</span>`:'산출 불가'}</strong><small class="care-staff-ratio-source">공개 정원·등록 인력 기준</small><details class="care-summary-ratio-details"><summary>산정 기준</summary><p>정원÷주요 돌봄인력<br>요양보호사·사회복지사·간호인력·물리/작업치료사 등록 합계<br>요양보호사 ${caregiverCount===null?'미확인':caregiverCount+'명'}<br>실제 동시 근무인원 비율과 다름</p></details></article>`;
+ const staffRatioValue=main>0&&ratioPopulation!==null?(ratioPopulation/main).toFixed(1):null;
+ const staffRatioCard=`<article class="care-summary-staff-ratio"><span>돌봄인력</span><strong class="care-staff-ratio-value">${staffRatioValue!==null?`<span class="care-staff-ratio-person">어르신 <b>${esc(staffRatioValue)}명</b></span><span class="care-staff-ratio-basis">돌봄인력 1명당</span>`:'산출 불가'}</strong><small class="care-staff-ratio-source">이용 현원·등록 인력 기준</small><details class="care-summary-ratio-details"><summary>산정 기준</summary><p>이용 현원(남+여) ÷ 주요 돌봄인력<br>요양보호사·사회복지사·간호인력·물리/작업치료사 등록 합계<br>요양보호사 ${caregiverCount===null?'미확인':caregiverCount+'명'}<br>남녀 현원 모두 확인된 경우 계산<br>실제 동시 근무인원 비율과 다름</p></details></article>`;
 
  const capacityTop=`<div class="care-capacity-top care-summary-grid"><article class="care-top-evaluation"><span>공단 평가</span><strong>${esc(grade)}${score!==null?` <em>${score.toFixed(2)}점</em>`:''}</strong><small>${esc(evaluation.evaluation||(evaluation.year?evaluation.year+'년 평가':'평가연도 미확인'))}</small></article><article class="${vacancy?'care-capacity-top-vacancy':''}"><span>${vacancy?'남은자리':'등록 정원'}</span><strong>${vacancy?`${vacancy.value}<em> / 정원 ${people((aggregated?capacity.capacity:capacity.capacity??row.z))}</em>`:people((aggregated?capacity.capacity:capacity.capacity??row.z))}</strong><small>현원 남 ${people(current.male)} · 여 ${people(current.female)}</small></article>${staffRatioCard}${summaryCost?`<div class="care-summary-cost">${globalThis.CareCostPreview.renderCell(summaryCost)}</div>`:'<article class="care-summary-cost"><span>월 예상 비용</span><strong>미확인</strong></article>'}</div>`;
 

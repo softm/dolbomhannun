@@ -1,5 +1,7 @@
 import { saveConditions, conditions as sharedConditions } from './care-workspace.mjs'; // SOFTM-MEMBERS 날짜:20261120 : 지도 간편 조건과 맞춤 찾기 조건을 공유
 import { searchTools } from './search-tools.js?v=20260911-mapfirst1'; // SOFTM-SEARCH-TOOLS 날짜:20260911 : 검색 보조 기능의 배치 위치를 공유
+import { matchDialog } from './care-match-dialog.js?v=20261221-first1';
+export { matchLinkRequested, matchLinkUrl } from './care-match-dialog.js?v=20261221-first1';
 /** SOFTM-CARE-MATCH START 날짜:20260910 : 짧은 질문으로 중요 조건을 받고 기존 검색 결과를 제외하거나 재정렬하지 않은 채 선택 근거를 제공 */
 const { criteriaFor, analyzeMatch, renderConditions } = await import(`./care-insights.js?v=20260910-match1&attempt=${new URL(import.meta.url).searchParams.get('attempt') || '0'}`);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -83,9 +85,7 @@ export function mount(config) {
     /** SOFTM-MATCH-PANEL END */
     let summaryMarkup = ''; const reasonMarkup = new WeakMap();
     const summary = document.createElement('section'); summary.className = 'care-match-summary'; summary.setAttribute('aria-label', '내 조건으로 살펴본 결과');
-    const dialog = document.createElement('dialog'); dialog.id = 'careMatchDialog'; dialog.className = 'care-match-dialog'; dialog.setAttribute('aria-labelledby', 'careMatchTitle');
-    dialog.innerHTML = '<header><div><p class="care-match-step"></p><h2 id="careMatchTitle">내 조건에 맞는 기관 찾기</h2></div><button type="button" data-match-close aria-label="질문 닫기">×</button></header><div class="care-match-dialog-body"></div><p class="care-match-status" role="status"></p><footer><button type="button" data-match-back>이전</button><button type="button" data-match-next>다음</button></footer>';
-    document.body.append(dialog);
+    const { dialog, open, close } = matchDialog(config.type);
     const body = dialog.querySelector('.care-match-dialog-body'), status = dialog.querySelector('.care-match-status');
     const context = () => {
         const relevant = relevantPreferences(saved, config.type);
@@ -161,7 +161,6 @@ export function mount(config) {
         if (event.target.closest('[data-match-edit]')) void open();
         if (event.target.closest('[data-match-retry]')) { featureError = false; void evidence(); refresh(); }
     });
-    function close() { const detailDocument=body.querySelector('iframe')?.contentDocument;const comparison=detailDocument?.querySelector('#analysisFacilityDialog[open]')||detailDocument?.querySelector('#analysisComparisonDialog[open]');if(comparison){comparison.close();return;}dialogGeneration++; submitting = false; dialog.close(); if(dialog.classList.contains('care-match-unified')){body.replaceChildren();window.dispatchEvent(new Event('pageshow'));} }
     function setStatus(text) { status.textContent = text; }
     function controls() {
         dialog.querySelector('[data-match-back]').hidden = step === 1;
@@ -204,11 +203,6 @@ export function mount(config) {
         } catch { if (generation === dialogGeneration && dialog.open) setStatus('지역 목록을 불러오지 못했습니다. 다음 버튼을 눌러 다시 시도해 주세요.'); return false; }
         finally { if (generation === dialogGeneration) { regionLoading = false; controls(); } }
     }
-    // SOFTM-MATCH-UNIFIED 날짜:20261211 : 지도 팝업과 전체 화면이 같은 한 화면 입력·분석 기능을 사용
-    async function open() {
-        dialog.classList.add('care-match-unified');dialog.querySelector('footer').hidden=true;dialog.querySelector('.care-match-step').hidden=true;dialog.querySelector('.care-match-status').hidden=true;
-        body.replaceChildren();const frame=document.createElement('iframe');frame.title='맞춤찾기 주소와 거리 조건';frame.src=`care-analysis.html?type=${encodeURIComponent(config.type)}&embedded=1`;frame.allow='geolocation';body.append(frame);dialog.showModal();
-    }
     async function submit() {
         if (!draft.province || regionType !== draft.type || !regionRows.some(row => row.p === draft.province && (!draft.city || row.c === draft.city))) { step = 2; renderStep(); setStatus('조회할 시도를 선택해 주세요.'); return; }
         submitting = true; controls();
@@ -237,10 +231,7 @@ export function mount(config) {
         else void submit();
     });
     dialog.querySelector('[data-match-back]').addEventListener('click', () => { dialogGeneration++; regionLoading = false; step = Math.max(1, step - 1); renderStep(); });
-    dialog.querySelector('[data-match-close]').addEventListener('click', close);
-    dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
-    dialog.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
-    dialog.addEventListener('close', () => start.focus({ preventScroll: true }));
+    dialog.addEventListener('close', () => { dialogGeneration++; submitting = false; });
     start.addEventListener('click', () => void open());
     globalThis.CareData.manifest().then(value => { manifest = value; invalidate(); }).catch(() => {});
     refresh();
