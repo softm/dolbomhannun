@@ -13,7 +13,7 @@ import './care-cost-preview.js?v=20261223-metric-popup1';
 /** SOFTM-CANDIDATE-FACTS END */
 
 import { conditions as sharedConditions, saveConditions, ensureRecord, records as consultationRecords, saveRecord, questionId } from './care-workspace.mjs'; // SOFTM-MEMBERS 날짜:20261120 : 기존 조건·체크를 회원 작업공간과 연결
-import './care-shell.mjs?v=20261211-tray-restore1';
+import './care-shell.mjs';
 import {recipientContext,recipientSummary,mountGuardianContact} from './care-recipient.mjs'; // SOFTM-GUARDIAN 날짜:20261120 : 대상자 조건과 보호자 연락처를 같은 상담 흐름에 연결
 import {recipientMatching} from './care-recipient-model.mjs';
 
@@ -50,7 +50,7 @@ const supportedGroups = new Set(['dementia', 'cognitive', 'first', 'respite', 'i
 const validPoint = p => p && Number.isFinite(p.lat) && Number.isFinite(p.lng) && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180;
 const memory = new Map();
 let generation = 0, sdkTask, current = null, limit = 12, view = 'nearby', busy = false, currentStep = 'conditions', comparisonSelection; // SOFTM-GUIDED-COMPARE 날짜:20261119 : 분석 결과를 후보·세 곳 비교·상담 준비 단계로 나누어 같은 세션에서 이동
-let storage; try { storage = sessionStorage; } catch {}
+let storage; try { storage = globalThis.CareGuestStorage?.storage || sessionStorage; } catch {}
 let originController; // SOFTM-ANALYSIS-ORIGIN 날짜:20260911 : 주소를 직접 고치면 자동 위치 응답을 폐기
 
 /** SOFTM-GUARDIAN START 날짜:20261120 : 대상자 원문은 현재 화면에만 두고 명시적으로 적용한 공개 조건과 일반 질문을 연결 */

@@ -5,6 +5,7 @@ import './care-institution-alerts.mjs';
 import { mountCareAccountMenu } from './care-account-menu.mjs?v=20261221-logout-viewport1';
 import { refreshSession, currentSession, api, isAdminPreviewWindow, returnFromAdminPreview } from './care-member-api.mjs';
 import { TYPES, snapshot, applySnapshot, mergeSnapshots, switchOwner } from './care-workspace.mjs';
+import { createWorkspaceSync, workspaceHost } from './care-workspace-sync.mjs';
 import { escapeHtml as esc } from './care-photos-common.js';
 const paths={map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6zm6-3v15m6-12v15',search:'M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',match:'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6',saved:'M6 3h12v18l-6-4-6 4V3z',records:'M7 4H4v17h16V4h-3M8 2h8v5H8V2zm0 10h8m-8 4h6'};
 export const icon=key=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[key]||paths.map}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -23,37 +24,24 @@ function bindDetailBack(link) {
   event.preventDefault();history.back();
  });
 } // SOFTM-DETAIL-BACK 날짜:20261205 : 서비스 내부에서 연 상세는 실제 이전 화면으로, 직접 진입은 링크의 유형별 지도로 복귀
-let workspaceOwner='',workspaceRevision=0,workspaceReady=false,workspaceSyncing=null,workspaceQueued=false,workspaceScheduled=false,applyingWorkspace=false,retryTimer=0;
+const host=workspaceHost(),embedded=host!==globalThis;
 const syncableSession=()=>{const session=currentSession();return session?.user?.onboarding==='complete'?session:null;};
-function resetWorkspaceSync(owner=''){clearTimeout(retryTimer);workspaceOwner=owner;workspaceRevision=0;workspaceReady=false;workspaceSyncing=null;workspaceQueued=false;workspaceScheduled=false;}
+const workspaceSync=createWorkspaceSync({api,snapshot,applySnapshot,mergeSnapshots,
+ onLoaded:()=>{
+  // The parent owns the fetch; embedded record screens still receive the load notification.
+  const notify=win=>{try{if(win.location.origin!==location.origin)return;win.dispatchEvent(new win.CustomEvent('care:records-loaded'));for(let i=0;i<win.frames.length;i++)notify(win.frames[i]);}catch{}};
+  notify(globalThis);
+ },
+ onError:error=>notice(error.status===409?'다른 화면의 저장과 충돌했습니다. 변경사항은 이 기기에 유지됩니다. 다시 변경하거나 자동 저장 상태에서 재시도해 주세요.':'자동 저장을 완료하지 못했습니다. 변경사항은 이 기기에 유지됩니다.',true)
+});
 function queueWorkspaceSync(){
- if(applyingWorkspace||!syncableSession())return;
- if(workspaceSyncing){workspaceQueued=true;return;}
- if(workspaceScheduled)return;workspaceScheduled=true;
- queueMicrotask(()=>{workspaceScheduled=false;void synchronizeWorkspace().catch(()=>{});});
+ if(embedded){host.dispatchEvent(new host.CustomEvent('care:workspace-change'));return;}
+ if(syncableSession())workspaceSync.schedule();
 }
 export async function synchronizeWorkspace(){
- const session=syncableSession(),owner=session?.user?.id||'';if(!owner)return null;
- if(owner!==workspaceOwner)resetWorkspaceSync(owner);
- if(workspaceSyncing){workspaceQueued=true;return workspaceSyncing;}
- workspaceSyncing=(async()=>{
-  if(!workspaceReady){
-   for(let attempt=0;attempt<3;attempt++){
-    const remote=await api('/api/me/workspace'),merged=mergeSnapshots(remote.workspace,snapshot());let revision=remote.revision;
-    try{if(!remote.workspace||JSON.stringify(remote.workspace)!==JSON.stringify(merged))revision=(await api('/api/me/workspace',{method:'PUT',headers:{'If-Match':String(remote.revision)},body:merged})).revision;}
-    catch(error){if(error.status===409)continue;throw error;}
-    workspaceRevision=revision;workspaceReady=true;applyingWorkspace=true;try{applySnapshot(merged);}finally{applyingWorkspace=false;}globalThis.dispatchEvent?.(new CustomEvent('care:records-loaded'));return merged;
-   }
-   throw new Error('담은 기관을 계정과 동기화하지 못했습니다. 잠시 후 다시 시도합니다.');
-  }
-  for(let attempt=0;attempt<3;attempt++){
-   const local=snapshot();
-   try{workspaceRevision=(await api('/api/me/workspace',{method:'PUT',headers:{'If-Match':String(workspaceRevision)},body:local})).revision;return local;}
-   catch(error){if(error.status!==409)throw error;const latest=await api('/api/me/workspace');workspaceRevision=latest.revision;const merged=mergeSnapshots(latest.workspace,snapshot());applyingWorkspace=true;try{applySnapshot(merged);}finally{applyingWorkspace=false;}}
-  }
-  throw new Error('다른 기기의 변경과 겹쳤습니다. 자동 저장을 다시 시도합니다.');
- })();
- try{return await workspaceSyncing;}catch(error){clearTimeout(retryTimer);retryTimer=setTimeout(queueWorkspaceSync,3000);throw error;}finally{workspaceSyncing=null;if(workspaceQueued){workspaceQueued=false;queueWorkspaceSync();}}
+ if(embedded){host.dispatchEvent(new host.CustomEvent('care:workspace-change'));return null;}
+ if(!syncableSession())return null;
+ return workspaceSync.run();
 }
 function renderShell(){
  document.body.classList.add('hc-integrated');
@@ -71,9 +59,9 @@ function renderShell(){
  else {const header=document.createElement('header');header.className='hc-header';const brand=`<a class="hc-brand" href="index.html"><img class="hc-brand-icon" src="assets/brand/dolbom-hannun-icon-20261122-tight.png" width="36" height="36" alt="">돌봄한눈</a>`;const detailBack=file==='care-facility.html'?`<a class="hc-detail-back" data-hc-detail-back href="${mapTabUrl(type)}" aria-label="이전 화면으로 돌아가기" title="이전 화면으로 돌아가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>`:'';header.innerHTML=`${detailBack?`<div class="hc-header-brand-group">${detailBack}${brand}</div>`:brand}<a class="hc-account-link" data-hc-account href="care-account.html">로그인</a>`;document.body.prepend(header);const back=header.querySelector('[data-hc-detail-back]');if(back)bindDetailBack(back);} // SOFTM-DETAIL-BACK 날짜:20261205 : 단일 기관 상세에서 로고 왼쪽에 이전 화면 복귀 버튼 제공
  if(document.body.classList.contains('hc-page')){const footer=document.createElement('footer');footer.className='hc-footer';footer.innerHTML='<span>가족의 선택에 필요한 근거, 돌봄한눈</span><a href="service-guide.html">이용 안내</a><a href="about.html">자료 출처</a><a href="privacy.html">개인정보처리방침</a><a href="institution-signup.html">기관회원</a>';document.body.append(footer);}
 }
-globalThis.addEventListener?.('care:session',event=>{const data=event.detail,owner=data?.user?.id||'';switchOwner(owner||null);if(owner!==workspaceOwner)resetWorkspaceSync(owner);if(data?.user?.onboarding==='complete')queueWorkspaceSync();document.querySelectorAll('[data-hc-account]').forEach(a=>{const signedIn=Boolean(data?.user);a.classList.toggle('hc-account-icon',signedIn);a.setAttribute('aria-label',signedIn?'내 정보':'로그인');a.title=signedIn?'내 정보':'로그인';a.textContent=signedIn?String(data.user.name||data.user.username||'회원').slice(-2):'로그인';});});
+globalThis.addEventListener?.('care:session',event=>{const data=event.detail,owner=data?.user?.id||'';if(!embedded){const changed=workspaceSync.setOwner(data?.user?.onboarding==='complete'?owner:'');switchOwner(owner||null);if(data?.user?.onboarding==='complete'){if(changed)void workspaceSync.run().catch(()=>{});else queueWorkspaceSync();}}document.querySelectorAll('[data-hc-account]').forEach(a=>{const signedIn=Boolean(data?.user);a.classList.toggle('hc-account-icon',signedIn);a.setAttribute('aria-label',signedIn?'내 정보':'로그인');a.title=signedIn?'내 정보':'로그인';a.textContent=signedIn?String(data.user.name||data.user.username||'회원').slice(-2):'로그인';});});
 globalThis.addEventListener?.('care:workspace-change',queueWorkspaceSync);
-globalThis.addEventListener?.('online',queueWorkspaceSync);
+globalThis.addEventListener?.('online',()=>{if(!embedded&&syncableSession())workspaceSync.schedule({force:true});});
 export async function storageDialog(){
  const session=currentSession();if(!session?.user){location.href='care-account.html?return=care-records.html';return;}
  if(session.user.onboarding!=='complete'){location.href=session.user.kind==='institution'?'institution-signup.html':'care-account.html?view=complete';return;}

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build-member-shell.mjs",
-    "check": "node scripts/check-web.mjs && node --test tests/web-data.test.mjs tests/care-location.test.mjs tests/app-download.test.mjs tests/login-toast.test.mjs tests/email-auth-ui.test.mjs tests/share-management.test.mjs tests/institution-mypage-inbox.test.mjs tests/consultation-record.test.mjs tests/mobile-map-menu-account.test.mjs tests/logout.test.mjs tests/match-link.test.mjs && node scripts/build-member-shell.mjs --check",
+    "check": "node scripts/check-web.mjs && node --test tests/web-data.test.mjs tests/care-location.test.mjs tests/app-download.test.mjs tests/login-toast.test.mjs tests/email-auth-ui.test.mjs tests/share-management.test.mjs tests/institution-mypage-inbox.test.mjs tests/consultation-record.test.mjs tests/mobile-map-menu-account.test.mjs tests/logout.test.mjs tests/match-link.test.mjs tests/workspace-sync.test.mjs && node scripts/build-member-shell.mjs --check",
     "serve": "python3 scripts/serve-local.py"
   }
 }
