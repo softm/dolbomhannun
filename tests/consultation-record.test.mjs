@@ -151,3 +151,29 @@ test('기관 운영정보는 중복 제거 후 50개 단위로 조회한다',asy
  assert.deepEqual(sizes,[50,50,1]);
  assert.equal(result.length,102);
 });
+
+import {familyProjection} from '../care-family-projection.mjs';
+test('institution support uses only explicit states from current eligible publications',()=>{
+ const now=1800000000;
+ const capabilities={'mobility.escort':{state:'possible'},'support.toilet':{state:'conditional',condition:'오전'},'shuttle.boarding':{state:'unavailable'}};
+ const fact={value:{details:'가능',capabilities},source:'institution',confirmedAt:now,expiresAt:now+FRESH_SECONDS};
+ const evidence=(id,time=now)=>publicEvidence('daycare',{id,private:true},{pilot:true,facts:{support:fact}},time);
+ assert.equal(evidence('mobility.escort').value,'가능');
+ assert.equal(evidence('support.toilet').detail,'오전');
+ assert.equal(evidence('shuttle.boarding').value,'불가능');
+ assert.equal(evidence('mobility.escort',fact.expiresAt).value,'재확인 필요');
+ capabilities['support.toilet'].condition='';
+ assert.equal(evidence('support.toilet').confirmed,false);
+ delete fact.value.capabilities;
+ assert.equal(evidence('mobility.escort').value,'미확인');
+});
+test('family comparison removes raw questions and unselected outcomes at both boundaries',()=>{
+ const id='mobility.escort',result={id,outcome:'possible',date:'2026-12-24'};
+ const row={type:'daycare',institutionId:'12345678901',name:'가상기관',selectedIds:[id],results:[{...result,answer:'비공개'},{...result,id:'support.toilet'}],notes:'비공개',questions:[{text:'비공개'}]};
+ const body={records:[row],title:'비공개',noteCode:'visit'};
+ assert.equal(familyProjection(body).records[0].results,undefined);
+ const snapshot=familyProjection({...body,includeAnswers:true});
+ assert.deepEqual(snapshot.records[0].results,[result]);
+ assert.doesNotMatch(JSON.stringify(snapshot),/비공개|support.toilet|noteCode/);
+ assert.throws(()=>familyProjection({records:[row,row]}));
+});

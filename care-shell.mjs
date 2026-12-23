@@ -84,7 +84,7 @@ export async function storageDialog(){
  document.body.append(dialog);dialog.showModal();dialog.addEventListener('close',()=>dialog.remove());
  dialog.onclick=event=>{if(event.target.closest('[data-storage="close"]'))dialog.close();};
 }
-if(typeof document!=='undefined'){
+if(typeof document!=='undefined'&&!(document.body?.dataset.page==='care-share'&&location.hash.length>1)){
  if(!document.querySelector('.hc-nav'))renderShell();
  mountCareAccountMenu();
  if(isAdminPreviewWindow()){

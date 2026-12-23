@@ -1,5 +1,5 @@
 import {recordQuestions,lastAnswers,formatConsultationAnswer,CALL_OUTCOMES} from './care-consultation-model.mjs';
-import {factState,knownFact,SOURCE_LABELS,factText} from './care-service-facts-model.mjs';
+import {factState,knownFact,SOURCE_LABELS,factText,SUPPORT_STATES,SUPPORT_ITEMS} from './care-service-facts-model.mjs';
 
 const topics={
  '실내 부축':'mobility.escort','화장실 동행':'support.toilet','식사 보조':'support.meal',
@@ -36,12 +36,17 @@ const statusLabels={available:'상담 가능',waiting:'대기',unavailable:'이�
 export function publicEvidence(type,q,data,now=Date.now()/1000){
  const unknown={value:'미확인',source:'상담 필요',confirmed:false};
  if(type!=='daycare'||!data?.pilot)return unknown;
- const key=factKey[q.id]||q.id,fact=data.facts?.[key];
+ const structured=Object.hasOwn(SUPPORT_ITEMS,q.id)?data.facts?.support?.value?.capabilities?.[q.id]:null;
+ const key=structured?'support':factKey[q.id]||q.id,fact=data.facts?.[key];
  if(!knownFact(key,fact))return unknown;
  const state=factState(fact,now);
  if(state==='unknown')return unknown;
  const source=SOURCE_LABELS[fact.source]+' · '+new Date(fact.confirmedAt*1000).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'});
  if(state==='stale')return {value:'재확인 필요',source,confirmed:false};
+ if(structured){
+  if(!Object.hasOwn(SUPPORT_STATES,structured.state)||structured.state==='unknown'||(structured.state==='conditional'&&!structured.condition?.trim()))return unknown;
+  return {value:SUPPORT_STATES[structured.state],source,detail:[structured.condition,fact.conditions].filter(Boolean).join(' · '),confirmed:true};
+ }
  const detail=factText(key,fact);
  if(q.id.endsWith('.saturday')){
   const day=fact.value.days.find(d=>d.day===6);
