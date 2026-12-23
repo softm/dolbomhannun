@@ -20,6 +20,15 @@ function title(text){document.querySelector('h1').textContent=text;}
 function errorNotice(message){if(!showAccountToast(message))notice(message,true);}
 function validate(form,names){
  const fields=names?names.map(name=>form.elements[name]).filter(Boolean):[...form.elements];
+ const email=fields.find(field=>field.name==='email'&&field.willValidate);
+ if(email){
+  const address=email.value.trim();
+  if(!address||address.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(address)||address.split('@').length!==2||email.validity.typeMismatch){
+   email.focus();
+   errorNotice(!address?'이메일을 입력해 주세요.':'올바른 이메일 주소를 입력해 주세요.');
+   return false;
+  }
+ }
  const invalid=fields.find(field=>field.willValidate&&!field.validity.valid);
  if(!invalid)return true;
  invalid.focus();
@@ -114,7 +123,7 @@ export function emailSignupView(){
  const otp=bindEmailChallenge(form,{
   identityNames:['username','email'],
   requestFields:['username','email','terms'],
-  neutralMessage:'이 이메일을 사용하는 경우 인증번호가 전송됩니다.',
+  neutralMessage:'입력 정보가 인증 조건에 맞으면 인증번호가 전송됩니다.',
   request:fields=>api('/api/auth/email/signup/request',{method:'POST',body:{kind:'institution',terms:form.elements.terms.checked,username:fields.username,email:fields.email}})
  });
  bindSubmit(form,async()=>{
@@ -181,7 +190,7 @@ export async function mountEmailSecurity(data){
  section.append(form);
  const otp=bindEmailChallenge(form,{
   identityNames:['email','currentPassword'],
-  neutralMessage:'입력한 이메일 주소로 인증번호가 전송됩니다.',
+  neutralMessage:'입력 정보가 인증 조건에 맞으면 인증번호가 전송됩니다.',
   request:fields=>api('/api/auth/email/enroll/request',{method:'POST',body:{email:fields.email,currentPassword:fields.currentPassword}})
  });
  bindSubmit(form,async()=>{
