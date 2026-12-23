@@ -98,3 +98,5 @@ body:not([data-analysis-step=conditions]) #guardianReview {display:none}
  #guardianEntry .ge-dock .ge-next{margin-top:0}
  #guardianEntry section button{scroll-margin-bottom:120px}
 }
+/* In standalone mode the fixed service header covers scrolled headings. */
+html:not(.analysis-embedded) :is(#guardianEntry,#guardianReview,#analysisResults,[data-analysis-panel="prepare"]){scroll-margin-top:calc(72px + env(safe-area-inset-top))}

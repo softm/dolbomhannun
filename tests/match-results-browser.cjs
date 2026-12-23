@@ -76,6 +76,7 @@ module.exports=async function verifyMatching(page,origin,width,dir){
  await family.locator("[data-close]").click();
  assert.equal(await cell.innerText(),"조건부");
  assert.equal(sent,0);
+ await page.emulateMedia({reducedMotion:'reduce'});
  for(const type of ['daycare','home-care']){
   await page.goto(origin+'/care-analysis.html?type=daycare'+(type==='daycare'?'':'&entry=needs'));
   await page.locator('[data-go=types]').waitFor();
@@ -91,6 +92,8 @@ module.exports=async function verifyMatching(page,origin,width,dir){
   await page.locator('#analysisProvince').selectOption('테스트지역');
   await page.locator('#analysisRun').click();
   await card.waitFor();
+  const placement=await page.evaluate(()=>[document.querySelector('#analysisResults').getBoundingClientRect().top,document.querySelector('.hc-header')?.getBoundingClientRect().bottom||0]);
+  assert.ok(placement[0]>=placement[1]-1,'results behind header '+placement);
   if(type==='home-care'){
    assert.match(await card.innerText(),/담당자 배정/);
    assert.doesNotMatch(await card.innerText(),/승하차|송영 필수/);

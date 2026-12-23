@@ -332,9 +332,9 @@ async function run(input, address, token) {
         comparisonSelection = CareComparisonWorkspace.createSelection(storage, input.type, 3); comparisonSelection.sync(comparisonRows(), true);
         limit = 12; render(); // SOFTM-STRICT-COMPARE 날짜:20261124 : 조건 검색 직후 이전 C등급·미확인 비교 선택을 조건 충족 후보로 교체
         $('analysisStatus').textContent = `분석 완료 · 반경 ${input.radiusKm}km 안 위치 확인 ${report.nearby.length.toLocaleString()}곳${report.unknownLocation.length ? ` · 위치 미확인 ${report.unknownLocation.length}곳은 별도 확인이 필요합니다.` : ''}`;
-        $('analysisResults').hidden = false; updateConditionSummary(); setStep('candidates', { push: true, focus: false }); $('analysisResults').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }); // SOFTM-GUIDED-COMPARE 날짜:20261119 : 분석이 끝나면 주소를 URL에 남기지 않고 후보 검토 단계로 이동
+        $('analysisResults').hidden = false; updateConditionSummary(); setStep('candidates', { push: true, focus: false }); setBusy(false); $('analysisResults').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }); // SOFTM-GUIDED-COMPARE 날짜:20261119 : 분석이 끝나면 주소를 URL에 남기지 않고 후보 검토 단계로 이동
     } catch (error) { if (token === generation) { current = null; $('analysisStatus').textContent = error.message || '분석을 완료하지 못했습니다. 다시 분석해 주세요.'; } }
-    finally { if (token === generation) setBusy(false); }
+    finally { if (token === generation && busy) setBusy(false); }
 }
 function evaluation(row, type) {
     if (type === 'nursing-hospital') return '심평원 개설현황 · 공단 평가 대상 아님';
