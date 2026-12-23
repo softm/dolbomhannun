@@ -103,7 +103,7 @@ function bindEmailChallenge(form,{request,identityNames,requestFields=identityNa
     status.textContent=`${neutralMessage} 인증번호는 ${Math.floor(remaining/60)}분 ${remaining%60}초 뒤 만료됩니다.`;
    };
    timer=setInterval(update,1000);update();
-  }catch(error){button.disabled=false;button.textContent='인증번호 받기';errorNotice(error?.message||'인증번호를 요청하지 못했습니다.');}
+  }catch(error){reset('');errorNotice(error?.message||'인증번호를 요청하지 못했습니다.');}
   finally{lockedFields.forEach((field,index)=>{field.disabled=wasDisabled[index];});pending=false;}
  });
  return {getChallenge:current,reset};
@@ -139,7 +139,7 @@ export function emailRecoverView(){
  const form=root.querySelector('#emailResetForm');
  const otp=bindEmailChallenge(form,{
   identityNames:['username','email'],
-  neutralMessage:'해당 아이디와 이메일이 등록된 계정이라면 인증번호가 전송됩니다.',
+  neutralMessage:'등록된 이메일로 인증번호를 보냈습니다.',
   request:fields=>api('/api/auth/email/reset/request',{method:'POST',body:{username:fields.username,email:fields.email}})
  });
  bindSubmit(form,async()=>{
