@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {nextQuestion,question,recommend,toggle} from '../care-type-guide.mjs';
+import {nextQuestion,question,recommend,toggle,stepTotal} from '../care-type-guide.mjs';
 
 function walk(input) {
     const answers = {};
@@ -69,4 +69,20 @@ test('미정인 숙박 기간을 장기 입소로 확정하지 않음',()=>{
 test('방문간호가 주목적이면 일상생활 도움보다 먼저 안내',()=>{
     const {items}=walk({goal:'nurse',more:'yes',place:'home',time:'hours'});
     assert.deepEqual(items.map(i=>i.type),['home-nursing','home-care']);
+});
+
+test('단계 수는 단축 경로와 추가 질문을 반영하고 원본 답변은 보존',()=>{
+    assert.equal(stepTotal({}),6);
+    assert.equal(stepTotal({goal:'equipment'}),2);
+    assert.equal(stepTotal({goal:'equipment',more:'yes'}),7);
+    assert.equal(stepTotal({goal:'daily',time:'short'}),4);
+    const route=Object.freeze({goal:'daily',time:'day',family:['night'],place:'center',mobility:'chair'});
+    assert.equal(stepTotal(route),7);
+    assert.equal(stepTotal({...route,ride:'service'},['wash','memory']),9);
+    assert.equal(stepTotal({...route,ride:'service'},['none']),7);
+});
+test('답변이 불충분하면 추가 확인까지 전체 단계에 포함',()=>{
+    const a={goal:'unknown',time:'unknown',family:['unknown'],place:'unknown',mobility:'unknown'};
+    assert.equal(stepTotal(a,['unknown']),7);
+    assert.equal(stepTotal({...a,needs:['unknown']}),7);
 });

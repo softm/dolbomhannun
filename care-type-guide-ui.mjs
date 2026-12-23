@@ -1,4 +1,4 @@
-import {nextQuestion,question,recommend,toggle} from './care-type-guide.mjs';
+import {nextQuestion,question,recommend,toggle,stepTotal} from './care-type-guide.mjs';
 
 export function mountTypeGuide({labels,apply}) {
     const start = document.getElementById('typeGuideStart');
@@ -28,8 +28,8 @@ export function mountTypeGuide({labels,apply}) {
         selected = restore;
         const q = key && question(key);
         const header = `<header>${button('back','‹ 이전')}<strong>부모님 상태로 찾기</strong>${embedded?'':button('exit','닫기')}</header>`;
-        const prompt = q ? `<small>질문 ${history.length+1}${q.multi?' · 여러 개 선택 가능':''}</small>
-            <h2 tabindex="-1">${q.title}</h2>
+        const prompt = q ? `<small id="tg-progress"><span aria-live="polite">질문 ${history.length+1}/${stepTotal(answers)}</span>${q.multi?' · 여러 개 선택 가능':''}</small>
+            <h2 tabindex="-1" aria-describedby="tg-progress">${q.title}</h2>
             <div class="tg-options">${Object.entries(q.choices).map(([value,label])=>
                 button('answer:'+value,label,'tg-answer')).join('')}</div>
             ${q.multi?button('next','다음 →','tg-next'):''}` : results();
@@ -39,6 +39,7 @@ export function mountTypeGuide({labels,apply}) {
         view.querySelector('h2').focus({preventScroll:true});
     }
     function updateChecks() {
+        view.querySelector('#tg-progress span').textContent = `질문 ${history.length+1}/${stepTotal(answers,selected)}`;
         for (const el of view.querySelectorAll('.tg-answer'))
             el.setAttribute('aria-pressed',String(selected.includes(el.dataset.guide.split(':')[1])));
         view.querySelector('.tg-next').disabled = !selected.length;

@@ -85,6 +85,23 @@ export function nextQuestion(a) {
     return null;
 }
 
+// Count the default route until a choice adds or skips follow-up questions.
+// Forecasts stay local and are never used as the person's actual answers.
+export function stepTotal(answers, selection=[]) {
+    const route = {...answers};
+    const defaults = {goal:'daily', more:'no', admission:'yes', stay:'short',
+        family:['unknown'], needs:['none']};
+    const current = nextQuestion(route);
+    if (current && selection.length) route[current] = selection;
+    let step = nextQuestion(route);
+    if (step === 'clarify') return Object.keys(route).length + 1;
+    while (step && step !== 'clarify') {
+        route[step] = defaults[step] ?? 'unknown';
+        step = nextQuestion(route);
+    }
+    return Object.keys(route).length;
+}
+
 // Rank within each group only. A different setting never outranks a requested one.
 export function recommend(a) {
     const results = [];
