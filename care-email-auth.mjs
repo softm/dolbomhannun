@@ -43,7 +43,7 @@ function validPasswordPair(form){
  errorNotice('새 비밀번호가 일치하지 않습니다.');
  return false;
 }
-function bindSubmit(form,handler,{confirmPassword=false,preValidate=()=>true}={}){
+function bindSubmit(form,handler,{confirmPassword=false,preValidate=()=>true,canSubmit=()=>true}={}){
  form.noValidate=true;
  let pending=false;
  form.addEventListener('submit',async event=>{
@@ -54,7 +54,7 @@ function bindSubmit(form,handler,{confirmPassword=false,preValidate=()=>true}={}
   if(button)button.disabled=true;
   try{await handler(new FormData(form));}
   catch(error){errorNotice(error?.message||'요청을 완료하지 못했습니다. 다시 시도해 주세요.');}
-  finally{pending=false;if(button)button.disabled=Boolean(form.querySelector('[data-reset-password]')?.disabled);}
+  finally{pending=false;if(button)button.disabled=!canSubmit();}
  });
 }
 function value(form,name){return String(form.elements[name]?.value||'');}
@@ -110,70 +110,75 @@ function bindEmailChallenge(form,{request,identityNames,requestFields=identityNa
  return {getChallenge:current,reset};
 }
 
-function validateOtp(form,otp){
- if(!validate(form))return null;
- const challenge=otp.getChallenge();
- if(!challenge){errorNotice('인증번호를 먼저 요청하고 입력해 주세요.');form.elements.code.focus();return null;}
- return challenge;
+function verificationControl(message){
+ return `<button type="button" class="secondary" data-email-verify>인증번호 확인</button><p data-email-verified class="hc-help" role="status" aria-live="polite">${message}</p>`;
 }
-
-export function emailSignupView(){
- title('기관·기업회원 가입');
- root.innerHTML=`<div class="hc-grid"><section class="hc-card white"><span class="hc-pill">기관 운영자 전용</span><h2 style="margin-top:16px">기관·기업회원 계정을 만드세요</h2><p>개인회원은 기존 Google·카카오·네이버 로그인으로 시작할 수 있습니다.</p><form class="hc-form" id="emailSignupForm"><input type="hidden" name="kind" value="institution">${usernameField}${emailField}<div class="hc-otp-row">${sendButton()}${codeField}</div>${codeStatus()}${passwordField('password','비밀번호','new-password')}${confirmationField}${termsField}<p class="hc-help">인증번호는 5분 동안 유효합니다. 계정을 만든 다음 기관정보와 사업자등록증을 제출해 운영 권한을 확인합니다.</p><button type="submit">기관회원 계정 만들기</button></form><p><a href="${esc(loginUrl)}">기관 로그인으로 돌아가기</a></p></section>${side}</div>`;
- const form=root.querySelector('#emailSignupForm');
- const otp=bindEmailChallenge(form,{
-  identityNames:['username','email'],
-  requestFields:['username','email','terms'],
-  sentMessage:'입력하신 이메일로 인증번호를 보냈습니다.',
-  request:fields=>api('/api/auth/email/signup/request',{method:'POST',body:{kind:'institution',terms:form.elements.terms.checked,username:fields.username,email:fields.email}})
- });
- bindSubmit(form,async()=>{
-  const challenge=validateOtp(form,otp);if(!challenge)return;
-  await signup({kind:'institution',terms:form.elements.terms.checked,username:value(form,'username'),email:value(form,'email'),password:value(form,'password'),challengeId:challenge.id,code:value(form,'code')});
-  location.href='institution-signup.html';
- },{confirmPassword:true,preValidate:()=>{if(!form.elements.terms.checked){errorNotice('서비스 이용에대한 동의가 필요합니다.');form.elements.terms.focus();return false;}if(!otp.getChallenge()){errorNotice('인증번호 받기를 요청하세요.');form.querySelector('[data-email-send]').focus();return false;}return true;}});
+function passwordVerificationFields(label='새 비밀번호'){
+ return `${verificationControl('인증번호 확인 후 비밀번호를 입력할 수 있습니다.')}<fieldset data-reset-password disabled style="border:0;margin:0;padding:0;min-width:0;display:grid;gap:12px">${passwordField('password',label,'new-password')}${confirmationField}</fieldset>`;
 }
-
-// Both recovery and signed-in password change use the same verified-email gate.
-function passwordVerificationFields(){
- return `<button type="button" class="secondary" data-reset-verify>인증번호 확인</button><p data-reset-verified class="hc-help" role="status" aria-live="polite">인증번호 확인 후 새 비밀번호를 입력할 수 있습니다.</p><fieldset data-reset-password disabled style="border:0;margin:0;padding:0;min-width:0;display:grid;gap:12px">${passwordField('password','새 비밀번호','new-password')}${confirmationField}</fieldset>`;
-}
-function bindPasswordReset(form,{request,complete}){
- const passwordFields=form.querySelector('[data-reset-password]'),submit=form.querySelector('[type=submit]'),verify=form.querySelector('[data-reset-verify]'),verifiedStatus=form.querySelector('[data-reset-verified]');
+// OTP verification is shared across signup, reset / password change, and enrollment.
+function bindVerifiedEmail(form,{request,verifyRequest,complete,identityNames,requestFields=identityNames,sentMessage,withPassword=false,lockedMessage,successMessage,extraValidate=()=>true}){
+ const passwordFields=form.querySelector('[data-reset-password]'),submit=form.querySelector('[type=submit]'),verify=form.querySelector('[data-email-verify]'),verifiedStatus=form.querySelector('[data-email-verified]');
  let grant=null,verifying=false;
- const lockPassword=()=>{grant=null;passwordFields.disabled=true;submit.disabled=true;verify.disabled=verifying;form.elements.password.value='';form.elements.passwordConfirm.value='';verifiedStatus.textContent='인증번호 확인 후 새 비밀번호를 입력할 수 있습니다.';};
- const otp=bindEmailChallenge(form,{identityNames:['username','email'],sentMessage:'등록된 이메일로 인증번호를 보냈습니다.',request,onReset:lockPassword});
+ const lock=()=>{grant=null;if(passwordFields){passwordFields.disabled=true;form.elements.password.value='';form.elements.passwordConfirm.value='';}submit.disabled=true;verify.disabled=verifying;verifiedStatus.textContent=lockedMessage;};
+ const otp=bindEmailChallenge(form,{identityNames,requestFields,sentMessage,request,onReset:lock});
  form.addEventListener('input',event=>{
-  if(grant&&['username','email','code'].includes(event.target.name))otp.reset('입력 정보가 바뀌어 인증번호를 다시 받아야 합니다.');
+  if(grant&&[...identityNames,'code'].includes(event.target.name))otp.reset('입력 정보가 바뀌어 인증번호를 다시 받아야 합니다.');
  });
  verify.addEventListener('click',async()=>{
-  if(verifying||grant)return;
+  if(verifying||grant||!extraValidate())return;
   const challenge=otp.getChallenge();
   if(!challenge){errorNotice('인증번호를 먼저 요청해 주세요.');return;}
-  if(!validate(form,['username','email','code']))return;
-  const fields=['username','email','code'].map(name=>form.elements[name]),wasDisabled=fields.map(field=>field.disabled);
-  const username=value(form,'username'),code=value(form,'code');
+  if(!validate(form,[...identityNames,'code']))return;
+  const fields=[...new Set([...identityNames,...requestFields,'code'])].map(name=>form.elements[name]).filter(Boolean),wasDisabled=fields.map(field=>field.disabled);
+  const values=identity(form,identityNames),code=value(form,'code');
   fields.forEach(field=>{field.disabled=true;});verifying=true;verify.disabled=true;
   try{
-   const result=await api('/api/auth/email/reset/verify',{method:'POST',body:{username,challengeId:challenge.id,code}});
+   const result=await verifyRequest(values,challenge.id,code);
    if(otp.getChallenge()!==challenge)return;
    const seconds=Number(result?.expiresIn);
    if(result?.verified!==true||typeof result.verificationToken!=='string'||!result.verificationToken||!Number.isFinite(seconds)||seconds<=0)throw Error('인증번호를 확인해 주세요.');
    challenge.expiresAt=Math.min(challenge.expiresAt,Date.now()+seconds*1000);
-   grant={id:challenge.id,token:result.verificationToken};passwordFields.disabled=false;submit.disabled=false;verifiedStatus.textContent='인증이 완료되었습니다. 새 비밀번호를 입력해 주세요.';form.elements.password.focus();
-  }catch(error){lockPassword();errorNotice(error?.message||'인증번호를 확인해 주세요.');}
+   grant={id:challenge.id,token:result.verificationToken};if(passwordFields)passwordFields.disabled=false;submit.disabled=false;verifiedStatus.textContent=successMessage;if(withPassword)form.elements.password.focus();else submit.focus();
+  }catch(error){lock();errorNotice(error?.message||'인증번호를 확인해 주세요.');}
   finally{fields.forEach((field,index)=>{field.disabled=wasDisabled[index];});verifying=false;verify.disabled=Boolean(grant);}
  });
+ const canSubmit=()=>{const current=otp.getChallenge();return Boolean(grant&&current&&current.id===grant.id);};
  bindSubmit(form,async()=>{
-  const password=value(form,'password');
-  try{
-   await api('/api/auth/email/reset/confirm',{method:'POST',body:{username:value(form,'username'),challengeId:grant.id,verificationToken:grant.token,password}});
-   otp.reset('');await complete(password);
-  }catch(error){if(error?.code==='invalid_code')otp.reset('인증번호를 다시 요청해 주세요.');throw error;}
- },{confirmPassword:true,preValidate:()=>{
-  const current=otp.getChallenge();
-  if(!grant||!current||current.id!==grant.id){lockPassword();errorNotice('인증번호를 먼저 확인해 주세요.');return false;}return true;
+  try{await complete(grant,value(form,'password'));otp.reset('');}
+  catch(error){if(error?.code==='invalid_code')otp.reset('인증번호를 다시 요청해 주세요.');throw error;}
+ },{confirmPassword:withPassword,canSubmit,preValidate:()=>{
+  if(!extraValidate())return false;
+  if(!canSubmit()){lock();errorNotice('인증번호를 먼저 확인해 주세요.');return false;}return true;
  }});
+}
+function bindPasswordReset(form,{request,complete}){
+ bindVerifiedEmail(form,{
+  identityNames:['username','email'],sentMessage:'등록된 이메일로 인증번호를 보냈습니다.',request,withPassword:true,
+  lockedMessage:'인증번호 확인 후 새 비밀번호를 입력할 수 있습니다.',successMessage:'인증이 완료되었습니다. 새 비밀번호를 입력해 주세요.',
+  verifyRequest:(fields,challengeId,code)=>api('/api/auth/email/reset/verify',{method:'POST',body:{username:fields.username,challengeId,code}}),
+  complete:async(grant,password)=>{
+   await api('/api/auth/email/reset/confirm',{method:'POST',body:{username:value(form,'username'),challengeId:grant.id,verificationToken:grant.token,password}});
+   await complete(password);
+  }
+ });
+}
+
+export function emailSignupView(){
+ title('기관·기업회원 가입');
+ root.innerHTML=`<div class="hc-grid"><section class="hc-card white"><span class="hc-pill">기관 운영자 전용</span><h2 style="margin-top:16px">기관·기업회원 계정을 만드세요</h2><p>개인회원은 기존 Google·카카오·네이버 로그인으로 시작할 수 있습니다.</p><form class="hc-form" id="emailSignupForm"><input type="hidden" name="kind" value="institution">${usernameField}${emailField}<div class="hc-otp-row">${sendButton()}${codeField}</div>${codeStatus()}${passwordVerificationFields('비밀번호')}${termsField}<p class="hc-help">인증번호는 5분 동안 유효합니다. 계정을 만든 다음 기관정보와 사업자등록증을 제출해 운영 권한을 확인합니다.</p><button type="submit" disabled>기관회원 계정 만들기</button></form><p><a href="${esc(loginUrl)}">기관 로그인으로 돌아가기</a></p></section>${side}</div>`;
+ const form=root.querySelector('#emailSignupForm');
+ const termsValid=()=>{if(!form.elements.terms.checked){errorNotice('서비스 이용에대한 동의가 필요합니다.');form.elements.terms.focus();return false;}return true;};
+ bindVerifiedEmail(form,{
+  identityNames:['username','email'],requestFields:['username','email','terms'],sentMessage:'입력하신 이메일로 인증번호를 보냈습니다.',withPassword:true,extraValidate:termsValid,
+  lockedMessage:'인증번호 확인 후 비밀번호를 입력할 수 있습니다.',successMessage:'인증이 완료되었습니다. 비밀번호를 입력해 주세요.',
+  request:fields=>api('/api/auth/email/signup/request',{method:'POST',body:{kind:'institution',terms:form.elements.terms.checked,username:fields.username,email:fields.email}}),
+  verifyRequest:(fields,challengeId,code)=>api('/api/auth/email/signup/verify',{method:'POST',body:{kind:'institution',terms:form.elements.terms.checked,username:fields.username,email:fields.email,challengeId,code}}),
+  complete:async(grant,password)=>{
+   await signup({kind:'institution',terms:form.elements.terms.checked,username:value(form,'username'),email:value(form,'email'),password,challengeId:grant.id,verificationToken:grant.token});
+   location.href='institution-signup.html';
+  }
+ });
 }
 
 export function emailRecoverView(){
@@ -238,17 +243,17 @@ export async function mountEmailSecurity(data){
  const verifiedLabel=emailState.verified?'<span class="hc-pill">인증 완료</span>':'<span class="hc-pill warning">미인증</span>';
  status.innerHTML=`<p>등록 이메일: <strong>${esc(emailState.email||'없음')}</strong> ${verifiedLabel}</p><p>${emailState.email?'이메일 변경':'이메일 등록'}은 현재 비밀번호 재확인 후 진행됩니다.</p>`;
  const form=document.createElement('form');form.className='hc-form';form.id='emailEnrollForm';
- form.innerHTML=`<label>이메일 주소<input type="email" name="email" required maxlength="254" autocomplete="email" value="${esc(emailState.email||'')}" placeholder="name@example.com"></label>${passwordField('currentPassword','현재 비밀번호','current-password')}<div class="hc-otp-row">${sendButton('인증번호 받기')}<label>인증번호<input type="text" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6자리 숫자" aria-describedby="emailCodeStatus"></label></div>${codeStatus()}<button type="submit">이메일 ${emailState.email?'변경':'등록'} 완료</button>`;
+ form.innerHTML=`<label>이메일 주소<input type="email" name="email" required maxlength="254" autocomplete="email" value="${esc(emailState.email||'')}" placeholder="name@example.com"></label>${passwordField('currentPassword','현재 비밀번호','current-password')}<div class="hc-otp-row">${sendButton('인증번호 받기')}<label>인증번호<input type="text" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6자리 숫자" aria-describedby="emailCodeStatus"></label></div>${codeStatus()}${verificationControl('인증번호 확인 후 이메일을 변경할 수 있습니다.')}<button type="submit" disabled>이메일 ${emailState.email?'변경':'등록'} 완료</button>`;
  section.append(form);
- const otp=bindEmailChallenge(form,{
-  identityNames:['email','currentPassword'],
-  sentMessage:'입력하신 이메일로 인증번호를 보냈습니다.',
-  request:fields=>api('/api/auth/email/enroll/request',{method:'POST',body:{email:fields.email,currentPassword:fields.currentPassword}})
- });
- bindSubmit(form,async()=>{
-  const challenge=validateOtp(form,otp);if(!challenge)return;
-  const result=await api('/api/auth/email/enroll/confirm',{method:'POST',body:{currentPassword:value(form,'currentPassword'),challengeId:challenge.id,code:value(form,'code')}});
-  notice(result.verified?'이메일 인증을 완료했습니다.':'이메일 정보를 확인해 주세요.');
-  await mountEmailSecurity(data);
+ bindVerifiedEmail(form,{
+  identityNames:['email','currentPassword'],sentMessage:'입력하신 이메일로 인증번호를 보냈습니다.',
+  lockedMessage:'인증번호 확인 후 이메일을 변경할 수 있습니다.',successMessage:'인증이 완료되었습니다. 이메일 등록 또는 변경을 완료해 주세요.',
+  request:fields=>api('/api/auth/email/enroll/request',{method:'POST',body:{email:fields.email,currentPassword:fields.currentPassword}}),
+  verifyRequest:(fields,challengeId,code)=>api('/api/auth/email/enroll/verify',{method:'POST',body:{email:fields.email,currentPassword:fields.currentPassword,challengeId,code}}),
+  complete:async grant=>{
+   const result=await api('/api/auth/email/enroll/confirm',{method:'POST',body:{email:value(form,'email'),currentPassword:value(form,'currentPassword'),challengeId:grant.id,verificationToken:grant.token}});
+   notice(result.verified?'이메일 인증을 완료했습니다.':'이메일 정보를 확인해 주세요.');
+   await mountEmailSecurity(data);
+  }
  });
 }

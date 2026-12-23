@@ -9,7 +9,7 @@ const mypage=readFileSync(new URL('../care-mypage.html',import.meta.url),'utf8')
 test('institution signup uses the confirmed email challenge contract',()=>{
  assert.match(emailAuth,/\/api\/auth\/email\/signup\/request/);
  assert.match(emailAuth,/body:\{kind:'institution',terms:form\.elements\.terms\.checked,username:fields\.username,email:fields\.email\}/);
- assert.match(emailAuth,/signup\(\{kind:'institution',terms:form\.elements\.terms\.checked,username:value\(form,'username'\),email:value\(form,'email'\),password:value\(form,'password'\),challengeId:challenge\.id,code:value\(form,'code'\)\}\)/);
+ assert.match(emailAuth,/signup\(\{kind:'institution',terms:form\.elements\.terms\.checked,username:value\(form,'username'\),email:value\(form,'email'\),password,challengeId:grant\.id,verificationToken:grant\.token\}\)/);
 });
 
 test('password recovery and email enrollment use the confirmed shared endpoints',()=>{
@@ -20,7 +20,7 @@ test('password recovery and email enrollment use the confirmed shared endpoints'
  assert.ok(emailAuth.includes("api('/api/auth/email')"));
  assert.match(emailAuth,/\/api\/auth\/email\/enroll\/request/);
  assert.match(emailAuth,/\/api\/auth\/email\/enroll\/confirm/);
- assert.match(emailAuth,/body:\{currentPassword:value\(form,'currentPassword'\),challengeId:challenge\.id,code:value\(form,'code'\)\}/);
+ assert.match(emailAuth,/body:\{email:value\(form,'email'\),currentPassword:value\(form,'currentPassword'\),challengeId:grant\.id,verificationToken:grant\.token\}/);
 });
 
 test('OTP forms guard duplicate requests, bind inputs, expire challenges and confirm passwords',()=>{
@@ -82,6 +82,16 @@ test('both password screens remain disabled until the common server OTP verifica
  assert.match(emailAuth,/\/api\/auth\/email\/reset\/verify/);
  assert.match(emailAuth,/result\?\.verified!==true/);
  assert.match(emailAuth,/passwordFields\.disabled=false;submit\.disabled=false/);
- assert.match(emailAuth,/onReset:lockPassword/);
- assert.match(emailAuth,/if\(!grant\|\|!current\|\|current\.id!==grant\.id\)/);
+ assert.match(emailAuth,/onReset:lock/);
+ assert.match(emailAuth,/Boolean\(grant&&current&&current\.id===grant\.id\)/);
+});
+
+test('signup and email enrollment require explicit verification before enabling fields or submission',()=>{
+ assert.match(emailAuth,/\/api\/auth\/email\/signup\/verify/);
+ assert.match(emailAuth,/\/api\/auth\/email\/enroll\/verify/);
+ assert.match(emailAuth,/<button type="submit" disabled>기관회원 계정 만들기/);
+ assert.match(emailAuth,/<button type="submit" disabled>이메일 /);
+ assert.match(emailAuth,/verifyRequest\(values,challenge.id,code\)/);
+ assert.match(emailAuth,/submit\.disabled=true/);
+ assert.match(emailAuth,/if\(!canSubmit\(\)\)/);
 });
