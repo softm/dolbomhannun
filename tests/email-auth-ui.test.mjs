@@ -39,8 +39,12 @@ test('password change uses the institution password tab or the separate administ
  assert.match(account,/view==='password'&&data.user.kind!=='institution'\)emailPasswordView\(data\)/);
  assert.match(emailAuth,/if\(\(data.user.kind!=='institution'&&!data.isAdmin\)\|\|!data.user.username\)/);
  assert.match(account,/isAdminPreviewWindow\(\)\?0:/);
- assert.match(emailAuth,/\/api\/auth\/password/);
- assert.match(emailAuth,/body:\{currentPassword:value\(form,'currentPassword'\),password:value\(form,'password'\)\}/);
+ assert.match(emailAuth,/api\('\/api\/auth\/email'\)/);
+ assert.match(emailAuth,/\/api\/auth\/email\/reset\/request/);
+ assert.match(emailAuth,/body:\{username:data\.user\.username,email:emailState\.email\}/);
+ assert.match(emailAuth,/\/api\/auth\/email\/reset\/confirm/);
+ assert.match(emailAuth,/body:\{username:data\.user\.username,challengeId:challenge\.id,code:value\(form,'code'\),password\}/);
+ assert.doesNotMatch(emailAuth,/name="currentPassword"[^\n]*id="passwordChangeForm"/);
  assert.doesNotMatch(account,/recoveryDisplay|\/api\/auth\/recover|name="recoveryCode"/);
  assert.doesNotMatch(emailAuth,/recoveryCode/);
 });
