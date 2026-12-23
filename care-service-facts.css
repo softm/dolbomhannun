@@ -12,5 +12,5 @@
 .family-safe .hc-card,.family-safe .hc-table-wrap{max-width:100%;overflow-x:auto}
 .family-safe .check{min-height:44px;align-items:center}
 .family-safe select{max-width:100%;width:100%}
-.family-safe [data-support-table] td{min-width:135px;white-space:normal}.family-safe [data-support-table] p{color:#165948}.family-safe [data-support-table] th{min-width:80px}
+.family-safe [data-support-table] td{min-width:135px;white-space:normal}.family-safe [data-support-table] p{color:#165948}.family-safe [data-support-table] th{min-width:105px;word-break:keep-all}
 dialog.family-safe{width:min(740px,94vw);max-height:90dvh;overflow:auto;box-sizing:border-box}

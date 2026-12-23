@@ -37,6 +37,7 @@ export function publicEvidence(type,q,data,now=Date.now()/1000){
  const unknown={value:'미확인',source:'상담 필요',confirmed:false};
  if(type!=='daycare'||!data?.pilot)return unknown;
  const structured=Object.hasOwn(SUPPORT_ITEMS,q.id)?data.facts?.support?.value?.capabilities?.[q.id]:null;
+ if(Object.hasOwn(SUPPORT_ITEMS,q.id)&&!structured)return unknown;
  const key=structured?'support':factKey[q.id]||q.id,fact=data.facts?.[key];
  if(!knownFact(key,fact))return unknown;
  const state=factState(fact,now);

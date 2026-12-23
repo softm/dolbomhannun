@@ -57,6 +57,7 @@ module.exports=async(page,origin,width,dir)=>{
  });
  await receiver.getByText(/오전만/).first().waitFor({timeout:3500});
  assert.equal(fetches,1);
+ assert.doesNotMatch(await receiver.locator('[data-cell="0-mobility.escort"]').innerText(),/화장실|오전만/);
  assert.match(await receiver.locator('[data-cell="0-support.toilet"]').innerText(),/조건부/);
  assert.match(await receiver.locator('[data-cell="1-support.toilet"]').innerText(),/미확인/);
  assert.match(await receiver.locator('[data-support-table]').innerText(),/가족 상담 · 가능/);
