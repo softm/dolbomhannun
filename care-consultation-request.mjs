@@ -17,19 +17,40 @@ async function sendMail(payload){
  const result=await response.json();if(response.ok&&result.success===true)return true;
  return result.success===false&&response.status<500?false:null;
 }
-export function openConsultation(row,type){
+export function openConsultation(row,type,prompts=[]){
  if(activeDialog?.open){activeDialog.focus();return;}
  const previous=document.activeElement,dialog=document.createElement('dialog');activeDialog=dialog;dialog.className='care-consult-dialog';dialog.setAttribute('aria-labelledby','careConsultTitle');
  const field=(name,label,attrs='')=>`<label class="care-consult-field">${label}<input name="${name}" ${attrs}></label>`;
  dialog.innerHTML=`<header class="care-consult-head"><div><small>돌봄 상담</small><h2 id="careConsultTitle">궁금한 점을 남겨 주세요</h2><p>운영자와 선택한 기관의 승인된 담당자가 확인해요.</p></div><button class="care-consult-close" type="button" aria-label="상담창 닫기">×</button></header><div class="care-consult-context"><small>함께 알아볼 기관</small><strong>${esc(row.n)}</strong></div><form class="care-consult-form"><fieldset><legend>어떤 점이 궁금하세요? <small>(선택)</small></legend><div class="care-consult-topics">${['이용 가능 여부','비용','송영','방문 상담'].map(topic=>`<label><input type="checkbox" name="topics" value="${topic}"><span>${topic}</span></label>`).join('')}</div></fieldset><div class="care-consult-fields">${field('applicantName','신청인 이름 · 필수','required maxlength="80" autocomplete="name" placeholder="이름"')}${field('phone','연락처 · 필수','required type="tel" maxlength="30" autocomplete="tel" placeholder="010-0000-0000" pattern="0[0-9 -]{8,14}"')}</div><details class="care-consult-optional" open><summary>상담에 도움이 되는 정보 <small>선택</small></summary><div class="care-consult-fields">${field('guardianName','보호자 이름','maxlength="80" autocomplete="off" placeholder="보호자 이름"')}${field('region','희망 지역','maxlength="100" autocomplete="off" placeholder="예: 부천시 소사구"')}</div>${field('elderInfo','어르신과의 관계·연령','maxlength="120" autocomplete="off" placeholder="예: 어머니, 82세 · 실명·진료정보 제외"')}</details><label class="care-consult-field"><span>남기실 말씀 <small>(선택)</small></span><textarea name="message" maxlength="2000" rows="2" placeholder="편한 연락 시간이나 궁금한 점을 알려 주세요."></textarea></label><input type="text" name="website" tabindex="-1" autocomplete="off" hidden><label class="care-consult-consent"><input type="checkbox" name="consent" required><span>상담 접수를 위한 개인정보 수집·이용 및 메일 전송에 동의합니다. <a href="privacy.html#consultation" target="_blank" rel="noopener">내용 보기</a></span></label><label class="care-consult-consent"><input type="checkbox" name="institutionConsent" required><span>선택한 기관에 신청인·보호자 이름, 연락처와 입력한 상담 내용을 제공하는 데 동의합니다. 보유기간은 접수일로부터 90일입니다. <a href="privacy.html#consultation" target="_blank" rel="noopener">내용 보기</a></span></label><p class="care-consult-status" role="status" aria-live="polite"></p><button class="care-consult-submit" type="submit">상담 요청 보내기</button></form><section class="care-consult-success" hidden aria-live="polite"><span aria-hidden="true">✓</span><h3 tabindex="-1">상담 요청을 접수했어요</h3><p data-result></p><code data-receipt></code><button type="button" class="care-consult-submit" data-retry-mail hidden>메일 알림 다시 보내기</button><a class="care-consult-submit" href="care-mypage.html?tab=records">상담기록 보기</a><button type="button" class="care-consult-submit" data-done>확인</button></section>`;
  const scrollRoot=document.documentElement,previousOverflow=scrollRoot.style.overflow;document.body.append(dialog);dialog.showModal();scrollRoot.style.overflow='hidden';
  const form=dialog.querySelector('form'),status=form.querySelector('[role=status]'),submit=form.querySelector('[type=submit]'),close=dialog.querySelector('.care-consult-close');let busy=false,snapshot=null,snapshotOwner=null,generation=0;const touched=new Set(),autofilled=new Map();
+ // SOFTM-GUARDIAN6 START 날짜:20261224 : 선택한 표준 질문만 사용자가 편집할 메시지에 추가
+ if(prompts.length){
+  const chooser=document.createElement('fieldset'),message=form.elements.message;
+  chooser.innerHTML='<legend>기관에 물어볼 질문 선택</legend><p>추가한 질문은 아래 문의 내용에서 수정할 수 있어요.</p>';
+  for(const prompt of new Set(prompts)){
+   const label=document.createElement('label'),box=document.createElement('input');
+   box.type='checkbox';label.append(box,document.createTextNode(prompt));
+   label.style.display='block';chooser.append(label);
+  }
+  const add=document.createElement('button');
+  add.type='button';add.textContent='선택한 질문을 문의 내용에 추가';
+  add.onclick=()=>{
+   if(busy||snapshot)return;
+   const selected=Array.from(chooser.querySelectorAll('input:checked'),el=>el.parentElement.textContent);
+   const next=[...new Set([...message.value.split('\n'),...selected])].join('\n').trim();
+   if(next.length>message.maxLength){status.textContent='문의 내용을 2,000자 이내로 줄여 주세요.';return;}
+   if(selected.length){message.value=next;message.focus();chooser.querySelectorAll('input').forEach(el=>el.checked=false);}
+  };
+  chooser.append(add);message.closest('label').before(chooser);
+ }
+ // SOFTM-GUARDIAN6 END
  form.addEventListener('input',event=>touched.add(event.target.name));
  const finish=()=>{if(!busy)dialog.close();};close.onclick=finish;dialog.querySelector('[data-done]').onclick=finish;dialog.querySelector('[data-retry-mail]').onclick=()=>form.requestSubmit();dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
  dialog.addEventListener('close',()=>{scrollRoot.style.overflow=previousOverflow;generation++;removeEventListener('care:session',onSession);dialog.remove();if(activeDialog===dialog)activeDialog=null;if(previous?.isConnected)previous.focus();});
  const fill=values=>{for(const [key,value]of Object.entries(values)){const input=form.elements.namedItem(key);if(input&&!touched.has(key)&&(!input.value||autofilled.has(key))){input.value=value;autofilled.set(key,value);}}};
  let accountId=currentSession()?.user?.id;
- function onSession(event){const next=event.detail?.user;if(accountId!==next?.id){generation++;for(const [key,value]of autofilled){const input=form.elements.namedItem(key);if(input?.value===value)input.value='';}autofilled.clear();accountId=next?.id;}if(!snapshot)fill(prefillConsultation(next));}
+ function onSession(event){const next=event.detail?.user;if(accountId!==next?.id){if(prompts.length){dialog.close();return;}generation++;for(const [key,value]of autofilled){const input=form.elements.namedItem(key);if(input?.value===value)input.value='';}autofilled.clear();accountId=next?.id;}if(!snapshot)fill(prefillConsultation(next));}
  addEventListener('care:session',onSession);
  void(async()=>{try{const session=await refreshSession();if(!dialog.open||snapshot)return;accountId=session?.user?.id;fill(prefillConsultation(session?.user));if(session?.user?.kind==='personal'&&session.user.onboarding==='complete'){const ticket=++generation;const data=await api('/api/me/care-recipient');if(dialog.open&&!snapshot&&ticket===generation&&currentSession()?.user?.id===session.user.id)fill(prefillConsultation(session.user,data.guardian));}}catch{/* Manual entry remains available when profile lookup fails. */}})();
  form.onsubmit=async event=>{

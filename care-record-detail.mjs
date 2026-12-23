@@ -2,7 +2,7 @@ import {escapeHtml as esc} from './care-photos-common.js';
 import {saveRecord,questionId} from './care-workspace.mjs';
 import {DAYS} from './care-service-facts-model.mjs';
 import {trackPilot} from './care-service-facts.mjs?v=20261121-facts1';
-import {CALL_OUTCOMES as OUTCOMES,consultationQuestions,consultationProgress,formatConsultationAnswer,isAnswered,conditionsChanged,cleanCall,consultationHistory,latestConsultation,MAX_CALL_HISTORY,cleanVisitDetail,visitForRecord,VISIT_LABELS,visitItemsFor,VISIT_RATINGS} from './care-consultation-model.mjs';
+import {CALL_OUTCOMES as OUTCOMES,recordQuestions,lastAnswers,consultationProgress,formatConsultationAnswer,isAnswered,conditionsChanged,cleanCall,consultationHistory,latestConsultation,MAX_CALL_HISTORY,cleanVisitDetail,visitForRecord,VISIT_LABELS,visitItemsFor,VISIT_RATINGS} from './care-consultation-model.mjs';
 
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'});
 const options=(values,selected)=>Object.entries(values).map(([v,l])=>`<option value="${v}" ${v===selected?'selected':''}>${esc(l)}</option>`).join('');
@@ -14,14 +14,27 @@ export function enhanceRecordDetail(form,record){
  const check=form.querySelector('#useCheck'),[progress,questions,visitSection]=[...form.children].filter(el=>el.tagName==='SECTION'&&el!==check);
  const aside=content.querySelector('aside'),oldActions=form.querySelector(':scope > .hc-actions');
  const statuses={preparing:'준비 중',contacted:'연락 완료',scheduled:'방문 예정',completed:'확인 완료'};
- const defs=consultationQuestions(record.type);
- const normalized=v=>String(v||'').trim().normalize('NFC');
- const priorQuestions=q=>record.questions.filter(old=>normalized(old.text)===normalized(q.label));
+ const bridge=window.frameElement?.matchPriorities;
+ const order=bridge?.key===record.key?bridge.ids:[];
+ const previous=lastAnswers(record);
+ const defs=recordQuestions(record.type).filter(q=>!q.private||order.includes(q.id)||previous.has(q.id)||record.callDraft?.answers?.[q.id]||record.callHistory?.some(call=>call.answers[q.id]));
+ const priority=[...new Set(order)].map(id=>defs.find(q=>q.id===id)).filter(Boolean);
+ const other=defs.filter(q=>!order.includes(q.id));
+ const normalized=v=>String(v||'').normalize('NFKC').replace(/[\s?？.,·]/gu,'');
+ const aliases=new Map([
+  ['현재 이용 가능한 자리와 이용 시작일을 알려주실 수 있나요?','availability'],
+  ['이용 조건에 따른 본인부담금과 식비 등 추가 비용은 얼마인가요?','fees'],
+  ['재활 지원 프로그램과 담당 인력, 실제 이용 조건을 확인할 수 있나요?','program'],
+  ['식사 도움과 식이 조절이 필요한 경우 어떤 지원을 받을 수 있나요?','meal']
+ ].map(([text,id])=>[normalized(text),id]));
+ const same=(q,text)=>aliases.get(normalized(text))===q.id||[q.label,q.prompt].some(v=>v&&normalized(v)===normalized(text));
+ const priorQuestions=q=>record.questions.filter(old=>same(q,old.text));
  const fieldInput=(f,d)=>{const value=d[f.id]??'',tag=f.kind==='select'?'<select data-detail="'+f.id+'">'+options({'':'미확인',...f.options},value)+'</select>':'<input data-detail="'+f.id+'" type="'+(f.kind==='text'?'text':f.kind)+'" '+(f.kind==='number'?'min="0" max="'+f.max+'" step="1" inputmode="numeric"':f.kind==='text'?'maxlength="300"':'')+' value="'+esc(value)+'">';return '<label>'+esc(f.label)+tag+'</label>';};
  const renderQuestion=(q,d)=>{
   const a=d.answers[q.id]||{},selected=a.outcome||'unknown',outcomes=Object.hasOwn(q.outcomes,selected)?q.outcomes:{...q.outcomes,[selected]:OUTCOMES[selected]};
-  const prior=priorQuestions(q).filter(old=>old.checked||old.answer).map(old=>'<p class="hc-help">기존 질문 기록(상담일 미확인): '+esc(old.answer||'확인함')+'</p>').join('');
-  return '<div class="hc-question rd-question" data-question="'+q.id+'"'+(q.appliesTo?' data-applies="'+q.appliesTo+'"':'')+'><h3>'+esc(q.label)+'</h3>'+prior+'<fieldset class="rd-outcomes"><legend class="rd-sr-only">확인 결과</legend>'+Object.entries(outcomes).map(([v,l])=>'<label><input type="radio" name="rd-answer-'+q.id+'" data-outcome value="'+v+'" '+(selected===v?'checked':'')+'><span>'+esc(l)+'</span></label>').join('')+'</fieldset>'+q.fields.map(f=>fieldInput(f,a.details||{})).join('')+'<label>실제 답변<textarea data-answer maxlength="1000" placeholder="기관에서 안내한 내용">'+esc(a.answer||'')+'</textarea></label></div>';
+  const earlier=lastAnswers(record).get(q.id);
+  const prior=(earlier?'<p class="hc-help">보호자 통화 · '+esc(earlier.date)+' · '+esc(OUTCOMES[earlier.answer.outcome])+' '+esc(formatConsultationAnswer(q,earlier.answer))+'</p>':'')+priorQuestions(q).filter(old=>old.checked||old.answer).map(old=>'<p class="hc-help">기존 질문 기록(상담일 미확인): '+esc(old.answer||'확인함')+'</p>').join('');
+  return '<div class="hc-question rd-question" data-question="'+q.id+'"'+(q.appliesTo?' data-applies="'+q.appliesTo+'"':'')+'><h3>'+esc(q.prompt||q.label)+'</h3>'+prior+'<fieldset class="rd-outcomes"><legend class="rd-sr-only">확인 결과</legend>'+Object.entries(outcomes).map(([v,l])=>'<label><input type="radio" name="rd-answer-'+q.id+'" data-outcome value="'+v+'" '+(selected===v?'checked':'')+'><span>'+esc(l)+'</span></label>').join('')+'</fieldset>'+q.fields.map(f=>fieldInput(f,a.details||{})).join('')+'<label>실제 답변<textarea data-answer maxlength="1000" placeholder="기관에서 안내한 내용">'+esc(a.answer||'')+'</textarea></label></div>';
  };
  const updateCallProgress=d=>{
   const p=consultationProgress(record,d),node=editor.querySelector('[data-call-progress]');
@@ -37,7 +50,7 @@ export function enhanceRecordDetail(form,record){
  legacy.querySelector('summary').textContent='직접 작성 질문·기존 질문·메모';
  const existingList=questions.querySelector('.hc-list');
  // Identical labels stay available as prior reference without creating a second current question.
- for(const [i,q] of record.questions.entries())if(defs.some(d=>normalized(d.label)===normalized(q.text)))existingList.children[i]?.setAttribute('hidden','');
+ for(const [i,q] of record.questions.entries())if(defs.some(d=>same(d,q.text)))existingList.children[i]?.setAttribute('hidden','');
  const add=document.createElement('div');add.className='hc-form';add.innerHTML='<label>직접 작성 질문<input data-custom-question maxlength="500" placeholder="추가로 확인할 내용"></label><button type="button" class="secondary" data-add-custom>질문 추가</button><p role="status" data-custom-status></p>';legacy.prepend(add);
  add.querySelector('[data-custom-question]').oninput=e=>e.stopPropagation();
  add.querySelector('[data-add-custom]').onclick=()=>{
@@ -65,11 +78,11 @@ export function enhanceRecordDetail(form,record){
  let active=0,draft=record.callDraft||null;
  const fresh=()=>({id:uuid(),confirmedDate:today(),createdAt:Date.now(),updatedAt:Date.now(),conditions:record.useConditions||{days:[],start:'',end:'',needs:''},answers:{},notes:''});
  const setMessage=(v,error=false)=>{message.textContent=v;message.style.color=error?'#b42318':'';};
- function showTab(i){const changed=active!==i;active=i;panels.forEach((p,x)=>p.hidden=x!==i);tabs.querySelectorAll('button').forEach((b,x)=>{b.setAttribute('aria-selected',String(x===i));b.tabIndex=x===i?0:-1;});dock.querySelector('button').textContent=i===0?'상담 기록 저장':i===2?'방문 기록 저장':'새 상담 기록';if(i===1)renderHistory();if(changed)window.scrollTo({top:0,behavior:'instant'});}
+ function showTab(i){const changed=active!==i;active=i;panels.forEach((p,x)=>p.hidden=x!==i);tabs.querySelectorAll('button').forEach((b,x)=>{b.setAttribute('aria-selected',String(x===i));b.tabIndex=x===i?0:-1;});dock.querySelector('button').textContent=i===0?(priority.length?'내 상담기록에만 저장':'상담 기록 저장'):i===2?'방문 기록 저장':'새 상담 기록';if(i===1)renderHistory();if(changed)window.scrollTo({top:0,behavior:'instant'});}
  tabs.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>showTab(i));
  tabs.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const i=e.key==='Home'?0:e.key==='End'?2:(active+(e.key==='ArrowRight'?1:2))%3;showTab(i);tabs.querySelectorAll('button')[i].focus();};
  function renderCall(){
-  const d=draft||fresh();editor.innerHTML=`<h2>${d.supersedes?'상담 기록 정정':'전화 상담 질문'}</h2><p class="hc-help">기관에서 확인한 내용만 입력해 주세요. 입력 중 초안은 자동 저장되며 기록 저장 시 이력에 추가됩니다.</p><label>상담일<input type="date" data-date max="${today()}" value="${htmlDate(d.confirmedDate)}"></label><details><summary>내 이용 조건 (비공개)</summary><div class="hc-form"><div class="hc-actions">${DAYS.map((day,i)=>`<label class="check"><input type="checkbox" data-day="${i+1}" ${d.conditions.days?.includes(i+1)?'checked':''}>${esc(day)}</label>`).join('')}</div><div class="hc-two"><label>시작<input type="time" data-start value="${esc(d.conditions.start||'')}"></label><label>종료<input type="time" data-end value="${esc(d.conditions.end||'')}"></label></div><label>필요한 돌봄<textarea data-needs maxlength="500">${esc(d.conditions.needs||'')}</textarea></label></div></details><p class="hc-help" data-condition-warning hidden>이전 상담 이후 이용 조건이 변경되었습니다. 해당 질문을 다시 확인해 주세요.</p><p class="rd-call-progress" data-call-progress aria-live="polite"></p>${defs.filter(q=>q.core).map(q=>renderQuestion(q,d)).join('')}<details class="rd-extra" ${defs.some(q=>!q.core&&isAnswered(d.answers[q.id]))?'open':''}><summary>추가 질문 (선택)</summary>${defs.filter(q=>!q.core).map(q=>renderQuestion(q,d)).join('')}</details><label>상담 메모 (비공개)<textarea data-notes maxlength="2000">${esc(d.notes)}</textarea></label><p data-draft-text class="hc-help">${draft?'저장된 초안을 이어서 작성 중':''}</p><button type="button" class="quiet" data-discard>초안 지우기</button>`;
+  const d=draft||fresh();editor.innerHTML=`<h2>${d.supersedes?'상담 기록 정정':'전화 상담 질문'}</h2><p class="hc-help">기관에서 확인한 내용만 입력해 주세요. 입력 중 초안은 자동 저장되며 기록 저장 시 이력에 추가됩니다.</p><label>상담일<input type="date" data-date max="${today()}" value="${htmlDate(d.confirmedDate)}"></label><details><summary>내 이용 조건 (비공개)</summary><div class="hc-form"><div class="hc-actions">${DAYS.map((day,i)=>`<label class="check"><input type="checkbox" data-day="${i+1}" ${d.conditions.days?.includes(i+1)?'checked':''}>${esc(day)}</label>`).join('')}</div><div class="hc-two"><label>시작<input type="time" data-start value="${esc(d.conditions.start||'')}"></label><label>종료<input type="time" data-end value="${esc(d.conditions.end||'')}"></label></div><label>필요한 돌봄<textarea data-needs maxlength="500">${esc(d.conditions.needs||'')}</textarea></label></div></details><p class="hc-help" data-condition-warning hidden>이전 상담 이후 이용 조건이 변경되었습니다. 해당 질문을 다시 확인해 주세요.</p><p class="rd-call-progress" data-call-progress aria-live="polite"></p>${priority.length?'<h3>이번 검색에서 확인할 질문</h3>'+priority.slice(0,3).map(q=>renderQuestion(q,d)).join('')+'<details class="rd-extra"><summary>다른 상담 질문 보기</summary>'+[...priority.slice(3),...other].map(q=>renderQuestion(q,d)).join('')+'</details>':defs.filter(q=>q.core).map(q=>renderQuestion(q,d)).join('')+'<details class="rd-extra" '+(defs.some(q=>!q.core&&isAnswered(d.answers[q.id]))?'open':'')+'><summary>추가 질문 (선택)</summary>'+defs.filter(q=>!q.core).map(q=>renderQuestion(q,d)).join('')+'</details>'}<label>상담 메모 (비공개)<textarea data-notes maxlength="2000">${esc(d.notes)}</textarea></label><p data-draft-text class="hc-help">${draft?'저장된 초안을 이어서 작성 중':''}</p><button type="button" class="quiet" data-discard>초안 지우기</button>`;
   updateCallProgress(d);editor.dataset.id=d.id;editor.dataset.createdAt=d.createdAt;editor.querySelector("[data-discard]").onclick=()=>{if(!draft||confirm("작성 중인 초안을 지울까요?")){draft=null;record.callDraft=null;saveRecord(record);renderCall();setMessage("초안을 지웠습니다.");}};
  }
  function readCall(isDraft){

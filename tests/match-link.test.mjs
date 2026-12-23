@@ -26,16 +26,16 @@ test('opening the popup records a shareable link and closing removes it without 
 
 test('map page auto-opens the match dialog from the link and keeps versions aligned', () => {
   const match = read('care-match-dialog.js'), map = read('map-experience.js'), index = read('index.html'), sw = read('sw.js'), picker = read('care-category-picker.js');
-  const entry = index.indexOf("import('./care-match-dialog.js?v=20261221-first1')");
+  const entry = index.indexOf("import('./care-match-dialog.js?v=20261224-guardian5')");
   assert.ok(entry > 0 && entry < index.indexOf('src="care-data.js'));
-  assert.ok(read('care-match.js').includes("from './care-match-dialog.js?v=20261221-first1'"));
+  assert.ok(read('care-match.js').includes("from './care-match-dialog.js?v=20261224-guardian5'"));
   assert.match(match, /if \(matchLinkRequested\(globalThis\.location\?\.search, globalThis\.location\?\.hash\)\) open\(\)/);
-  assert.match(match, /dialog\.addEventListener\('close', \(\) => \{ syncMatchLink\(false\);/);
-  assert.match(map, /care-match\.js\?v=20261221-first1/);
-  assert.match(index, /map-experience\.js\?v=20261221-first1/);
+  assert.match(match, /dialog\.addEventListener\('close', \(\) => \{\s*if\(dialog.open\)return;\s*syncMatchLink\(false\);/);
+  assert.match(map, /care-match\.js\?v=20261224-guardian5/);
+  assert.match(index, /map-experience\.js\?v=20261224-guardian5/);
   assert.match(index, /care-category-picker\.js\?v=20261224-brand1/);
   assert.match(picker, /url\.searchParams\.get\('match'\)==='1'\|\|url\.hash==='#match'/);
-  assert.match(sw, /hannun-pwa-shell-20261224-brand1-/);
+  assert.match(sw, /hannun-pwa-shell-20261224-guardian9-brand1-/);
 });
 
 test('match navigation bypasses stale HTML without changing ordinary navigation or offline fallback', async () => {
@@ -67,10 +67,13 @@ test('match navigation bypasses stale HTML without changing ordinary navigation 
   await visit('/care-account.html');
   assert.deepEqual(loads, ['reload', 'reload', undefined, 'reload']);
   let precache;
-  listeners.message({ data: { type: 'PRECACHE_URLS', urls: [origin + '/?match=1&q=private'] },
+  listeners.message({ data: { type: 'PRECACHE_URLS', urls: [origin + '/?match=1&q=private',
+      origin + '/care-analysis.html?type=daycare&embedded=1&entry=needs',
+      origin + '/care-share.html#sample',origin + '/care-record.html?key=test&v=1',
+      origin + '/api/me/workspace',origin + '/guardian-entry.css?v=20261224-guardian5'] },
     waitUntil(value) { precache = value; } });
   await precache;
-  assert.deepEqual(writes, [origin + '/', origin + '/index.html', origin + '/', origin + '/care-account.html']);
+  assert.deepEqual(writes, [origin + '/', origin + '/index.html', origin + '/', origin + '/care-account.html',origin + '/guardian-entry.css?v=20261224-guardian5']);
   offline = true;
   assert.equal(await visit('/?match=1'), 'offline shell');
 });

@@ -66,8 +66,10 @@ const record={key:'facility:123',type:'facility',institutionId:'123',name:'í…ŒìŠ
    await page.locator('dialog[open]').waitFor({state:'visible'});
    for(const name of ['includeAnswers','includeUseCheck','includeVisitEvaluation','includeNotes'])assert.equal(await page.locator('dialog [name="'+name+'"]').isChecked(),false);
    await page.screenshot({path:dir+'/'+width+'-share.png'});
+   await require('./family-publication-browser.cjs')(page,origin,width,dir);
    await page.locator('dialog [data-close]').click();
    assert.deepEqual(errors,[]);
+   if([390,1440].includes(width))await require('./match-results-browser.cjs')(page,origin,width,dir);
    console.log('PASS',width,'px: consultation, correction, visit, comparison, share defaults');
   }catch(e){await page.screenshot({path:dir+'/'+width+'-failure.png'}).catch(()=>{});throw e;}
   finally{await context.close();}
