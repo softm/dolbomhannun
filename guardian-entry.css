@@ -100,3 +100,10 @@ body:not([data-analysis-step=conditions]) #guardianReview {display:none}
 }
 /* In standalone mode the fixed service header covers scrolled headings. */
 html:not(.analysis-embedded) :is(#guardianEntry,#guardianReview,#analysisResults,[data-analysis-panel="prepare"]){scroll-margin-top:calc(72px + env(safe-area-inset-top))}
+/* SOFTM-GUARDIAN6 START 날짜:20261224 : 운영 아이콘과 3열·2열 유형 카드 */
+#guardianEntry .ge-grid button{display:flex;align-items:center;gap:7px;text-align:left;padding:8px;font-size:14px}
+#guardianEntry .ge-choice .analysis-type-icon{display:inline-grid!important;vertical-align:middle;margin-right:10px}
+#guardianEntry .ge-choice b{display:block;margin-top:10px}
+#guardianEntry .ge-banner [data-go=restore]{display:block;border:1px solid #78ad9f;width:100%;padding:12px;text-align:left}
+@media(max-width:440px){#guardianEntry .ge-grid button{font-size:13px;padding:6px;gap:5px;min-height:64px}}
+/* SOFTM-GUARDIAN6 END */

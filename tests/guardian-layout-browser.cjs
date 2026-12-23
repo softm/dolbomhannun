@@ -55,7 +55,7 @@ module.exports=async(browser,origin)=>{
    await shot(width+'-zoom');
   }
   assert.equal(await answer('실내 부축').getAttribute('aria-pressed'),'true');
-  await press('guide');
+  await press('types');await press('guide');
   await shot(width+'-06');
   await press('family');
   await shot(width+'-07');

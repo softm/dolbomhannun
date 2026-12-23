@@ -15,7 +15,7 @@ module.exports=async(browser,origin)=>{
    return (await caches.keys()).filter(key=>key.startsWith('hannun-pwa-shell-'));
   });
   assert.equal(active.length,1);
-  assert.match(active[0],/^hannun-pwa-shell-20261224-guardian5-safe-/);
+  assert.match(active[0],/^hannun-pwa-shell-20261224-guardian6-safe-/);
   // Exercise the install helper while online as well as actual offline navigation.
   await page.evaluate(async name=>{
    navigator.serviceWorker.controller.postMessage({type:'PRECACHE_URLS',urls:[
@@ -33,6 +33,7 @@ module.exports=async(browser,origin)=>{
   await page.goto(origin+'/index.html?match=1&type=daycare&entry=needs',{waitUntil:'domcontentloaded'});
   const frame=page.frameLocator('#careMatchDialog iframe');
   await frame.locator('[data-answer="실내 부축"]').click();
+  for(const id of ['types','daycare'])await frame.locator('[data-go='+id+']').click();
   await frame.locator('[data-go=search]').click();
   assert.match(await frame.locator('#guardianReview').innerText(),/실내 부축/);
   const keys=await page.evaluate(async()=>Promise.all((await caches.keys()).map(async name=>(await (await caches.open(name)).keys()).map(req=>req.url))));

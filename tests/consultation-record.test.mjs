@@ -139,7 +139,8 @@ test('최신 항목별 답변만 사용하며 정정 이력·기관 구분과 �
 test('인지 관련 공단 특화는 근거로 표시하고 일반 필터를 바꾸지 않는다',()=>{
  const selected=new Set(),input={selected,priorities:priorities('daycare',['기억력'])};
  const conditions=[{id:'feature:cognitive',status:'confirmed'},{id:'feature:dementia',status:'unknown'},{id:'evaluation-ab'}];
- assert.deepEqual(publicFeatures(input,{conditions}),conditions.slice(0,2));
+ assert.deepEqual(publicFeatures(input,{conditions}),conditions.slice(0,1));
+ assert.deepEqual(publicFeatures({...input,specialist:true},{conditions}),conditions.slice(0,2));
  assert.equal(selected.size,0);
 });
 test('기관 운영정보는 중복 제거 후 50개 단위로 조회한다',async t=>{

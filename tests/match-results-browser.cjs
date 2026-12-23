@@ -21,7 +21,7 @@ module.exports=async function verifyMatching(page,origin,width,dir){
  await page.route('**/data/care/daycare.json.gz*',route=>route.fulfill({headers:{'access-control-allow-origin':'*'},json:rows}));
  await page.goto(origin+'/care-analysis.html?type=daycare&entry=needs');
  page.setDefaultTimeout(6500);
- await page.locator('[data-answer="토요일"]').waitFor();
+ await page.locator('[data-answer="승하차 도움"]').waitFor();
  const setup=()=>page.evaluate(ids=>{
   sessionStorage.setItem('careConsultation:v1:daycare',JSON.stringify({[ids[0]]:[0]}));
   window.naver={maps:{Service:{geocode(){}}}};
@@ -29,7 +29,9 @@ module.exports=async function verifyMatching(page,origin,width,dir){
   window.CareAdvancedSearch={...CareAdvancedSearch,loadIndex:async()=>({sourceDate:'2026-06-01'}),createMatcher:()=>({hasFeature:row=>row.i===ids[0]})};
  },ids);
  await setup();
- for(const label of ['토요일','승하차 도움','화장실 동행','기억력'])await page.locator('[data-answer="'+label+'"]').click();
+ for(const label of ['승하차 도움','화장실 동행','기억력'])await page.locator('[data-answer="'+label+'"]').click();
+ for(const id of ['types','daycare'])await page.locator('[data-go='+id+']').click();
+ await page.locator('[data-answer="토요일"]').click();
  await page.locator('[data-go=search]').click();
  await page.locator('#analysisProvince').selectOption('테스트지역');
  await page.locator('#analysisRun').click();
@@ -40,6 +42,15 @@ module.exports=async function verifyMatching(page,origin,width,dir){
  assert.match(await card.innerText(),/공개 목록 확인/);
  assert.equal(await page.locator('[data-match-card]').count(),2);
  assert.ok(requests.some(ids=>ids.length===2));
+ await card.locator('[data-match-request]').click();
+ const dialog=page.locator('.care-consult-dialog');
+ const message=dialog.locator('[name=message]');
+ assert.equal(await message.inputValue(),'');
+ await dialog.locator('fieldset').filter({hasText:'기관에 물어볼 질문 선택'}).locator('input').first().check();
+ await dialog.getByText('선택한 질문을 문의 내용에 추가',{exact:true}).click();
+ assert.ok((await message.inputValue()).endsWith('?'));
+ assert.equal(await dialog.locator('[name=elderInfo]').inputValue(),'');
+ await dialog.locator('.care-consult-close').click();
  await page.locator('[data-analysis-compare-nearest]').click();
  await page.locator('#analysisCompareTray [data-analysis-go=compare]').click();
  const table=page.locator('[data-match-table]');
@@ -82,6 +93,7 @@ module.exports=async function verifyMatching(page,origin,width,dir){
   await page.locator('[data-go=types]').waitFor();
   await setup();
   if(type==='home-care'){
+   for(const id of ['types','daycare'])await page.locator('[data-go='+id+']').click();
    await page.locator('[data-answer="송영 필수"]').click();
    await page.locator('[data-go=types]').click();
    await page.locator('[data-go=home-care]').click();

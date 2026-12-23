@@ -1,11 +1,11 @@
-import {MATCH_CONSENT,RELATIONSHIPS,SEXES,matchingFields,validateRecipient} from './care-recipient-model.mjs';
+import {EXT_CONSENT,MATCH_CONSENT,RELATIONSHIPS,SEXES,matchingFields,validateRecipient} from './care-recipient-model.mjs';
 import {fields,fromProfile,describe} from './care-recommendation.mjs';
 import {api,currentSession} from './care-member-api.mjs';
 import {recipientContext} from './care-recipient.mjs';
 
 export function savePanel(context,draft){
     if(!context)return '<p>저장하려면 보호자 계정으로 로그인해 주세요. 지금은 저장 없이 검색할 수 있어요.</p><a href="care-account.html" target="_top">로그인하기</a>';
-    if(context.matchingVersion!==MATCH_CONSENT)return '<p>지금은 확장 정보를 저장할 수 없어요. 이번 검색에만 적용됩니다.</p>';
+    if(!context.capabilities?.includes(EXT_CONSENT)||context.matchingVersion!==MATCH_CONSENT)return '<p>지금은 확장 정보를 저장할 수 없어요. 이번 검색에만 적용됩니다.</p>';
     const old=fromProfile(context.profile);
     const rows=Object.keys(fields).filter(key=>Object.hasOwn(draft,key)&&describe(old,key)!==describe(draft,key));
     const options=items=>Object.entries(items).map(([id,label])=>`<option value="${id}">${label}</option>`).join('');
@@ -23,12 +23,18 @@ export async function saveMatching(host,context,draft){
     const userId=context.guardian.userId;
     if(context.matchingVersion!==MATCH_CONSENT||userId!==currentSession()?.user?.id)throw Error('계정을 다시 확인해 주세요.');
     const base=context.profile||{relationship:host.querySelector('#geRelation').value,sex:host.querySelector('#geSex').value,mobility:'unspecified',careNeeds:[]};
-    const body={...base,...draft,authority:host.querySelector('#geAuthority').value,healthConsent:host.querySelector('#geConsent').checked,matchingConsent:MATCH_CONSENT};
+    // SOFTM-GUARDIAN6 START 날짜:20261224 : 원본에 직접 확인한 차이만 덧씌움
+    if(!context.capabilities?.includes(EXT_CONSENT))throw Error('저장 기능을 다시 확인해 주세요.');
+    const old=fromProfile(context.profile);
+    const patch=Object.fromEntries(Object.entries(draft).filter(([k])=>fields[k]&&describe(old,k)!==describe(draft,k)));
+    if(!Object.keys(patch).length)throw Error('변경한 정보가 없습니다.');
+    const {relationship,sex,mobility,careNeeds,grade,burden}=base;
+    const body={relationship,sex,mobility,careNeeds,grade,burden,...patch,detailConsent:EXT_CONSENT,authority:host.querySelector('#geAuthority').value,healthConsent:host.querySelector('#geConsent').checked,matchingConsent:MATCH_CONSENT};
     if(['pending','unknown'].includes(body.grade)){body.gradeStatus=body.grade;body.grade='';}
     if(body.grade)delete body.gradeStatus;
     validateRecipient(body);
     matchingFields(body);
-    const result=await api('/api/me/care-recipient',{method:'PUT',body,headers:{'If-Match':String(context.revision)}}).catch(async error=>{
+    const result=await api('/api/me/care-recipient?matching=v6',{method:'PUT',body,headers:{'If-Match':String(context.revision)}}).catch(async error=>{
         if(error.status!==409)throw error;
         const fresh=await recipientContext();
         if(fresh?.guardian.userId!==userId)throw Error('로그인 상태를 확인해 주세요.');
@@ -36,4 +42,5 @@ export async function saveMatching(host,context,draft){
     });
     if(currentSession()?.user?.id!==userId)throw Error('계정이 변경되었습니다.');
     return result;
+    // SOFTM-GUARDIAN6 END
 }

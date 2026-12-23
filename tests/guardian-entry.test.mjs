@@ -9,17 +9,17 @@ test('all nine service types have distinct questions',()=>{
 test('changing service filters irrelevant answers without losing the original draft',()=>{
     const answers=new Set(['실내 부축','토요일','송영 필수','승하차 도움']);
     assert.deepEqual(applicable('home-care',answers),['실내 부축','토요일']);
-    assert.deepEqual(applicable('daycare',answers),[...answers]);
+    assert.deepEqual(new Set(applicable('daycare',answers)),answers);
     assert.deepEqual(applicable('welfare-equipment',answers),[]);
 });
 test('mutually exclusive choices stay consistent',()=>{
     const answers=new Set(['기억력','시야 불편','송영 필수','승하차 도움']);
     toggleAnswer(answers,'없음');
     toggleAnswer(answers,'직접 이동');
-    assert.deepEqual(applicable('daycare',answers),['직접 이동']);
+    assert.deepEqual(applicable('daycare',answers),['승하차 도움','직접 이동']);
     toggleAnswer(answers,'낙상');
     toggleAnswer(answers,'송영 필수');
-    assert.deepEqual([...answers],['낙상','송영 필수']);
+    assert.deepEqual([...answers],['승하차 도움','낙상','송영 필수']);
 });
 
 import {fromProfile,recommend,missing,toggle} from '../care-recommendation.mjs';
@@ -33,7 +33,7 @@ test('assisted movement does not imply inability to go out; unknown is an answer
     assert.deepEqual(recommend(draft),[]);
 });
 test('recommendations include reasons, alternatives and checks for all services',()=>{
-    const options=recommend({careTimeSlots:['saturday','temporary'],outing:'assisted',livingArrangement:'limited',behaviorNeeds:['bath','nursing','cognitive','hospital'],mobilitySupport:['equipment']});
+    const options=recommend({careTimeSlots:['saturday','temporary'],outing:'assisted',livingArrangement:'limited',behaviorNeeds:['visitBath','nursing','specialist','hospital'],mobilitySupport:['equipment']});
     assert.equal(new Set(options.map(x=>x.type)).size,9);
     assert.ok(options.every(x=>x.reason&&x.check));
     assert.deepEqual(recommend({outing:'hard',careTimeSlots:['weekday']}).map(x=>x.type),['home-care']);
@@ -47,3 +47,14 @@ test('explicit clears win over old profile defaults and unknown grade is not con
     toggle(d,'preferredDays','6');
     assert.deepEqual(d.preferredDays,[6]);
 });
+// SOFTM-GUARDIAN6 START 날짜:20261224 : 미확인 상태에서 서비스 추정 방지
+test('explicit intent, temporary gap, and non-diagnostic alternatives',()=>{
+ const types=d=>recommend(d).map(x=>x.type);
+ assert.deepEqual(types({sensoryNeeds:['memory'],behaviorNeeds:['bath']}),[]);
+ assert.deepEqual(types({careTimeSlots:['temporary'],livingArrangement:'limited'}),['short-stay','facility']);
+ assert.deepEqual(types({preferredSetting:'center',outing:'hard'}),['home-care','daycare']);
+ assert.deepEqual(types({careTimeSlots:['night'],nightPlan:'visit'}),['home-care']);
+ assert.deepEqual(types({careTimeSlots:['sunday'],outing:'assisted'}),['daycare','home-care']);
+ assert.deepEqual(fromProfile({careNeeds:['meals','cognitive'],mobility:'assisted'}),{mobility:'assisted'});
+});
+// SOFTM-GUARDIAN6 END

@@ -15,13 +15,23 @@ const topics={
 export function priorities(type,items,draft={}){
  const defs=recordQuestions(type),ids=new Set(items.map(item=>topics[item]));
  const has=(key,x)=>draft[key]?.includes(x);
+ // SOFTM-GUARDIAN6 START 날짜:20261224 : 현재 유형의 허용 질문만 하나씩 연결
+ if(has('mobilitySupport','dressing'))ids.add('support.dressing');
+ if(has('careNeeds','daily'))ids.add('support');
+ if(has('careNeeds','meals')&&!ids.has('support.meal'))ids.add(type==='home-care'?'meal_help':'meal');
+ if(has('careNeeds','rehabilitation'))ids.add(type==='nursing-hospital'?'rehab':'program');
+ if(has('careNeeds','cognitive')||has('careNeeds','dementia')||has('behaviorNeeds','specialist'))ids.add('support.memory');
+ if(has('careNeeds','nursing'))ids.add(type==='facility'?'nursing':'procedure');
+ if(has('careTimeSlots','saturday')&&!draft.preferredDays?.length)ids.add('schedule.saturday');
+ if(has('careTimeSlots','all'))ids.add('support.night');
  if(has('sensoryNeeds','direction'))ids.add('mobility.guide');
  if(has('behaviorNeeds','cognitive'))ids.add('support.memory');
  if(has('careTimeSlots','night'))ids.add('support.night');
  if(has('mobilitySupport','equipment'))ids.add('product');
  if(['walker','wheelchair','bedridden','assisted'].includes(draft.mobility)||has('mobilitySupport','walker'))ids.add('mobility');
  if(has('behaviorNeeds','nursing'))ids.add(type==='facility'?'nursing':'procedure');
- if(has('behaviorNeeds','bath'))ids.add('bath');
+ if(has('behaviorNeeds','bath')||has('behaviorNeeds','visitBath'))ids.add(type==='home-bath'?'bath':'support');
+ // SOFTM-GUARDIAN6 END
  if(ids.has('schedule.saturday')&&type==='daycare')ids.add('availability.saturday');
  if(type==='home-care')for(const id of ['schedule','staff.assignment','staff','support'])ids.add(id);
  const matched=[...ids].map(id=>defs.find(q=>q.id===id)).filter(Boolean);
@@ -67,14 +77,16 @@ export function institutionEvidence(input,entry,data,record){
   if(!call)return {q,...published};
   const {answer,date}=call;
   const value=answer.outcome==='unknown'?'미확인':q.outcomes[answer.outcome]||CALL_OUTCOMES[answer.outcome];
-  return {q,value,source:'보호자 통화 · '+date,confirmed:answer.outcome!=='unknown',
+  const conflict=published.confirmed&&['가능','불가능','조건부'].includes(published.value)&&published.value!==value;
+  return {q,value:conflict?value+' · 재확인 필요':value,source:'보호자 통화 · '+date,confirmed:!conflict&&answer.outcome!=='unknown',
     detail:formatConsultationAnswer(q,answer),published};
  });
 }
 export function publicFeatures(input,entry){
  const ids=new Set(input.selected);
  if(input.priorities.some(q=>['support.memory','cognition'].includes(q.id))){
-  ids.add('feature:cognitive');ids.add('feature:dementia');
+  ids.add('feature:cognitive');
  }
+ if(input.specialist)ids.add('feature:dementia');
  return entry.conditions.filter(c=>ids.has(c.id)&&c.id.startsWith('feature:'));
 }

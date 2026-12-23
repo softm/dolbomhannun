@@ -30,9 +30,10 @@ export function matchResults(context){
   const known=checks.filter(c=>c.confirmed),pending=checks.filter(c=>!c.confirmed);
   host.innerHTML='<strong>이번 조건으로 확인할 내용</strong>'+features(context,entryFor(id))+
    known.map(c=>'<p>'+esc(c.q.label)+' · '+esc(c.value)+'<small>'+esc(c.source)+'</small></p>'+detail(c)).join('')+
-   (pending.length?'<p>상담 필요 · '+pending.map(c=>esc(c.q.label)+(c.value==='재확인 필요'?' (재확인)':'')).join(', ')+'</p>':'')+
+   (pending.length?'<p>상담 필요 · '+pending.map(c=>esc(c.q.label)+(c.value.includes('재확인')?' ('+esc(c.value)+')':'')).join(', ')+'</p>':'')+
    pending.filter(c=>c.detail||c.source!=='상담 필요').map(c=>'<small>'+esc(c.q.label)+' · '+esc(c.source)+'</small>'+detail(c)).join('')+
-   button(id,'상담 질문 보기 〉');
+   button(id,'상담 질문 보기 〉')+
+   '<button type="button" class="gm-open" data-match-request="'+esc(id)+'">기관에 상담 신청하기 〉</button>';
  }
  function comparison(host,rows){
   const all=records();

@@ -48,7 +48,7 @@ const server=http.createServer((req,res)=>{
       }
       profile=req.postDataJSON();
      }
-     return route.fulfill({json:{data:{guardian:{userId:'test-member'},profile,revision:profileRev,matchingVersion:'care-matching-20261224'}},headers});
+     return route.fulfill({json:{data:{guardian:{userId:'test-member'},profile,capabilities:['guardian-details-v6'],revision:profileRev,matchingVersion:'care-matching-20261224'}},headers});
     }
     if(u.pathname==='/api/me/workspace'){
      requests.push({method:req.method(),frame:req.frame().parentFrame()?'iframe':'top'});
@@ -127,10 +127,12 @@ const server=http.createServer((req,res)=>{
     await page.locator('.care-mobile-focus-dock [data-needs-entry]').click({timeout:4000});
    }else await page.locator('.care-needs-entry').click({timeout:4000});
    const press=key=>frame.locator('#guardianEntry [data-go="'+key+'"]').click({timeout:5000});
+   // SOFTM-GUARDIAN6 START 날짜:20261224 : 상태와 유형별 조건을 독립 검증
+   await frame.locator('[data-answer="실내 부축"]').click();
    await press('types');
-   assert.equal(await frame.locator('.ge-grid button').count(),9);
+   assert.equal(await frame.locator('.ge-grid button svg').count(),9);
    await press('daycare');
-   for(const item of ['실내 부축','송영 필수'])await frame.locator('[data-answer="'+item+'"]').click();
+   await frame.locator('[data-answer="송영 필수"]').click();
    await press('types');
    await press('home-care');
    await press('search');
@@ -138,17 +140,6 @@ const server=http.createServer((req,res)=>{
    assert.match(review,/실내 부축/);
    assert.doesNotMatch(review,/송영 필수/);
    await frame.locator('[data-go=edit]').click();
-   await press('back');
-   await frame.locator('.ge-grid').waitFor({state:'visible'});
-   await press('guide');
-   await press('family');
-   await frame.locator('[data-field=careTimeSlots][data-value=weekday]').click();
-   await frame.locator('[data-field=outing][data-value=assisted]').click();
-   await press('recommend');
-   await press('daycare');
-   await frame.locator('[data-go=edit]').click();
-   await press('back');
-   await press('back');
    await press('back');
    await press('daycare');
    assert.equal(await frame.locator('[data-answer="송영 필수"]').getAttribute('aria-pressed'),'true');
@@ -161,30 +152,34 @@ const server=http.createServer((req,res)=>{
    for(const savedInfo of [false,true])for(const known of [true,false])for(const needs of [false,true]){
     profile=savedInfo?{relationship:'parent',sex:'unspecified',mobility:'assisted',careNeeds:['meals'],grade:'',burden:'',authority:'subject-consent'}:null;
     await page.goto(origin+'/index.html?type=daycare&match=1'+(needs?'&entry=needs':''));
-    await frame.locator('.ge-banner').getByText(savedInfo?/저장한 돌봄정보 적용 중/:/저장된 돌봄정보가 없습니다/).first().waitFor({timeout:9000});
-    assert.match(await shots(),needs?/부모님께/:/돌봄유형/);
-    if(needs){
-     assert.equal(await frame.locator('[data-answer="실내 부축"]').getAttribute('aria-pressed'),String(savedInfo));
-     await frame.locator('[data-answer="시야 불편"]').click();
+    await frame.locator('.ge-banner').getByText(savedInfo?/저장한 돌봄정보 불러오기/:/저장된 돌봄정보가 없습니다/).first().waitFor({timeout:9000});
+    assert.match(await shots(),needs?/부모님께/:/어떻게 기관/);
+    if(savedInfo){
+     await press('restore');await press('import');
+     assert.equal(await frame.locator('[data-answer="실내 부축"]').getAttribute('aria-pressed'),'false');
+     assert.equal(await frame.locator('[data-field=mobility][data-value=assisted]').getAttribute('aria-pressed'),'true');
     }
-    if(known)await press('search');
-    else{
-     await press('guide');
-     if(!savedInfo){
-      await option('mobility','assisted');
-      await press('family');
-     }else assert.equal(await frame.locator('[data-field=mobility]').count(),0);
+    if(needs)await option('sensoryNeeds','vision');
+    if(known){
+     await press('types');await press('daycare');
+     if(needs||savedInfo)await press('search');
+    }else{
+     if(!needs&&!savedInfo)await press('guide');
+     if(!savedInfo)await option('mobility','assisted');
+     await press('family');
      await option('careTimeSlots','saturday');
      await option('outing','assisted');
      await option('preferredSetting','center');
      await press('recommend');
      assert.match(await frame.locator('[data-go=daycare]').innerText(),/토요일 운영/);
      await press('daycare');
+     assert.match(await shots(),/이용 조건/);
+     await press('search');
     }
     await address.waitFor({state:'visible',timeout:5000});
     const summary=await frame.locator('#guardianReview').innerText();
     if(needs)assert.match(summary,/시야 불편/);
-    if(savedInfo)assert.match(summary,/식사 보조/);
+    if(savedInfo)assert.match(summary,/식사 도움/);
     if(!known)assert.match(summary,/토요일/);
     assert.equal(profileWrites,0);
     assert.doesNotMatch(page.url(),/vision|assisted|saturday/);
@@ -208,9 +203,9 @@ const server=http.createServer((req,res)=>{
    assert.equal(profile.burden,'reduced40');
    assert.equal(profile.outing,'assisted');
    await page.reload();
-   await frame.locator('[data-go=reset]').waitFor({timeout:6000});
-   await press('guide');
-   assert.match(await shots(),/어떤 방식/);
+   await press('restore');await press('import');
+   await press('family');await press('recommend');
+   assert.match(await shots(),/돌봄유형/);
    await press('reset');
    assert.equal(await frame.locator('[data-answer="시야 불편"]').getAttribute('aria-pressed'),'false');
    assert.equal(profileWrites,2);
@@ -219,14 +214,42 @@ const server=http.createServer((req,res)=>{
    await frame.locator('[data-go=retry]').waitFor({timeout:6000});
    failProfile=false;
    await press('retry');
-   await frame.locator('[data-go=reset]').waitFor({timeout:6000});
+   await press('restore');await press('import');
+   // SOFTM-GUARDIAN6 END
    assert.equal(profileWrites,2);
    await page.evaluate(()=>dispatchEvent(new CustomEvent('care:session',{detail:{user:{id:'other-member'}}})));
    await frame.getByText(/계정이 변경되었습니다/).first().waitFor({timeout:5000});
    assert.equal(await frame.locator('[data-answer="시야 불편"]').getAttribute('aria-pressed'),'false');
    assert.equal(await frame.locator('#guardianReview').textContent(),'');
    assert.equal(profileWrites,2);
-   console.log('PASS consent, conflict, recheck, saved skip, reset and retry',width);
+   console.log('PASS consent, conflict, manual import, reset and retry',width);
+   // SOFTM-GUARDIAN6 START 날짜:20261224 : 실제 마이페이지 편집기와 검색 간 왕복
+   profile={relationship:'parent',sex:'unspecified',mobility:'assisted',careNeeds:['meals'],grade:'',burden:'reduced40',authority:'subject-consent',matchingConsent:'care-matching-20261224',sensoryNeeds:['vision']};
+   await page.goto(origin+'/care-account.html');
+   await page.evaluate(async()=>{
+    const node=document.createElement('div');
+    node.id='fixture6';document.body.prepend(node);
+    const {mountRecipientEditor}=await import('/care-recipient.mjs');
+    await mountRecipientEditor(node);
+   });
+   const editor=page.locator('#fixture6');
+   const submit=()=>editor.locator('form').evaluate(f=>f.requestSubmit(f.querySelector('.hc-actions button')));
+   await editor.locator('[name=healthConsent]').evaluate(n=>n.click());
+   await submit();
+   await editor.getByText('변경된 항목이 없습니다.').waitFor({timeout:4000});
+   assert.equal(profileWrites,2);
+   await editor.locator('[data-extra=mobilitySupport][value=dressing]').evaluate(n=>n.click());
+   await editor.locator('#recipientExtraConsent').evaluate(n=>n.click());
+   await submit();
+   await editor.getByText(/저장했습니다/).waitFor({timeout:4000});
+   assert.equal(profileWrites,3);
+   assert.deepEqual(profile.mobilitySupport,['dressing']);
+   assert.equal(profile.burden,'reduced40');
+   await page.goto(origin+'/index.html?type=daycare&match=1&entry=needs');
+   await press('restore');await press('import');
+   assert.equal(await frame.locator('[data-field=mobilitySupport][data-value=dressing]').getAttribute('aria-pressed'),'true');
+   console.log('PASS mypage round trip and unchanged PUT suppression',width);
+   // SOFTM-GUARDIAN6 END
    assert.deepEqual(errors,[]);
   }finally{await context.close();}
  }));await require("./guardian-layout-browser.cjs")(browser,origin);await require("./guardian-pwa-browser.cjs")(browser,origin);}finally{await browser.close();server.close();}

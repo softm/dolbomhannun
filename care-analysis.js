@@ -38,8 +38,11 @@ function syncTypeChoices() {
  };
  const iconForType={facility:'facility',daycare:'daycare','home-care':'type','home-nursing':'medical','home-bath':'bath','short-stay':'bed','welfare-equipment':'equipment',dementia:'type','nursing-hospital':'medical'};
 
+// SOFTM-GUARDIAN6 START 날짜:20261224 : 기존 선택·추천에 같은 아이콘 사용
+const typeIcon=type=>`<span class="analysis-type-icon" data-type="${type}"><svg viewBox="0 0 24 24" aria-hidden="true">${typeIcons[iconForType[type]]}</svg></span>`;
+// SOFTM-GUARDIAN6 END
 function renderTypeChoices() {
-    $('analysisTypeChoices').innerHTML = Object.entries(labels).map(([type,label]) => `<label class="analysis-type-choice"><input type="radio" name="careTypeChoice" value="${type}" aria-describedby="analysis-type-${type}"><span class="analysis-type-icon" data-type="${type}"><svg viewBox="0 0 24 24" aria-hidden="true">${typeIcons[iconForType[type]]}</svg></span><span><strong>${label}</strong><small id="analysis-type-${type}">${typeDescriptions[type]}</small></span></label>`).join('');
+    $('analysisTypeChoices').innerHTML = Object.entries(labels).map(([type,label]) => `<label class="analysis-type-choice"><input type="radio" name="careTypeChoice" value="${type}" aria-describedby="analysis-type-${type}">${typeIcon(type)}<span><strong>${label}</strong><small id="analysis-type-${type}">${typeDescriptions[type]}</small></span></label>`).join('');
     syncTypeChoices();
     $('analysisTypeChoices').addEventListener('input', event => {
         const input = event.target.closest('input[name="careTypeChoice"]'); if (!input) return;
@@ -251,7 +254,7 @@ function draft() {
     const manualSelected = new Set([...$('analysisCriteria').querySelectorAll('input:checked')].map(input => input.value));
     const matching=recipientApplied?recipientMatching(guardian.effectiveProfile(recipientProfile),type):{criteria:[],questions:[]},criteria=criteriaFor(type);
     const selected=new Set([...manualSelected,...matching.criteria.filter(id=>criteria.some(item=>item.id===id))]);
-    return { type, region:typeof regionSelection==='function'?regionSelection():null, radiusKm: Number($('analysisRadius').value), address: $('analysisAddress').value.trim(), criteria, selected,manualSelected,priorities:guardian.priorities(),recipientQuestions:matching.questions };
+    return { type, region:typeof regionSelection==='function'?regionSelection():null, radiusKm: Number($('analysisRadius').value), address: $('analysisAddress').value.trim(), criteria, selected,manualSelected,specialist:guardian.specialist(),priorities:guardian.priorities(),recipientQuestions:matching.questions };
     /** SOFTM-GUARDIAN END */
 }
 /** SOFTM-EMPTY-CONDITIONS START 날짜:20261121 : 유효한 검색 입력에서 조건이 비어 있을 때만 확인하고 취소하면 선택 위치로 복귀 */
@@ -640,6 +643,15 @@ $('analysisResults').addEventListener('click', async event => {
         return;
     }
     const button = event.target.closest('button'); if (!button || button.disabled) return;
+    // SOFTM-GUARDIAN6 START 날짜:20261224 : 개인 메모와 답변을 제외한 질문 문구만 전달
+    if(button.dataset.matchRequest){
+        const context=current,row=context.rowById.get(button.dataset.matchRequest);
+        if(!row)return;
+        const {openConsultation}=await import('./care-consultation-request.mjs');
+        if(current===context)openConsultation(row,context.input.type,context.input.priorities.map(q=>q.prompt).filter(Boolean));
+        return;
+    }
+    // SOFTM-GUARDIAN6 END
     if(button.dataset.matchRecord){
         const context=current,id=button.dataset.matchRecord,row=context.rowById.get(id);
         if(!row)return;
@@ -734,7 +746,7 @@ history.replaceState({ ...history.state, analysisStep: 'conditions' }, '', locat
 /** SOFTM-CARE-ANALYSIS END */
 
 const guardian = mountGuardianEntry({
-    labels, select: $('analysisType'), stage: $('analysisConditionStage'),
+    labels, typeIcon, select: $('analysisType'), stage: $('analysisConditionStage'),
     host: $('guardianEntry'), invalidate, syncTypeChoices,
     retry:loadRecipient,
     onReview(){renderRecipient();updateConditionSummary();},
