@@ -462,3 +462,19 @@ body[data-care-mode="list"] .care-list-data-info > summary:focus-visible { outli
 
 /* 담은기관은 외부 스크롤 영역으로 휠·터치를 전달한다. */
 body.stitch-desktop.care-map-page[data-care-mode="list"][data-care-workspace="saved"] .layout #careSavedItems{height:auto!important;max-height:none;overflow:visible!important;overscroll-behavior:auto}
+
+
+/** SOFTM-LIST-SHARE START 날짜:20261223 : 지도 모드와 담은 기관에는 별도 공유 버튼을 중복 표시하지 않는다. */
+.care-list-share-btn { display:none!important; }
+body.care-map-page[data-care-mode="list"]:not([data-care-workspace="saved"]) .results .list-head .care-list-share-btn {
+    display:inline-flex!important; align-items:center; justify-content:center; gap:6px;
+    flex:0 0 auto; min-width:44px; min-height:44px; padding:7px 10px; white-space:nowrap;
+    border:1px solid #bad3c8; border-radius:9px; background:#fff; color:#004541; font-size:13px; font-weight:700; cursor:pointer;
+}
+.care-list-share-btn svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.care-list-share-btn:focus-visible { outline:3px solid #43877b; outline-offset:2px; }
+@media (max-width:1000px) {
+    body.care-map-page[data-care-mode="list"] .results .list-head .care-list-share-btn { padding:8px; }
+    .care-list-share-btn span { display:none; }
+}
+/** SOFTM-LIST-SHARE END */

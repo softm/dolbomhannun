@@ -255,7 +255,7 @@ if (directMatchType) {
    <p class="route-note">지역 선택 시 기관이 모인 곳을 확대합니다. ‘전체 위치’에서 외곽까지 확인할 수 있습니다. 지도를 움직이면 현재 화면을 자동 조회합니다.</p> <!-- SOFTM-REGION-SPACING 날짜:20260904 : 확대 화면 밖 기관도 전체 위치 버튼으로 확인할 수 있음을 안내 -->
   </div>
 <!-- SOFTM-MAP-WORDING START 날짜:20260904 : 기관 평가와 이용자 등급·비교 선택을 혼동하지 않도록 표현 -->
-  <aside class="card results"><div class="list-head"><h2>검색한 기관</h2><select id="sort"><option value="priority">우선순위</option><option value="distance">기준위치 가까운순</option><option value="rating" selected>공단 평가점수순</option><option value="name">기관명순</option><option value="new">최근 지정순</option><option value="capacity">정원 큰순</option></select></div><!-- SOFTM-MAP-INFOGRAPHIC-REMOVE 날짜:20261128 : 상단 메뉴와 결과 요약에 중복되는 기관 살펴보기 안내 블록 제거 --><div class="select-tools" id="vacancyTools"><label class="vacancy-switch" for="vacancyOnly" title="공개 정원보다 공개 현원이 적은 기관만 조회합니다. 이용 가능 여부는 기관에 확인해 주세요."><input id="vacancyOnly" type="checkbox" role="switch"><span class="vacancy-switch-track" aria-hidden="true"></span><span class="vacancy-switch-copy"><b>남은자리</b></span></label></div><!-- SOFTM-METRIC-SEMANTICS 날짜:20261206 : 산술 인원차를 실제 남은자리로 오인하지 않도록 명칭과 설명 통일 --><div class="result-list" id="list"><div class="empty">현재 위치로 찾기 또는 지역 선택을 이용해 주세요.</div></div><p class="route-note" id="routeNote">기관별 체크는 검색 결과 지도 표시에 사용됩니다. 비교함에 담으면 담은 기관만 보거나 순서대로 방문 경로를 찾을 수 있습니다.</p><div class="ad-banner-host" id="careRouteAdHost" hidden></div> <!-- SOFTM-AD-EXPANSION 날짜:20260926 : 길찾기 결과 아래 전용 광고를 결과 확인 뒤에만 표시 --></aside> <!-- SOFTM-WORKSPACE 날짜:20260905 : 검색 목록의 비교·경로 중복 행동을 담은 기관 화면으로 이동 --> <!-- SOFTM-DISTANCE-FIRST 날짜:20261126 : 위치를 확인한 보호자에게 가까운 기관을 기본으로 표시 -->
+  <aside class="card results"><div class="list-head"><h2>검색한 기관</h2><button type="button" id="listShareBtn" class="care-list-share-btn" aria-label="현재 목록 공유" title="목록 공유"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.2M8.7 13.3l6.6 4.2"></path></svg><span>목록 공유</span></button><select id="sort"><option value="priority">우선순위</option><option value="distance">기준위치 가까운순</option><option value="rating" selected>공단 평가점수순</option><option value="name">기관명순</option><option value="new">최근 지정순</option><option value="capacity">정원 큰순</option></select></div><!-- SOFTM-MAP-INFOGRAPHIC-REMOVE 날짜:20261128 : 상단 메뉴와 결과 요약에 중복되는 기관 살펴보기 안내 블록 제거 --><div class="select-tools" id="vacancyTools"><label class="vacancy-switch" for="vacancyOnly" title="공개 정원보다 공개 현원이 적은 기관만 조회합니다. 이용 가능 여부는 기관에 확인해 주세요."><input id="vacancyOnly" type="checkbox" role="switch"><span class="vacancy-switch-track" aria-hidden="true"></span><span class="vacancy-switch-copy"><b>남은자리</b></span></label></div><!-- SOFTM-METRIC-SEMANTICS 날짜:20261206 : 산술 인원차를 실제 남은자리로 오인하지 않도록 명칭과 설명 통일 --><div class="result-list" id="list"><div class="empty">현재 위치로 찾기 또는 지역 선택을 이용해 주세요.</div></div><p class="route-note" id="routeNote">기관별 체크는 검색 결과 지도 표시에 사용됩니다. 비교함에 담으면 담은 기관만 보거나 순서대로 방문 경로를 찾을 수 있습니다.</p><div class="ad-banner-host" id="careRouteAdHost" hidden></div> <!-- SOFTM-AD-EXPANSION 날짜:20260926 : 길찾기 결과 아래 전용 광고를 결과 확인 뒤에만 표시 --></aside> <!-- SOFTM-WORKSPACE 날짜:20260905 : 검색 목록의 비교·경로 중복 행동을 담은 기관 화면으로 이동 --> <!-- SOFTM-DISTANCE-FIRST 날짜:20261126 : 위치를 확인한 보호자에게 가까운 기관을 기본으로 표시 -->
 <!-- SOFTM-MAP-WORDING END -->
  </section>
 </main>
@@ -322,7 +322,7 @@ if (directMatchType) {
 <script src="map-experience.js?v=20261221-first1"></script> <!-- SOFTM-BASKET-REMOVE 날짜:20261206 : 비교함에서 제거한 기관이 계정 저장본 병합 후 다시 나타나지 않도록 삭제 상태 보존 -->
 <!-- SOFTM-MAP-EXPERIENCE END -->
 <!-- SOFTM-LIST-MODE START 날짜:20260930 : 기존 지도와 별개인 목록 탐색 모드를 공용 상태에 연결 -->
-<link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-list-mode.css?v=20261211-saved-layout1"> <!-- SOFTM-LIST-COST-STAT 날짜:20261206 : 독립 목록 카드의 정원·인력·예상금액을 한 비교행으로 배치 -->
+<link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-list-mode.css?v=20261223-list-share1"> <!-- SOFTM-LIST-COST-STAT 날짜:20261206 : 독립 목록 카드의 정원·인력·예상금액을 한 비교행으로 배치 -->
 <script src="care-list-mode.js?v=20261211-short-label1"></script> <!-- SOFTM-MAP-START 날짜:20261129 : 모바일 기본 진입을 실제 지도 모드로 적용 -->
 <script src="care-list-location.js?v=20260930-result1"></script> <!-- SOFTM-LOCATION-RESULT 날짜:20260930 : 실제 위치 조회 완료와 적용 상태를 즉시 표시 -->
 <!-- SOFTM-LIST-MODE END -->
@@ -1588,7 +1588,34 @@ async function findRoute(){
  ordered.forEach((c,i)=>{const m=markers.get(c.i);if(m)m.setIcon(markerIcon(c,i+1,true))});renderConfiguredAd($('careRouteAdHost'),'route');hideLoading()
 }
 /** SOFTM-DIRECTIONS-SUMMARY END */
-function shareState(){const url=new URL(location.href);url.search='';url.searchParams.set('type',TYPE);for(const [k,v] of [['q',$('q').value.trim()],['p',$('province').value],['c',$('city').value]])if(v)url.searchParams.set(k,v);if(gradeFilters.size)url.searchParams.set('grades',[...gradeFilters].sort().join(','));if(scoreFilters.size)url.searchParams.set('scores',[...scoreFilters].sort().join(','));if(confidenceFilters.size)url.searchParams.set('conf',[...confidenceFilters].sort().join(','));if(vacancyOnly)url.searchParams.set('vacancy','1');advancedSearch?.write(url.searchParams);if(CareListMode.isList())url.searchParams.set('mode','list');if(mapReady&&!CareListMode.isList()){const center=map.getCenter();url.searchParams.set('share','map');url.searchParams.set('lat',center.lat().toFixed(5));url.searchParams.set('lng',center.lng().toFixed(5));url.searchParams.set('z',map.getZoom())}const data={title:`전국 ${CONFIG.label} 지도`,url:url.toString()};if(navigator.share)navigator.share(data).catch(()=>{});else copy(url.toString(),'공유 링크를 복사했습니다.')} // SOFTM-VACANCY-FILTER 날짜:20261205 : 공유 링크와 새로고침에도 남은자리 검색조건 보존 // SOFTM-INITIAL-CURRENT-LOCATION 날짜:20261118 : 명시적으로 만든 지도 공유 좌표만 다음 진입에서 현위치보다 우선하도록 구분 // SOFTM-ADVANCED-SEARCH 날짜:20260904 : 공유 링크에서 제공서비스·설립주체·상세 주소를 복원 // SOFTM-SHARE-VIEW 날짜:20260916 : 안내 문구가 확대값에 붙지 않도록 URL만 공유 // SOFTM-LIST-MODE 날짜:20260930 : 목록 공유에는 탐색 모드를 담고 지도 좌표는 제외
+/** SOFTM-LIST-SHARE START 날짜:20261223 : 지도 공유와 동일한 검색조건을 목록 URL로 공유하고 위치 기반 개인정보는 제외 */
+function shareState(){
+ const listMode=CareListMode.isList(),url=new URL(location.href);
+ url.search='';if(listMode)url.hash='';
+ url.searchParams.set('type',TYPE);
+ for(const [k,v] of [['q',$('q').value.trim()],['p',$('province').value],['c',$('city').value]])if(v)url.searchParams.set(k,v);
+ if(gradeFilters.size)url.searchParams.set('grades',[...gradeFilters].sort().join(','));
+ if(scoreFilters.size)url.searchParams.set('scores',[...scoreFilters].sort().join(','));
+ if(confidenceFilters.size)url.searchParams.set('conf',[...confidenceFilters].sort().join(','));
+ if(vacancyOnly)url.searchParams.set('vacancy','1');
+ advancedSearch?.write(url.searchParams);
+ if(listMode){
+  url.searchParams.set('mode','list');
+  const sort=$('sort').value;
+  // 내 위치에 의존하지 않는 정렬만 재현한다. 수신자의 세션 정렬보다 명시적 기본값을 우선한다.
+  url.searchParams.set('sort',(['name','rating','priority','new','capacity'].includes(sort)&&!(CONFIG.source==='hira'&&sort!=='name'))?sort:CONFIG.source==='hira'?'name':'rating');
+ }else if(mapReady){
+  const center=map.getCenter();
+  url.searchParams.set('share','map');
+  url.searchParams.set('lat',center.lat().toFixed(5));
+  url.searchParams.set('lng',center.lng().toFixed(5));
+  url.searchParams.set('z',map.getZoom());
+ }
+ const data={title:`전국 ${CONFIG.label} ${listMode?'목록':'지도'}`,url:url.toString()};
+ if(navigator.share)navigator.share(data).catch(()=>{});
+ else copy(url.toString(),'공유 링크를 복사했습니다.');
+}
+/** SOFTM-LIST-SHARE END */
 function multiFilterSet(type){return type==='grade'?gradeFilters:type==='score'?scoreFilters:confidenceFilters}
 function syncMultiFilterButtons(type){const set=multiFilterSet(type);document.querySelectorAll(`[data-filter="${type}"]`).forEach(b=>{const active=b.dataset.value==='all'?set.size===0:set.has(b.dataset.value);b.classList.toggle('active',active);b.setAttribute('aria-pressed',active?'true':'false')})}
 /** SOFTM-SEARCH-FEEDBACK START 날짜:20260904 : 상세조건 변경의 실제 목록·지도 완료를 공용 알림으로 반환 */
@@ -1642,7 +1669,7 @@ function bindDetailClose(){
   closeDetail();
  };
 }
-function bindEvents(){$('province').onchange=()=>{updateCities();searchByControls()};$('city').onchange=searchByControls;$('searchBtn').onclick=()=>searchByControls(true);$('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();searchByControls(true)}};$('sort').onchange=applySort;$('vacancyOnly').onchange=e=>void toggleVacancyFilter(e.target.checked);$('compareClose').onclick=closeCompare;$('compareExcel').onclick=downloadCompareExcel;$('compareLayer').onclick=e=>{if(e.target===$('compareLayer'))closeCompare()};$('shareBtn').onclick=shareState;$('locateBtn').onclick=()=>useCurrentLocation(false,true);$('zoomInBtn').onclick=()=>mapReady&&map.setZoom(Math.min(19,map.getZoom()+1),true);$('zoomOutBtn').onclick=()=>mapReady&&map.setZoom(Math.max(7,map.getZoom()-1),true);bindDetailClose();document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>toggleMultiFilter(b.dataset.filter,b.dataset.value));document.addEventListener('keydown',closePopupOnEscape)} // SOFTM-VACANCY-FILTER 날짜:20261205 : 상단 일괄표시 체크 대신 남은자리 검색 스위치 연결 // SOFTM-SEARCH-MAP-SCROLL 날짜:20260907 : 조회 버튼과 Enter 완료 후에만 결과 지도로 이동 // SOFTM-POPUP-ESC 날짜:20260904 : 비교표뿐 아니라 기관 상세도 Esc로 닫을 수 있도록 연결 // SOFTM-BASKET-ROUTE 날짜:20260904 : 방문 경로 대상을 비교함 순서로 통일 // SOFTM-WORKSPACE 날짜:20260905 : 담은 기관의 상세 선택과 검색 체크를 분리하고 새 작업 화면을 연결
+function bindEvents(){$('province').onchange=()=>{updateCities();searchByControls()};$('city').onchange=searchByControls;$('searchBtn').onclick=()=>searchByControls(true);$('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();searchByControls(true)}};$('sort').onchange=applySort;$('vacancyOnly').onchange=e=>void toggleVacancyFilter(e.target.checked);$('compareClose').onclick=closeCompare;$('compareExcel').onclick=downloadCompareExcel;$('compareLayer').onclick=e=>{if(e.target===$('compareLayer'))closeCompare()};$('shareBtn').onclick=shareState;$('listShareBtn').onclick=shareState;$('locateBtn').onclick=()=>useCurrentLocation(false,true);$('zoomInBtn').onclick=()=>mapReady&&map.setZoom(Math.min(19,map.getZoom()+1),true);$('zoomOutBtn').onclick=()=>mapReady&&map.setZoom(Math.max(7,map.getZoom()-1),true);bindDetailClose();document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>toggleMultiFilter(b.dataset.filter,b.dataset.value));document.addEventListener('keydown',closePopupOnEscape)} // SOFTM-VACANCY-FILTER 날짜:20261205 : 상단 일괄표시 체크 대신 남은자리 검색 스위치 연결 // SOFTM-SEARCH-MAP-SCROLL 날짜:20260907 : 조회 버튼과 Enter 완료 후에만 결과 지도로 이동 // SOFTM-POPUP-ESC 날짜:20260904 : 비교표뿐 아니라 기관 상세도 Esc로 닫을 수 있도록 연결 // SOFTM-BASKET-ROUTE 날짜:20260904 : 방문 경로 대상을 비교함 순서로 통일 // SOFTM-WORKSPACE 날짜:20260905 : 담은 기관의 상세 선택과 검색 체크를 분리하고 새 작업 화면을 연결
 /** SOFTM-PHOTO-SELECT START 날짜:20260910 : 같은 이름의 기관을 잘못 열지 않고 사진에서 고른 기관기호로 최초 진입 */
 let initialPhotoEntry=null,initialPhotoVersion=-1,initialPhotoBrowse=false;
 function preparePhotoInstitution(){
