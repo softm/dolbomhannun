@@ -37,3 +37,13 @@ test('institution selection follows the selected membership to the portal',()=>{
  assert.ok(portal.includes("selectedId!==null&&!institution"));
  assert.doesNotMatch(portal,/firstApprovedInstitution/);
 });
+
+test('portal changes the selected institution directly and protects unsaved edits',()=>{
+ const html=read('institution-portal.html'),portal=read('institution-portal.mjs');
+ assert.match(html,/for="portalInstitution">관리할 기관/);
+ assert.match(portal,/memberApi\('\/api\/institution-inbox'\)/);
+ assert.ok(portal.includes("url.searchParams.set('institutionId',next)"));
+ assert.ok(portal.includes('if(hasDraft()&&!window.confirm('));
+ assert.ok(portal.includes('location.replace(url.href)'));
+ assert.doesNotMatch(portal,/location\.replace\(back\.href\)/);
+});
