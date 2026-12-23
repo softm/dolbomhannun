@@ -2,10 +2,12 @@
 export function matchLinkRequested(search, hash) {
     return new URLSearchParams(search || '').get('match') === '1' || String(hash || '') === '#match';
 }
-export function matchLinkUrl(href, open) {
+export function matchLinkUrl(href, open, needs = false) {
     const url = new URL(href);
     if (open) url.searchParams.set('match', '1');
     else url.searchParams.delete('match');
+    if (open && needs) url.searchParams.set('entry', 'needs');
+    else if (url.searchParams.get('entry') === 'needs') url.searchParams.delete('entry');
     if (url.hash === '#match') url.hash = '';
     return url;
 }
@@ -19,26 +21,30 @@ export function matchDialog(type) {
     dialog.innerHTML = '<header><div><p class="care-match-step"></p><h2 id="careMatchTitle">내 조건에 맞는 기관 찾기</h2></div><button type="button" data-match-close aria-label="질문 닫기">×</button></header><div class="care-match-dialog-body"></div><p class="care-match-status" role="status"></p><footer><button type="button" data-match-back>이전</button><button type="button" data-match-next>다음</button></footer>';
     document.body.append(dialog);
     const body = dialog.querySelector('.care-match-dialog-body');
-    function syncMatchLink(open) {
+    let opener;
+    function syncMatchLink(open, needs) {
         try {
             const href = globalThis.location?.href;
             if (!href) return;
-            const next = matchLinkUrl(href, open);
+            const next = matchLinkUrl(href, open, needs);
             if (next.href !== href) globalThis.history.replaceState(globalThis.history.state, '', next);
         } catch {}
     }
     // SOFTM-MATCH-UNIFIED 날짜:20261211 : 지도 팝업과 전체 화면이 같은 한 화면 입력·분석 기능을 사용
-    function open() {
+    function open(entry = new URLSearchParams(location.search).get('entry')) {
         if (dialog.open) return;
-        syncMatchLink(true);
+        const needs = entry === 'needs';
+        opener = document.activeElement;
+        syncMatchLink(true, needs);
+        dialog.querySelector('#careMatchTitle').textContent = needs ? '부모님 상태로 찾기' : '맞춤찾기';
         dialog.classList.add('care-match-unified');dialog.querySelector('footer').hidden=true;dialog.querySelector('.care-match-step').hidden=true;dialog.querySelector('.care-match-status').hidden=true;
-        body.replaceChildren();const frame=document.createElement('iframe');frame.title='맞춤찾기 주소와 거리 조건';frame.src=`care-analysis.html?type=${encodeURIComponent(type)}&embedded=1`;frame.allow='geolocation';body.append(frame);dialog.showModal();
+        body.replaceChildren();const frame=document.createElement('iframe');frame.title='맞춤찾기 주소와 거리 조건';frame.src=`care-analysis.html?type=${encodeURIComponent(type)}&embedded=1${needs ? '&entry=needs' : ''}`;frame.allow='geolocation';body.append(frame);dialog.showModal();
     }
     function close() { const detailDocument=body.querySelector('iframe')?.contentDocument;const comparison=detailDocument?.querySelector('#analysisFacilityDialog[open]')||detailDocument?.querySelector('#analysisComparisonDialog[open]');if(comparison){comparison.close();return;}dialog.close(); if(dialog.classList.contains('care-match-unified')){body.replaceChildren();window.dispatchEvent(new Event('pageshow'));} }
     dialog.querySelector('[data-match-close]').addEventListener('click', close);
     dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
     dialog.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
-    dialog.addEventListener('close', () => { syncMatchLink(false); document.querySelector('.care-match-start')?.focus({ preventScroll: true }); });
+    dialog.addEventListener('close', () => { syncMatchLink(false); (opener?.isConnected ? opener : document.querySelector('.care-match-start'))?.focus({ preventScroll: true }); });
     controller = { dialog, open, close };
     if (matchLinkRequested(globalThis.location?.search, globalThis.location?.hash)) open();
     return controller;

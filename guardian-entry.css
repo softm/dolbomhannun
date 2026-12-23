@@ -1,0 +1,37 @@
+#guardianEntry[hidden], .analysis-main.guardian-start > :not(#guardianEntry),
+.analysis-main:not(.guardian-start) #guardianEntry {display:none!important}
+#guardianEntry {
+    color:#143d37; display:grid; grid-template-columns:minmax(0,2fr) minmax(260px,1fr);
+    gap:20px; align-items:start; text-align:left; word-break:keep-all;
+}
+#guardianEntry section,#guardianEntry aside {
+    padding:24px; background:white; border:1px solid #dce6e3; border-radius:18px;
+}
+#guardianEntry aside {background:#f4f9f7;position:sticky;top:12px}
+#guardianEntry h2 {font-size:clamp(21px,3vw,26px);margin:12px 0;line-height:1.4}
+#guardianEntry h3 {font-size:17px;margin:0 0 10px}
+#guardianEntry p,#guardianEntry small {display:block;color:#536865;font-size:15px;margin:6px 0}
+#guardianEntry button,#guardianReview button {
+    background:white;color:#075e53;border:1px solid #c9dcd7;border-radius:12px;
+    min-height:44px;padding:10px 13px;font:inherit;font-weight:700;cursor:pointer;
+}
+#guardianEntry button:focus-visible {outline:3px solid #166cbc;outline-offset:2px}
+#guardianEntry .ge-choice {text-align:left;width:100%;padding:16px;margin:6px 0}
+#guardianEntry button[aria-pressed=true],#guardianEntry .ge-current {border-color:#309981;background:#e4f6ef}
+#guardianEntry .ge-link {border:none;background:transparent;padding:4px}
+#guardianEntry .ge-next {background:#00695e;color:white;width:100%;margin-top:12px}
+#guardianEntry fieldset {min-width:0;padding:0;margin:15px 0 0;border:none}
+#guardianEntry legend {font-weight:700;margin-bottom:5px}
+#guardianEntry .ge-options {display:flex;gap:7px;flex-wrap:wrap}
+#guardianEntry .ge-options button[aria-pressed=true]::before {content:"✓ "}
+#guardianEntry .ge-grid {display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#guardianReview {margin:0 0 12px;color:#124f45;background:#eaf6f1;border-radius:12px;padding:12px}
+#guardianReview button {margin-right:10px}
+body:not([data-analysis-step=conditions]) #guardianReview {display:none}
+@media(max-width:760px){
+    #guardianEntry {grid-template-columns:minmax(0,1fr);gap:10px}
+    #guardianEntry section,#guardianEntry aside {padding:16px}
+    #guardianEntry aside {position:static}
+    #guardianEntry .ge-grid {grid-template-columns:repeat(2,1fr)}
+    #guardianEntry .ge-options button {font-size:14px;padding:8px 10px}
+}

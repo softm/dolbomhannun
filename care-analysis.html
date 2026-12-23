@@ -10,7 +10,7 @@
 <!-- SOFTM-CARE-ANALYSIS START 날짜:20260911 : 집 주변의 선택 근거와 상담 준비를 한 화면에서 제공 -->
 <!-- SOFTM-ANALYSIS-STITCH START 날짜:20260915 : 지도와 동일한 서체와 디자인을 캐시 갱신으로 적용 -->
 <link rel="stylesheet" href="stitch-fonts.css?v=20260914-1">
-<link rel="stylesheet" href="care-theme.css"><link rel="stylesheet" href="care-analysis.css?v=20261213-unified-match1"><!-- SOFTM-ANALYSIS-SIMPLE 날짜:20261206 : 단계 안내와 설명 문구를 제거한 간결한 맞춤 찾기 화면 적용 --><link rel="stylesheet" href="care-comparison-workspace.css?v=20261213-sticky-actions1"> <!-- SOFTM-MOBILE-COMPARE 날짜:20261124 : 세 기관의 지표를 가로 잘림 없이 한 화면에 표시 --><!-- SOFTM-GUIDED-COMPARE 날짜:20261119 : 조건부터 상담 준비까지 같은 카드와 세 곳 비교표를 적용 --><!-- SOFTM-ANALYSIS-STITCH END -->
+<link rel="stylesheet" href="guardian-entry.css?v=20261224-guardian1"><link rel="stylesheet" href="care-theme.css"><link rel="stylesheet" href="care-analysis.css?v=20261213-unified-match1"><!-- SOFTM-ANALYSIS-SIMPLE 날짜:20261206 : 단계 안내와 설명 문구를 제거한 간결한 맞춤 찾기 화면 적용 --><link rel="stylesheet" href="care-comparison-workspace.css?v=20261213-sticky-actions1"> <!-- SOFTM-MOBILE-COMPARE 날짜:20261124 : 세 기관의 지표를 가로 잘림 없이 한 화면에 표시 --><!-- SOFTM-GUIDED-COMPARE 날짜:20261119 : 조건부터 상담 준비까지 같은 카드와 세 곳 비교표를 적용 --><!-- SOFTM-ANALYSIS-STITCH END -->
 <link rel="stylesheet" href="care-photos.css?v=20260911-gallery1"><link rel="stylesheet" href="photo-viewer.css?v=20260904-2">
 <script src="care-data.js" defer></script><script src="advanced-search.js" defer></script>
 <script src="region-bounds.js" defer></script><script src="viewport-regions.js" defer></script>
@@ -20,7 +20,7 @@
 <script src="map-experience.js?v=20261221-match-link1" defer></script><script src="photo-viewer.js?v=20261211-error-report1" defer></script>
 <script src="care-compare-evidence.js?v=20261118-policy1" defer></script><script src="care-comparison-workspace.js?v=20261213-sticky-actions1" defer></script><script src="care-basket-share.js?v=20261119-guide1" defer></script><!-- SOFTM-INDEPENDENT-DETAIL 날짜:20261122 : 비교표의 상세 행동도 독립 화면으로 연결 -->
 <script src="care-list-view.js?v=20261223-share-view1" defer></script>
-<script type="module" src="care-analysis.js?v=20261223-metric-popup1"></script> <!-- SOFTM-ANALYSIS-SIMPLE 날짜:20261206 : 맞춤 찾기의 설명 요소를 제거한 최신 동작 적용 -->
+<script type="module" src="care-analysis.js?v=20261224-guardian1"></script> <!-- SOFTM-ANALYSIS-SIMPLE 날짜:20261206 : 맞춤 찾기의 설명 요소를 제거한 최신 동작 적용 -->
 <!-- SOFTM-CARE-ANALYSIS END -->
 <!-- SOFTM-BRAND-ICON START 날짜:20260913 : 모든 진입 페이지의 탭과 홈 화면 아이콘을 같은 브랜드로 연결 -->
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 64x64">
@@ -44,6 +44,7 @@
 <!-- SOFTM-GUIDED-COMPARE START 날짜:20261119 : 검색보다 선택 근거를 먼저 준비하도록 조건·후보·비교·상담의 네 단계를 한 흐름으로 제공 -->
 <header class="analysis-top"><a href="index.html" class="analysis-brand"><img class="analysis-brand-mark" src="assets/brand/dolbom-hannun-icon-20261122-tight.png" width="36" height="36" alt=""><span>돌봄한눈<small>가족을 위한 기관 선택 안내</small></span></a><nav aria-label="주요 메뉴"><a href="index.html?type=daycare" id="analysisMap">지도에서 찾기</a><a href="about.html">서비스 소개</a></nav></header><!-- SOFTM-BRAND-TIGHT 날짜:20261122 : 맞춤찾기도 여백을 줄인 공통 로고를 표시 -->
 <main class="analysis-main">
+<section id="guardianEntry" hidden aria-label="맞춤찾기 시작"></section>
 
 <section class="analysis-condition-layout" id="analysisConditionStage" aria-labelledby="analysisConditionTitle">
 <div class="analysis-condition-card"><header><h2 id="analysisConditionTitle" tabindex="-1">맞춤찾기</h2></header>

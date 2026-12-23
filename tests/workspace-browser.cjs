@@ -20,7 +20,7 @@ const server=http.createServer((req,res)=>{
  const browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{})});
  try{await Promise.all([466,1440].map(async width=>{
   const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
-  let remote=structuredClone(saved),revision=1,requests=[],conflicts=0;
+  let remote=structuredClone(saved),revision=1,requests=[],conflicts=0,profileWrites=0;
   await context.addInitScript(({conditions})=>{
    if(!sessionStorage.getItem('careWorkspaceOwner')){
     sessionStorage.setItem('careWorkspaceOwner','test-member');
@@ -35,6 +35,7 @@ const server=http.createServer((req,res)=>{
     const headers={'access-control-allow-origin':origin,'access-control-allow-credentials':'true','access-control-allow-headers':req.headers()['access-control-request-headers']||'content-type,x-csrf-token,if-match','access-control-allow-methods':'GET,PUT,POST,OPTIONS'};
     if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
     if(u.pathname==='/api/auth/session')return route.fulfill({json:{data:{user:{id:'test-member',kind:'personal',onboarding:'complete',name:'테스트'},csrf:'test'}},headers});
+    if(u.pathname==='/api/me/care-recipient'&&req.method()!=='GET')profileWrites++;
     if(u.pathname==='/api/me/care-recipient')return route.fulfill({json:{data:{guardian:{userId:'test-member'},profile:null}},headers});
     if(u.pathname==='/api/me/workspace'){
      requests.push({method:req.method(),frame:req.frame().parentFrame()?'iframe':'top'});
@@ -54,10 +55,18 @@ const server=http.createServer((req,res)=>{
   try{
    await page.goto(origin+'/index.html?type=facility&mode=list&match=1');
    const frame=page.frameLocator('#careMatchDialog iframe');const address=frame.locator('#analysisAddress');
+   await frame.getByRole('button',{name:/계속하기/}).click({timeout:20000});
    await address.waitFor({state:'visible',timeout:20000});
    await page.waitForFunction(()=>document.querySelector('#hcCommonAccountSlot'));
    await page.waitForTimeout(1300);
    assert.deepEqual(requests,[{method:'GET',frame:'top'}],'initial load');
+   for(let cycle=0;cycle<5;cycle++){
+    await page.locator('#careMatchDialog [data-match-close]').click();
+    await page.waitForFunction(()=>!document.querySelector('#careMatchDialog').open && !new URLSearchParams(location.search).has('match'));
+    await page.locator('#hcPrimaryNav a[href^="care-analysis"]').dispatchEvent('click');
+    await frame.getByRole('button',{name:/계속하기/}).click({timeout:5000});
+    await address.waitFor({state:'visible',timeout:5000});
+   }
    const idleMs=Number(process.env.WORKSPACE_IDLE_MS||60000);
    await page.waitForTimeout(idleMs);
    assert.equal(requests.length,1,'no idle requests');
@@ -78,6 +87,51 @@ const server=http.createServer((req,res)=>{
    await page.locator('#careMatchDialog [data-match-close]').click();
    await page.waitForTimeout(650);
    assert.equal(requests.length,9,'closing popup causes no extra requests');
+   const badgeValues=await page.evaluate(()=>{
+    const original=window.CareMapExperience;
+    try{
+     return [0,1,6,12,0].map(count=>{
+      window.CareMapExperience={...original,rows:()=>Array(count)};
+      window.dispatchEvent(new Event('care:basket-count'));
+      const badge=document.querySelector('#hcPrimaryNav .guardian-count');
+      return badge.hidden?'':badge.textContent;
+     });
+    }finally{window.CareMapExperience=original;}
+   });
+   assert.deepEqual(badgeValues,['','1','6','12','']);
+   if(width<1000){
+    // Mount the real dock without requiring the external map SDK.
+    await page.evaluate(()=>{
+     document.body.dataset.careMode='map';
+     document.body.classList.add('care-map-focus');
+     if(!document.querySelector('.care-mobile-focus')){
+      window.CareMobileFocus.mount({card:document.querySelector('.map-card'),config:{resize(){},overlayOpen:()=>false,results(){}},enter(){},leave(){}}).enter();
+     }else{
+      document.body.classList.add('care-mobile-focus-active');
+      document.querySelector('.care-mobile-focus').hidden=false;
+     }
+    });
+    await page.locator('.care-mobile-focus-dock [data-needs-entry]').click({timeout:4000});
+   }else await page.locator('.care-needs-entry').click({timeout:4000});
+   const press=key=>frame.locator('#guardianEntry [data-go="'+key+'"]').click({timeout:5000});
+   await press('types');
+   assert.equal(await frame.locator('.ge-grid button').count(),9);
+   await press('daycare');
+   for(const item of ['실내 부축','송영 필수'])await frame.locator('[data-answer="'+item+'"]').click();
+   await press('types');
+   await press('home-care');
+   await press('search');
+   const review=await frame.locator('#guardianReview').innerText();
+   assert.match(review,/실내 부축/);
+   assert.doesNotMatch(review,/송영 필수/);
+   await frame.locator('[data-go=edit]').click();
+   await press('back');
+   await frame.locator('.ge-grid').waitFor({state:'visible'});
+   await press('guide');
+   await press('daycare');
+   assert.equal(await frame.locator('[data-answer="송영 필수"]').getAttribute('aria-pressed'),'true');
+   assert.equal(profileWrites,0);
+   assert.equal(requests.length,9);
    assert.deepEqual(errors,[]);
    console.log('PASS',width,'px',JSON.stringify(requests));
   }finally{await context.close();}

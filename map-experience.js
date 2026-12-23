@@ -255,6 +255,7 @@
         const selected = rows();
         const displayed = workspace==='saved'&&savedVisibleRows ? [...savedVisibleRows,...selected.filter(row=>!savedVisibleRows.some(item=>String(item.i)===String(row.i)))] : selected;
         tabs.querySelector('[data-saved-count]').textContent = selected.length;
+        root.dispatchEvent(new Event('care:basket-count'));
         document.querySelectorAll('[data-popup-saved-count]').forEach(node => { node.textContent = selected.length; }); // SOFTM-INFO-SHEET 날짜:20260917 : 팝업에서 담은 결과와 바로가기 기관 수를 즉시 연결
         bar.querySelector('.care-basket-count').textContent = `${selected.length}곳`;
         bar.querySelectorAll('[data-basket-open]').forEach(button=>{button.disabled=selected.length<2;}); // SOFTM-GUIDED-COMPARE 날짜:20261119 : 비교가 의미 있는 두 곳부터 세 곳 선택 화면을 열도록 안내
@@ -1110,7 +1111,7 @@
         options = config; rowById = new Map(allRows().map(row => [String(row.i), row]));
         /** SOFTM-CARE-MATCH START 날짜:20260910 : 공용 질문 흐름이 준비되지 않아도 기존 지도는 계속 사용할 수 있게 독립 초기화 */
         if (options.match) {
-            const connect = (attempt = 0) => import(`./care-match.js?v=20261221-first1&attempt=${attempt}`).then(module => { // SOFTM-MATCH-LINK 날짜:20261221 : 주소의 match=1 링크로 맞춤찾기 팝업을 바로 열 수 있게 새 모듈을 받음
+            const connect = (attempt = 0) => import(`./care-match.js?v=20261224-guardian1&attempt=${attempt}`).then(module => { // SOFTM-MATCH-LINK 날짜:20261221 : 주소의 match=1 링크로 맞춤찾기 팝업을 바로 열 수 있게 새 모듈을 받음
                 matchController = module.mount({ ...options.match, type: options.type, allRows, onChange: updateInsights });
             }).catch(() => {
                 if (document.querySelector('.care-match-load-retry')) return;

@@ -38,3 +38,18 @@ if (location.hash === '#careSavedPanel') {
     openSaved();
 }
 /** SOFTM-CARE-ANALYSIS END */
+
+// Both map controls share the existing dialog, even before the map data finishes loading.
+document.addEventListener('click', async event => {
+    const trigger = event.target.closest('[data-needs-entry]');
+    if (!trigger) return;
+    const type = new URLSearchParams(location.search).get('type') || 'daycare';
+    try {
+        const { matchDialog } = await import('./care-match-dialog.js?v=20261224-guardian1');
+        matchDialog(type).open('needs');
+    } catch {
+        const fallback = new URL('care-analysis.html', location.href);
+        fallback.search = new URLSearchParams({type, entry:'needs'});
+        location.assign(fallback);
+    }
+});
