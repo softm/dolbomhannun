@@ -99,7 +99,7 @@
    }},{rootMargin:'100px'});
    const scan=()=>document.querySelectorAll('.care-list-cost[data-cost-key]:not([data-cost-loaded]):not([data-cost-observed])').forEach(node=>{node.dataset.costObserved='true';observer.observe(node)});
    const start=()=>{scan();new MutationObserver(scan).observe(document.body,{subtree:true,childList:true})};if(document.body)start();else document.addEventListener('DOMContentLoaded',start,{once:true});
-   document.addEventListener('click',event=>{if(event.target.closest('.care-cost-details'))event.stopPropagation()},true);
+   document.addEventListener('click',event=>{if(event.target.closest('.care-cost-details')&&!event.target.closest('[data-list-summary]'))event.stopPropagation()},true);
    root.addEventListener('care:cost-conditions',event=>{liveConditions.set(event.detail.type,event.detail.state);document.querySelectorAll('.care-list-cost[data-cost-key]').forEach(node=>{const info=records.get(node.dataset.costKey);if(info?.service===event.detail.type)node.outerHTML=renderCell(build(info.service,info.row));});});
    root.addEventListener('care:guest-cost',()=>document.querySelectorAll('.care-list-cost[data-cost-key]').forEach(node=>{const info=records.get(node.dataset.costKey);if(info)node.outerHTML=renderCell(build(info.service,info.row));}));
   }

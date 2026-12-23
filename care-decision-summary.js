@@ -195,7 +195,7 @@
     }
     /** SOFTM-DETAIL-EVALUATION END */
     function renderList(row, type, options = {}) {
-        if (typeof document !== 'undefined') void import('./care-list-summary.mjs?v=20261223-expansion1').then(module => module.observeListSummaries()).catch(() => {});
+        if (typeof document !== 'undefined') void import('./care-list-summary.mjs?v=20261223-metric-popup1').then(module => module.observeListSummaries()).catch(() => {});
         const data = escape(JSON.stringify({ row, type }));
         return `<section class="care-list-summary" data-list-summary="${data}" aria-label="${escape(row.n)} 기본 요약"><div data-list-badges></div><div data-list-metrics>${render(row, type, { ...options, showNote: false, showListScore: true })}</div></section>`;
     }

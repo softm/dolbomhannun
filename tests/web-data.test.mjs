@@ -81,15 +81,67 @@ test('all list view modes survive sharing and take priority over recipients loca
  assert.equal(readListView('https://dolbomhannun.kr/?mode=map&listView=rows','cards'),'cards');
  assert.equal(shareSearch({list:false,view:'rows'}).url.searchParams.has('listView'),false);
 });
-test('expanded metric panel has visible state, a heading and close control, restores only original content and reveals heading',()=>{
+test('metric popup uses the common dialog and intercepts the metric without expanding the card',()=>{
  const source=readFileSync('care-list-summary.mjs','utf8');
  const css=readFileSync('care-list-summary.css','utf8');
- assert.match(css,/content:'펼치기 ↓'/);
- assert.match(css,/content:'접기 ↑'/);
- assert.match(css,/\[open\]>summary\s*\{/);
- assert.match(source,/title.textContent = label \+ ' 상세'/);
- assert.match(source,/close.addEventListener\('click'/);
- assert.match(source,/details.open = false;\s*summary.focus\(\{ preventScroll: true \}\);\s*restoreListDetails\(host\)/);
- assert.match(source,/filter\(node => node !== active.header\)/);
- assert.match(source,/header.scrollIntoView\(\{block:'nearest'/);
+ assert.match(source,/metricDialog.className = 'hc-dialog care-list-metric-dialog'/);
+ assert.match(source,/event.preventDefault\(\);\s*event.stopPropagation\(\);\s*openMetricDialog\(node, details\)/);
+ assert.match(source,/details.open = false/);
+ assert.match(source,/aria-haspopup', 'dialog'/);
+ assert.match(source,/dialog.showModal\(\)/);
+ assert.doesNotMatch(source,/scrollIntoView|care-list-expanded-panel/);
+ assert.doesNotMatch(css,/content:'(?:펼치기|접기)/);
+ assert.match(css,/position:fixed; inset:0; margin:auto/);
+ assert.match(readFileSync('care-cost-preview.js','utf8'),/!event.target.closest\('\[data-list-summary\]'\)/);
+});
+
+test('metric popup reuses original contents, restores trigger focus without scrolling and does not restore stale data',()=>{
+ const source=readFileSync('care-list-summary.mjs','utf8');
+ const section=source.slice(source.indexOf('const metricDetailsSelector'),source.indexOf('function compactMetrics'));
+ function element(){
+  return {childNodes:[],attributes:{},events:{},isConnected:true,open:false,
+   append(...nodes){for(const n of nodes){if(n.parentElement)n.parentElement.childNodes=n.parentElement.childNodes.filter(c=>c!==n);n.parentElement=this;this.childNodes.push(n);}},
+   replaceChildren(...nodes){this.childNodes.forEach(n=>n.parentElement=null);this.childNodes=[];this.append(...nodes);},
+   setAttribute(k,v){this.attributes[k]=v;},removeAttribute(k){delete this.attributes[k];},
+   addEventListener(k,v){this.events[k]=v;},focus(options){this.focusOptions=options;}
+  };
+ }
+ const dialog=element(),fields=new Map();
+ dialog.querySelector=selector=>{if(!fields.has(selector))fields.set(selector,element());return fields.get(selector);};
+ dialog.showModal=()=>{dialog.open=true;};
+ dialog.close=()=>{dialog.open=false;};
+ dialog.getBoundingClientRect=()=>({left:10,right:110,top:10,bottom:110});
+ const context=vm.createContext({document:{createElement:()=>dialog,body:element()}});
+ vm.runInContext(section+'\nglobalThis.metricTest={openMetricDialog,closeMetricDialog,cleanListDetails};',context);
+ const host={isConnected:true,dataset:{listSummary:JSON.stringify({row:{n:'행복센터'}})}};
+ const details=element(),summary=element(),content=element();
+ details.matches=()=>true;details.querySelector=()=>summary;details.append(summary,content);
+ summary.querySelector=selector=>selector.includes('span')?{textContent:'월 예상 비용'}:{textContent:'37만원'};
+ const {openMetricDialog,cleanListDetails}=context.metricTest;
+ openMetricDialog(host,details);
+ assert.equal(details.open,false);
+ assert.equal(dialog.open,true);
+ assert.equal(details.childNodes.length,1);
+ assert.equal(fields.get('[data-metric-content]').childNodes[0],content);
+ assert.equal(fields.get('#careListMetricTitle').textContent,'월 예상 비용 상세');
+ assert.equal(fields.get('[data-metric-institution]').textContent,'행복센터');
+ fields.get('[data-metric-close]').events.click();
+ assert.equal(dialog.open,false);
+ assert.equal(details.childNodes[1],content);
+ assert.equal(summary.focusOptions.preventScroll,true);
+ openMetricDialog(host,details);
+ dialog.events.cancel({preventDefault(){}});
+ assert.equal(details.childNodes[1],content);
+ openMetricDialog(host,details);
+ dialog.events.click({target:dialog,clientX:50,clientY:50});
+ assert.equal(dialog.open,true);
+ dialog.events.click({target:dialog,clientX:1,clientY:1});
+ assert.equal(dialog.open,false);
+ assert.equal(details.childNodes[1],content);
+ openMetricDialog(host,details);
+ const latest=element();details.append(latest);
+ cleanListDetails();
+ assert.equal(dialog.open,false);
+ assert.equal(details.childNodes.length,2);
+ assert.equal(details.childNodes[1],latest);
 });
