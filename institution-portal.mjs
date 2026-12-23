@@ -340,6 +340,60 @@ async function mountPortal() {
     function acceptedAgreement(institution) {
         return hasCurrentPilotAgreement(institution);
     }
+    const picker=$('portalInstitution');
+    let savedProfile='', pickerRevision=0;
+    function profileSnapshot(){
+        return JSON.stringify([...new FormData($('profileForm'))]);
+    }
+    function hasDraft(){
+        return state.conflict || state.photoDirty || $('photoFiles').files.length>0 ||
+            (state.canEdit && savedProfile && savedProfile!==profileSnapshot()) ||
+            Boolean($('serviceFactsEditor').querySelector('form[data-edited], [data-confirm-key]:checked')) ||
+            (!$('agreementPanel').hidden && Boolean($('agreementForm').querySelector('input:checked')));
+    }
+    $('serviceFactsEditor').addEventListener('input',event=>{
+        const form=event.target.closest('form');
+        if(form && !event.target.matches('[data-confirm-key]'))form.dataset.edited='true';
+    });
+    picker.onchange=()=>{
+        const next=picker.value;
+        const previous=state.institution?.id || selectedId;
+        picker.value=Array.from(picker.options).some(option=>option.value===previous)?previous:'';
+        if(operator || !INSTITUTION_ID.test(next) || next===picker.value)return;
+        if(state.profileBusy || state.photoBusy || $('reloadWorkspaceButton').disabled ||
+           $('agreementForm').querySelector('button[type=submit]').disabled ||
+           $('serviceFactsEditor').querySelector('button:disabled:not([data-reload])')?.form?.dataset.saving){
+            setGlobal('처리가 끝난 뒤 기관을 변경해 주세요.','error');return;
+        }
+        if(hasDraft()&&!window.confirm('저장하지 않은 변경사항이 사라집니다. 다른 기관으로 이동하시겠습니까?'))return;
+        const url=new URL(previewPage('institution-portal.html'));
+        url.searchParams.set('institutionId',next);
+        window.removeEventListener('beforeunload',warnUnsavedPhotos);
+        // A fresh document keeps outstanding requests and edits bound to the old institution.
+        location.replace(url.href);
+    };
+    async function loadPicker(available){
+        const revision=++pickerRevision;
+        const uid=client.currentUser?.uid;
+        picker.disabled=true;
+        try{
+            const rows=available??await memberApi('/api/institution-inbox');
+            if(revision!==pickerRevision||!uid||client.currentUser?.uid!==uid)return;
+            const options=rows.filter(row=>INSTITUTION_ID.test(row.id)&&row.status!=='suspended');
+            const placeholder=new Option(options.length?'기관을 선택해 주세요':'승인된 기관이 없습니다','');
+            placeholder.disabled=true;
+            picker.replaceChildren(placeholder);
+            for(const row of options){
+                const label=row.name||row.institutionName||'기관';
+                picker.add(new Option(/^\d{11}$/.test(row.id)?label+' · '+row.id:label,row.id));
+            }
+            const active=selectedId??(options.length===1?options[0].id:'');
+            picker.value=options.some(row=>row.id===active)?active:'';
+            picker.disabled=!options.length;
+        }catch{
+            if(revision===pickerRevision)picker.replaceChildren(new Option('기관 목록을 불러오지 못했습니다. 새로고침해 주세요.',''));
+        }
+    }
     function selectionRequired(message) {
         show('claimPendingPanel');
         $('claimPendingTitle').textContent='관리할 기관을 선택해 주세요';
@@ -361,14 +415,19 @@ async function mountPortal() {
                 show('workspace');await loadWorkspace(institution);return;
             }
             const back=$('chooseInstitution');
-            back.hidden=false;
+            $('institutionSwitcher').hidden=false;
+            if(selectedId!==null)void loadPicker();
             back.href=previewPage('care-mypage.html?tab=inbox');
             if(selectedId!==null&&!INSTITUTION_ID.test(selectedId))return selectionRequired('올바른 기관을 선택해 주세요.');
             const data=await client.request(myInstitutionsPath(selectedId));
             const approved=(data?.institutions||[]).filter(row=>INSTITUTION_ID.test(row.id)&&row.status!=='suspended');
-            if(selectedId===null&&approved.length>1){
-                location.replace(back.href);
-                return;
+            if(selectedId===null){
+                await loadPicker(approved);
+                if(approved.length>1){
+                    show(null);
+                    setGlobal('위 목록에서 관리할 기관을 선택해 주세요.');
+                    return;
+                }
             }
             const institution=selectedId===null?approved[0]:approved.find(row=>row.id===selectedId);
             if(selectedId!==null&&!institution)return selectionRequired('선택한 기관의 승인 상태를 확인해 주세요.');
@@ -380,6 +439,7 @@ async function mountPortal() {
                 setGlobal('기관 연결 신청을 확인하고 있습니다.');
                 return;
             }
+            try{sessionStorage.setItem('careInstitution:'+client.currentUser.uid,institution.id);}catch{}
             back.href=previewPage('care-mypage.html?tab=inbox&institutionId='+encodeURIComponent(institution.id));
             document.querySelector('.portal-header-actions a').href=back.href;
             $('agreementTitle').textContent=institution.name+' · 무료 시범운영 범위를 확인해 주세요';
@@ -391,7 +451,7 @@ async function mountPortal() {
             await loadWorkspace(institution);
         } catch (error) {
             if (error.status === 401) { showAuth(); setGlobal('로그인이 만료됐습니다. 다시 로그인해 주세요.', 'error'); return; }
-            if (!operator&&selectedId!==null&&[403,404].includes(error.status))return selectionRequired('선택한 기관의 관리 권한이 없습니다. 마이페이지에서 승인된 기관을 선택해 주세요.');
+            if (!operator&&selectedId!==null&&[403,404].includes(error.status))return selectionRequired('선택한 기관의 관리 권한이 없습니다. 위 목록에서 다른 기관을 선택해 주세요.');
             if (!operator&&(error.status === 404 || error.code === 'claim_required')) { location.href='institution-signup.html'; return; }
             showAuth(); setGlobal(error.message, 'error');
         }
@@ -432,6 +492,7 @@ async function mountPortal() {
         fillProfile(state.profile);
         setPublishStatus(data.status || 'draft');
         applyAccessMode();
+        savedProfile=profileSnapshot();
         renderPhotos();
         updatePhotoDraftStatus();
         formStatus('photoSaveStatus');
@@ -510,8 +571,10 @@ async function mountPortal() {
     }
     async function saveProfile({ announce = true } = {}) {
         const payload = collectProfile();
+        const submittedProfile=profileSnapshot();
         const data = await mutate(`/api/institutions/${state.institution.id}/profile`, { method: 'PUT', body: payload });
         state.profile = { ...(data.profile || payload), programs: Array.isArray(data.programs) ? data.programs : payload.programs };
+        savedProfile=submittedProfile;
         // 운영정보 저장 응답의 사진 목록으로 사진 탭의 미저장 편집 내용을 덮어쓰지 않는다.
         setPublishStatus(data.status || 'draft');
         if (announce) formStatus('profileStatus', '운영정보를 임시 저장했습니다.', 'success');
