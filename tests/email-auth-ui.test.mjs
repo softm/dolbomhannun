@@ -55,3 +55,11 @@ test('My Page links directly to account security settings and the target scrolls
  assert.match(mypage,/회원정보·계정 보안 설정/);
  assert.match(emailAuth,/location\.hash==='#emailAuthSection'\)section\.scrollIntoView/);
 });
+
+test('all email requests validate empty, whitespace and malformed input before the API; responses stay neutral',()=>{
+ assert.match(emailAuth,/const address=email\.value\.trim\(\)/);
+ assert.ok(emailAuth.includes('이메일을 입력해 주세요.'));
+ assert.ok(emailAuth.includes('올바른 이메일 주소를 입력해 주세요.'));
+ assert.ok(emailAuth.indexOf('if(!validate(form,requestFields))return;')<emailAuth.indexOf('await request(identity(form,identityNames))'));
+ assert.equal((emailAuth.match(/입력 정보가 인증 조건에 맞으면 인증번호가 전송됩니다\./g)||[]).length,2);
+});
