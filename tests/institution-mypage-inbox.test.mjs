@@ -27,3 +27,13 @@ test('institution inbox is first and defaults to inbox unless share explicitly s
  assert.match(js,/const defaultTab=\(\)=>isAdmin\(\)\?'institutions':institutionMember\(\)\?'inbox':'records'/);
  assert.match(html,/id="inboxUnread"/);assert.match(html,/id="inboxTotal"/);
 });
+
+test('institution selection follows the selected membership to the portal',()=>{
+ const html=read('care-mypage.html'),inbox=read('institution-inbox.mjs'),portal=read('institution-portal.mjs');
+ assert.match(html,/institution-signup\.html\?add=1/);
+ assert.match(html,/관리할 기관<select id="inboxInstitution"/);
+ assert.ok(inbox.includes("institution-portal.html?institutionId='+encodeURIComponent(id)"));
+ assert.ok(portal.includes("approved.find(row=>row.id===selectedId)"));
+ assert.ok(portal.includes("selectedId!==null&&!institution"));
+ assert.doesNotMatch(portal,/firstApprovedInstitution/);
+});

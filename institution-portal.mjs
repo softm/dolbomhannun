@@ -1,6 +1,6 @@
 import {registrationDetailUrl} from './care-registration-link.mjs';
 import {mountFactsEditor} from './care-service-facts-editor.mjs'; // SOFTM-KEY 날짜:20261121 : 승인된 기관 관리에 항목별 운영정보 연결
-import { api as memberApi, refreshSession, currentSession, logout as memberLogout } from './care-member-api.mjs'; // SOFTM-MEMBERS 날짜:20261120 : 기관 관리의 인증을 전용 회원 서비스로 연결
+import { previewPage, api as memberApi, refreshSession, currentSession, logout as memberLogout } from './care-member-api.mjs'; // SOFTM-MEMBERS 날짜:20261120 : 기관 관리의 인증을 전용 회원 서비스로 연결
 /** SOFTM-INSTITUTION-PORTAL START 날짜:20261118 : 공통 계정의 단기 PKCE 세션으로 승인된 기관만 운영정보·사진·집계를 관리 */
 export const INSTITUTION_API_BASE = 'https://softm-homecare-pilot.softm.workers.dev';
 export const ACCOUNT_API_BASE = 'https://softm-hannun-account.softm.workers.dev';
@@ -285,6 +285,8 @@ if (browser) void mountPortal();
 async function mountPortal() {
     const $ = id => document.getElementById(id);
     const params=new URLSearchParams(location.search),operator=params.has('manageInstitution'),operatorId=params.get('manageInstitution')||'',operatorPath='/api/admin/institution-content/'+encodeURIComponent(operatorId);
+    const selectedId=operator?null:params.get('institutionId');
+    const myInstitutionsPath=id=>'/api/institutions/me'+(id===null?'':'?institutionId='+encodeURIComponent(id));
     const operatorRequest=(path,options)=>{
         if(!operator)return memberApi(path,options);
         const match=path.match(/^\/api\/institutions\/([^/]+)(.*)$/);
@@ -294,7 +296,7 @@ async function mountPortal() {
     const client = {
         get currentUser(){const session=currentSession(),user=session?.user;return operator?(session?.isAdmin&&user?.id?{uid:user.id}:null):user?.kind==='institution'&&user.onboarding==='complete'?{uid:user.id}:null;},
         request:operatorRequest,fetchBlob:path=>operatorRequest(path,{blob:true}),
-        login:async()=>{location.href=operator?'care-account.html?admin=1&kind=admin&return='+encodeURIComponent(location.pathname+location.search):'care-account.html?return=institution-portal.html';},
+        login:async()=>{location.href=operator?'care-account.html?admin=1&kind=admin&return='+encodeURIComponent(location.pathname+location.search):'care-account.html?kind=institution&return='+encodeURIComponent(location.pathname+location.search);},
         logout:memberLogout
     };
     try { await refreshSession(); } catch { /* 로그인 화면에서 연결 오류를 다시 안내합니다. */ }
@@ -338,11 +340,11 @@ async function mountPortal() {
     function acceptedAgreement(institution) {
         return hasCurrentPilotAgreement(institution);
     }
-    function firstApprovedInstitution(data) {
-        const institutions = Array.isArray(data?.institutions) ? data.institutions : [];
-        return institutions.find(institution => INSTITUTION_ID.test(String(institution?.id || '')) && institution?.membership?.approvedAt)
-            || institutions.find(institution => INSTITUTION_ID.test(String(institution?.id || '')))
-            || null;
+    function selectionRequired(message) {
+        show('claimPendingPanel');
+        $('claimPendingTitle').textContent='관리할 기관을 선택해 주세요';
+        $('claimPendingText').textContent=message;
+        setGlobal(message,'error');
     }
     async function loadMe() {
         if (!client.currentUser) { showAuth(); return; }
@@ -358,8 +360,18 @@ async function mountPortal() {
                 state.institution=institution;state.membership={role:'editor'};
                 show('workspace');await loadWorkspace(institution);return;
             }
-            const data = await client.request('/api/institutions/me');
-            const institution = firstApprovedInstitution(data);
+            const back=$('chooseInstitution');
+            back.hidden=false;
+            back.href=previewPage('care-mypage.html?tab=inbox');
+            if(selectedId!==null&&!INSTITUTION_ID.test(selectedId))return selectionRequired('올바른 기관을 선택해 주세요.');
+            const data=await client.request(myInstitutionsPath(selectedId));
+            const approved=(data?.institutions||[]).filter(row=>INSTITUTION_ID.test(row.id)&&row.status!=='suspended');
+            if(selectedId===null&&approved.length>1){
+                location.replace(back.href);
+                return;
+            }
+            const institution=selectedId===null?approved[0]:approved.find(row=>row.id===selectedId);
+            if(selectedId!==null&&!institution)return selectionRequired('선택한 기관의 승인 상태를 확인해 주세요.');
             if (!institution) {
                 const pending = Array.isArray(data?.pendingClaims) ? data.pendingClaims[0] : null;
                 if (!pending) { location.href='institution-signup.html'; return; }
@@ -368,6 +380,9 @@ async function mountPortal() {
                 setGlobal('기관 연결 신청을 확인하고 있습니다.');
                 return;
             }
+            back.href=previewPage('care-mypage.html?tab=inbox&institutionId='+encodeURIComponent(institution.id));
+            document.querySelector('.portal-header-actions a').href=back.href;
+            $('agreementTitle').textContent=institution.name+' · 무료 시범운영 범위를 확인해 주세요';
             state.membership = institution.membership || null;
             state.institution = institution;
             const access = institutionAccess(state.membership?.role, institution.status);
@@ -376,6 +391,7 @@ async function mountPortal() {
             await loadWorkspace(institution);
         } catch (error) {
             if (error.status === 401) { showAuth(); setGlobal('로그인이 만료됐습니다. 다시 로그인해 주세요.', 'error'); return; }
+            if (!operator&&selectedId!==null&&[403,404].includes(error.status))return selectionRequired('선택한 기관의 관리 권한이 없습니다. 마이페이지에서 승인된 기관을 선택해 주세요.');
             if (!operator&&(error.status === 404 || error.code === 'claim_required')) { location.href='institution-signup.html'; return; }
             showAuth(); setGlobal(error.message, 'error');
         }
@@ -802,7 +818,7 @@ async function mountPortal() {
         const button = $('reloadWorkspaceButton'); busy(button, true); setGlobal('서버 최신 기관 정보를 다시 확인하고 있습니다.');
         try {
             const institutionId = state.institution?.id;
-            const data = operator?await memberApi(operatorPath):await client.request('/api/institutions/me');
+            const data = operator?await memberApi(operatorPath):await client.request(myInstitutionsPath(institutionId));
             const institution = operator?data:(Array.isArray(data?.institutions) ? data.institutions : []).find(item => String(item?.id || '') === institutionId);
             if (!institution || contentRevision(institution) === null) throw new Error('최신 기관 정보 또는 관리 권한을 확인할 수 없습니다.');
             const access = institutionAccess(institution.membership?.role, institution.status);
