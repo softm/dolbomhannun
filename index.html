@@ -181,7 +181,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-list-cost.css?v=20261206-map-card-fit1"><!-- SOFTM-LIST-COST-STAT 날짜:20261206 : 예상 금액을 정원·인력 옆 비교 항목으로 표시 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="result-sort.css?v=20260910-1"> <!-- SOFTM-SORT-ORIGIN 날짜:20260910 : 거리 기준 위치의 적용 여부와 차이를 이전 캐시 없이 표시 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="voice-search.css?v=20260911-clear1"> <!-- SOFTM-SEARCH-CLEAR 날짜:20260911 : 검색어 지우기 버튼을 이전 캐시 없이 적용 -->
-<link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-match.css?v=20261224-guardian5"> <!-- SOFTM-BADGE-UNIFY 날짜:20261206 : 목록 특화 배지를 서비스·공석 배지와 같은 규격으로 표시 -->
+<link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-match.css?v=20261211-error-report1"> <!-- SOFTM-BADGE-UNIFY 날짜:20261206 : 목록 특화 배지를 서비스·공석 배지와 같은 규격으로 표시 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="map-experience.css?v=20261211-report-row1"> <!-- SOFTM-ROW-ACTIONS 날짜:20261206 : 목록 카드의 담기 단일 행동 적용 -->
 <!-- SOFTM-MOBILE-PULL-REFRESH START 날짜:20260910 : 내부 목록 스크롤에서도 당겨서 최신 화면을 다시 불러오도록 공용 화면을 연결 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="mobile-pull-refresh.css?v=20260910-1">
@@ -193,7 +193,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <script type="module" src="care-photos-map.js?v=20261213-saved-header-clean1"></script> <!-- SOFTM-PHOTO-DIRECT 날짜:20260930 : 목록 검색 결과에서도 사진 탐색을 바로 연결 -->
 <!-- SOFTM-CARE-ANALYSIS START 날짜:20260911 : 지도 탐색에서 집 주변의 공개정보 일괄 분석으로 연결 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-analysis.css?v=20261213-unified-match1">
-<script type="module" src="care-analysis-entry.js?v=20261224-guardian5"></script>
+<script type="module" src="care-analysis-entry.js?v=20260911-mapfirst1"></script>
 <!-- SOFTM-CARE-ANALYSIS END -->
 <!-- SOFTM-PHOTO-MAP END -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="search-tools.css?v=20260911-disclosure-button1"> <!-- SOFTM-SEARCH-TOOLS 날짜:20260911 : 목록 앞 기능을 압축한 공용 배치 적용 --> <!-- SOFTM-SEARCH-TOOLS-BUTTON 날짜:20260911 : 보조 기능 펼침 버튼과 큰 상태 아이콘을 이전 캐시 없이 적용 -->
@@ -287,7 +287,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 const directMatchEntry = new URLSearchParams(location.search).get('match') === '1' || location.hash === '#match';
 const directMatchType = directMatchEntry ? CareCategoryPicker.resolve(location.href) : null;
 if (directMatchType) {
- import('./care-match-dialog.js?v=20261224-guardian5')
+ import('./care-match-dialog.js?v=20261221-first1')
   .then(module => module.matchDialog(directMatchType))
   .catch(error => console.warn('맞춤찾기 초기 로딩 실패', error));
 }
@@ -334,7 +334,7 @@ if (directMatchType) {
    <p class="route-note">지역 선택 시 기관이 모인 곳을 확대합니다. ‘전체 위치’에서 외곽까지 확인할 수 있습니다. 지도를 움직이면 현재 화면을 자동 조회합니다.</p> <!-- SOFTM-REGION-SPACING 날짜:20260904 : 확대 화면 밖 기관도 전체 위치 버튼으로 확인할 수 있음을 안내 -->
   </div>
 <!-- SOFTM-MAP-WORDING START 날짜:20260904 : 기관 평가와 이용자 등급·비교 선택을 혼동하지 않도록 표현 -->
-  <aside class="card results"><div class="list-head"><h2>검색한 기관</h2><button type="button" id="listShareBtn" class="care-list-share-btn" aria-label="현재 목록 공유" title="목록 공유"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.2M8.7 13.3l6.6 4.2"></path></svg><span>목록 공유</span></button><select id="sort"><option value="priority">우선순위</option><option value="distance">기준위치 가까운순</option><option value="rating" selected>공단 평가점수순</option><option value="name">기관명순</option><option value="new">최근 지정순</option><option value="capacity">정원 큰순</option></select></div><!-- SOFTM-MAP-INFOGRAPHIC-REMOVE 날짜:20261128 : 상단 메뉴와 결과 요약에 중복되는 기관 살펴보기 안내 블록 제거 --><div class="select-tools" id="vacancyTools"><label class="vacancy-switch" for="vacancyOnly" title="공개 정원보다 공개 현원이 적은 기관만 조회합니다. 이용 가능 여부는 기관에 확인해 주세요."><input id="vacancyOnly" type="checkbox" role="switch"><span class="vacancy-switch-track" aria-hidden="true"></span><span class="vacancy-switch-copy"><b>남은자리</b></span></label><button type="button" class="care-needs-entry" data-needs-entry aria-haspopup="dialog">♡ 부모님 상태로 찾기</button></div><!-- SOFTM-METRIC-SEMANTICS 날짜:20261206 : 산술 인원차를 실제 남은자리로 오인하지 않도록 명칭과 설명 통일 --><div class="result-list" id="list"><div class="empty">현재 위치로 찾기 또는 지역 선택을 이용해 주세요.</div></div><p class="route-note" id="routeNote">기관별 체크는 검색 결과 지도 표시에 사용됩니다. 비교함에 담으면 담은 기관만 보거나 순서대로 방문 경로를 찾을 수 있습니다.</p><div class="ad-banner-host" id="careRouteAdHost" hidden></div> <!-- SOFTM-AD-EXPANSION 날짜:20260926 : 길찾기 결과 아래 전용 광고를 결과 확인 뒤에만 표시 --></aside> <!-- SOFTM-WORKSPACE 날짜:20260905 : 검색 목록의 비교·경로 중복 행동을 담은 기관 화면으로 이동 --> <!-- SOFTM-DISTANCE-FIRST 날짜:20261126 : 위치를 확인한 보호자에게 가까운 기관을 기본으로 표시 -->
+  <aside class="card results"><div class="list-head"><h2>검색한 기관</h2><button type="button" id="listShareBtn" class="care-list-share-btn" aria-label="현재 목록 공유" title="목록 공유"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.2M8.7 13.3l6.6 4.2"></path></svg><span>목록 공유</span></button><select id="sort"><option value="priority">우선순위</option><option value="distance">기준위치 가까운순</option><option value="rating" selected>공단 평가점수순</option><option value="name">기관명순</option><option value="new">최근 지정순</option><option value="capacity">정원 큰순</option></select></div><!-- SOFTM-MAP-INFOGRAPHIC-REMOVE 날짜:20261128 : 상단 메뉴와 결과 요약에 중복되는 기관 살펴보기 안내 블록 제거 --><div class="select-tools" id="vacancyTools"><label class="vacancy-switch" for="vacancyOnly" title="공개 정원보다 공개 현원이 적은 기관만 조회합니다. 이용 가능 여부는 기관에 확인해 주세요."><input id="vacancyOnly" type="checkbox" role="switch"><span class="vacancy-switch-track" aria-hidden="true"></span><span class="vacancy-switch-copy"><b>남은자리</b></span></label></div><!-- SOFTM-METRIC-SEMANTICS 날짜:20261206 : 산술 인원차를 실제 남은자리로 오인하지 않도록 명칭과 설명 통일 --><div class="result-list" id="list"><div class="empty">현재 위치로 찾기 또는 지역 선택을 이용해 주세요.</div></div><p class="route-note" id="routeNote">기관별 체크는 검색 결과 지도 표시에 사용됩니다. 비교함에 담으면 담은 기관만 보거나 순서대로 방문 경로를 찾을 수 있습니다.</p><div class="ad-banner-host" id="careRouteAdHost" hidden></div> <!-- SOFTM-AD-EXPANSION 날짜:20260926 : 길찾기 결과 아래 전용 광고를 결과 확인 뒤에만 표시 --></aside> <!-- SOFTM-WORKSPACE 날짜:20260905 : 검색 목록의 비교·경로 중복 행동을 담은 기관 화면으로 이동 --> <!-- SOFTM-DISTANCE-FIRST 날짜:20261126 : 위치를 확인한 보호자에게 가까운 기관을 기본으로 표시 -->
 <!-- SOFTM-MAP-WORDING END -->
  </section>
 </main>
@@ -398,7 +398,7 @@ if (directMatchType) {
 <script src="map-marker-placement.js?v=20260930-1"></script> <!-- SOFTM-MARKER-PLACEMENT 날짜:20260930 : 이름표가 위쪽 충돌만으로 숨지 않도록 주변 배치 계산을 먼저 연결 -->
 <script src="map-marker-labels.js?v=20261121-saved1"></script> <!-- SOFTM-SAVED-MARKER 날짜:20261121 : 마커 생성·선택·복원 시 담기 배지 동기화 -->
 <script src="care-route-report.js?v=20261215-detachedfix9"></script>
-<script src="map-experience.js?v=20261224-guardian5"></script> <!-- SOFTM-BASKET-REMOVE 날짜:20261206 : 비교함에서 제거한 기관이 계정 저장본 병합 후 다시 나타나지 않도록 삭제 상태 보존 -->
+<script src="map-experience.js?v=20261221-first1"></script> <!-- SOFTM-BASKET-REMOVE 날짜:20261206 : 비교함에서 제거한 기관이 계정 저장본 병합 후 다시 나타나지 않도록 삭제 상태 보존 -->
 <!-- SOFTM-MAP-EXPERIENCE END -->
 <!-- SOFTM-LIST-MODE START 날짜:20260930 : 기존 지도와 별개인 목록 탐색 모드를 공용 상태에 연결 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-list-mode.css?v=20261223-list-share1"> <!-- SOFTM-LIST-COST-STAT 날짜:20261206 : 독립 목록 카드의 정원·인력·예상금액을 한 비교행으로 배치 -->
@@ -420,8 +420,8 @@ if (directMatchType) {
 <script src="care-list-sticky.js?v=20261118-rail1"></script> <!-- SOFTM-FILTER-RAIL 날짜:20261118 : 레일을 스크롤 중에도 접근 가능하게 유지 -->
 <!-- SOFTM-LIST-STICKY END -->
 <!-- SOFTM-MAP-STYLE START 날짜:20261005 : 목록 드래그 접힘 높이와 하단 메뉴 배치를 최신 캐시로 적용 -->
-<link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-mobile-focus.css?v=20261224-guardian1"> <!-- SOFTM-MOBILE-MODE-TOGGLE 날짜:20261206 : 모바일 전체 지도에서도 목록·지도 전환 표시 -->
-<script src="care-mobile-focus.js?v=20261224-guardian1"></script> <!-- SOFTM-TYPE-GRID 날짜:20261129 : 모바일 지도 도구를 공용 유형창에 연결 -->
+<link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-mobile-focus.css?v=20261221-mobile-share1"> <!-- SOFTM-MOBILE-MODE-TOGGLE 날짜:20261206 : 모바일 전체 지도에서도 목록·지도 전환 표시 -->
+<script src="care-mobile-focus.js?v=20261221-mobile-share1"></script> <!-- SOFTM-TYPE-GRID 날짜:20261129 : 모바일 지도 도구를 공용 유형창에 연결 -->
 <!-- SOFTM-MAP-STYLE END -->
 <script>
 let advancedSearch=null; // SOFTM-ADVANCED-SEARCH 날짜:20260904 : 상세조건 준비 전에도 기본 검색 초기화를 유지
