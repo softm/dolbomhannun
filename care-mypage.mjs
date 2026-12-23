@@ -17,7 +17,7 @@ async function loadRecords(){
  const ticket=++recordTicket,account=currentSession()?.user?.id||null,notice=document.getElementById('mypageRecordNotice');
  notice.textContent='상담 신청 정보를 불러오는 중…';
  try{
-  recordModule??=await import('./care-records.mjs?v=20261224-guardian5');
+  recordModule??=await import('./care-records.mjs?v=20261220-question2');
   requestModule??=await import('./care-request-history.mjs');
   if(ticket!==recordTicket||selectedTab!=='records')return;
   paintRecords();

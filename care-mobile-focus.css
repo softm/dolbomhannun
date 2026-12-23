@@ -113,7 +113,7 @@ body.care-map-page.care-initial-location-loading #mapLoading small { display:blo
  /** SOFTM-MOBILE-QUERY-STATE END */
  .care-mobile-focus-side button { color:#2473ee; border:2px solid #fff; }
  .care-mobile-focus-side button[aria-pressed="true"] { background:#eaf2ff; }
-
+ .care-mobile-focus-dock [data-mobile-focus="saved"] svg { color:#bd7420; }
  .care-mobile-focus-dock [data-mobile-focus="more"] svg { color:#7360b5; }
  .care-mobile-focus-dock [aria-expanded="true"] svg { color:#fff; }
  body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active[data-care-mode="map"].care-focus-list[data-care-workspace][data-care-sheet="split"] .layout>.results,
@@ -376,30 +376,3 @@ body.care-map-page.care-initial-location-loading #mapLoading small { display:blo
 }
 
 .care-mobile-focus-search-tools{display:contents}
-
-/* The existing comparison shortcut stays on desktop. */
-body.care-map-page .care-needs-entry {
-    margin-inline:auto; border:0; border-radius:22px; padding:9px 14px;
-    font-size:14px; font-weight:700; white-space:nowrap; color:white; background:#00695e;
-}
-body.care-map-page #vacancyTools {flex-wrap:wrap; gap:6px}
-#hcPrimaryNav a[href^="care-saved"] {position:relative}
-#hcPrimaryNav .guardian-count {
-    position:absolute; top:5px; left:calc(50% - 21px); line-height:18px;
-    min-width:18px; padding:0 4px; border-radius:20px; background:#00695e;
-    color:#fff; font-size:11px; text-align:center; box-shadow:0 0 0 2px white;
-}
-#hcPrimaryNav .guardian-count[hidden] {display:none!important}
-@media(max-width:1000px) {
-    body.care-map-page .care-needs-entry {display:none}
-    #hcPrimaryNav .guardian-count {left:calc(50% + 5px);top:2px}
-    .care-mobile-focus .care-mobile-focus-dock button[data-needs-entry] {
-        background:#00695e; color:white; font-weight:700; padding-inline:11px;
-    }
-    .care-mobile-focus .care-mobile-focus-dock button {padding-inline:8px;min-height:44px}
-}
-@media(max-width:399px) {
-    .care-mobile-focus .care-mobile-focus-dock button {font-size:12px;padding-inline:5px;gap:3px}
-    .care-mobile-focus .care-mobile-focus-dock button[data-needs-entry] {padding-inline:6px}
-    .care-mobile-focus .care-mobile-focus-dock button svg {display:none}
-}

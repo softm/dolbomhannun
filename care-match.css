@@ -97,8 +97,3 @@
 .care-match-unified>header{padding:12px 16px;align-items:center}
 .care-match-unified>header h2{margin:0}
 .care-match-unified>header [data-match-close]{height:40px;min-height:40px;width:40px;min-width:40px}
-@media (max-width:760px), (max-height:500px) and (pointer:coarse){
- dialog.care-match-dialog.care-match-unified{margin:0;width:100vw;height:100dvh;max-height:100dvh;border-radius:0;border:0}
- .care-match-unified>header{padding:max(6px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left))}
- .care-match-unified>header [data-match-close]{min-height:44px;min-width:44px}
-}
