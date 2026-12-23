@@ -63,7 +63,7 @@ function sameIdentity(first,second){return JSON.stringify(first)===JSON.stringif
 function sendButton(label='인증번호 받기'){return `<button type="button" class="secondary" data-email-send>${label}</button>`;}
 function codeStatus(){return '<p id="emailCodeStatus" class="hc-help" data-code-status role="status" aria-live="polite"></p>';}
 
-function bindEmailChallenge(form,{request,identityNames,requestFields=identityNames,neutralMessage}){
+function bindEmailChallenge(form,{request,identityNames,requestFields=identityNames,sentMessage}){
  const button=form.querySelector('[data-email-send]'),code=form.elements.code,status=form.querySelector('[data-code-status]');
  let challenge=null,timer=null,pending=false;
  const reset=message=>{
@@ -100,7 +100,7 @@ function bindEmailChallenge(form,{request,identityNames,requestFields=identityNa
     if(remaining===0){reset('인증번호가 만료되었습니다. 다시 받아 주세요.');return;}
     button.disabled=true;
     button.textContent=`재발송 가능 ${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}`;
-    status.textContent=`${neutralMessage} 인증번호는 ${Math.floor(remaining/60)}분 ${remaining%60}초 뒤 만료됩니다.`;
+    status.textContent=`${sentMessage} 인증번호는 ${Math.floor(remaining/60)}분 ${remaining%60}초 뒤 만료됩니다.`;
    };
    timer=setInterval(update,1000);update();
   }catch(error){reset('');errorNotice(error?.message||'인증번호를 요청하지 못했습니다.');}
@@ -123,7 +123,7 @@ export function emailSignupView(){
  const otp=bindEmailChallenge(form,{
   identityNames:['username','email'],
   requestFields:['username','email','terms'],
-  neutralMessage:'입력 정보가 인증 조건에 맞으면 인증번호가 전송됩니다.',
+  sentMessage:'입력하신 이메일로 인증번호를 보냈습니다.',
   request:fields=>api('/api/auth/email/signup/request',{method:'POST',body:{kind:'institution',terms:form.elements.terms.checked,username:fields.username,email:fields.email}})
  });
  bindSubmit(form,async()=>{
@@ -139,7 +139,7 @@ export function emailRecoverView(){
  const form=root.querySelector('#emailResetForm');
  const otp=bindEmailChallenge(form,{
   identityNames:['username','email'],
-  neutralMessage:'등록된 이메일로 인증번호를 보냈습니다.',
+  sentMessage:'등록된 이메일로 인증번호를 보냈습니다.',
   request:fields=>api('/api/auth/email/reset/request',{method:'POST',body:{username:fields.username,email:fields.email}})
  });
  bindSubmit(form,async()=>{
@@ -190,7 +190,7 @@ export async function mountEmailSecurity(data){
  section.append(form);
  const otp=bindEmailChallenge(form,{
   identityNames:['email','currentPassword'],
-  neutralMessage:'입력 정보가 인증 조건에 맞으면 인증번호가 전송됩니다.',
+  sentMessage:'입력하신 이메일로 인증번호를 보냈습니다.',
   request:fields=>api('/api/auth/email/enroll/request',{method:'POST',body:{email:fields.email,currentPassword:fields.currentPassword}})
  });
  bindSubmit(form,async()=>{
