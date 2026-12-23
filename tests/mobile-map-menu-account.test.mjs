@@ -53,7 +53,15 @@ test('one shared account slot replaces X on the mobile toolbar and restores its 
 test('updated map toolbar assets have versioned URLs and are present in generated PWA shell',()=>{
  const index=read('index.html'),shell=read('member-shell.js');
  for(const asset of ['care-mobile-focus.css','care-mobile-focus.js','care-map-focus.js']){
-  assert.ok(index.includes(asset+'?v=20261219-mobile-account'+(asset==='care-map-focus.js'?'1':'2')),asset);
+  assert.ok(index.includes(asset+'?v='+(asset==='care-map-focus.js'?'20261219-mobile-account1':'20261221-mobile-share1')),asset);
   assert.ok(shell.includes('"'+asset+'"'),asset);
  }
+});
+
+test('mobile map keeps share above layers when expanded and hides only layers on collapse',()=>{
+ const side=read('care-mobile-focus.js').match(/<div class="care-mobile-focus-side">(.*?)<\/div>/)[1];
+ assert.deepEqual([...side.matchAll(/data-mobile-focus="(.*?)"/g)].map(m=>m[1]),['share','layers']);
+ const rule=read('care-mobile-focus.css').split('\n').find(line=>line.includes('care-mobile-map-menu-collapsed')&&line.includes('.care-mobile-focus-side'));
+ assert.match(rule,/\.care-mobile-focus-side \[data-mobile-focus="layers"\]/);
+ assert.doesNotMatch(rule,/\.care-mobile-focus-side,|data-mobile-focus="share"/);
 });
