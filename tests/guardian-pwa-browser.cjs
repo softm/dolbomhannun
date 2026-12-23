@@ -15,7 +15,20 @@ module.exports=async(browser,origin)=>{
    return (await caches.keys()).filter(key=>key.startsWith('hannun-pwa-shell-'));
   });
   assert.equal(active.length,1);
-  assert.match(active[0],/^hannun-pwa-shell-20261224-guardian5-/);
+  assert.match(active[0],/^hannun-pwa-shell-20261224-guardian5-safe-/);
+  // Exercise the install helper while online as well as actual offline navigation.
+  await page.evaluate(async name=>{
+   navigator.serviceWorker.controller.postMessage({type:'PRECACHE_URLS',urls:[
+    '/care-analysis.html?type=daycare&embedded=1&entry=needs','/care-record.html?key=test',
+    '/guardian-entry.css?v=probe'
+   ].map(path=>new URL(path,location.href).href)});
+   const cache=await caches.open(name);
+   for(let i=0;i<100;i++){
+    if(await cache.match('/guardian-entry.css?v=probe'))return;
+    await new Promise(resolve=>setTimeout(resolve,40));
+   }
+   throw Error('missing static probe');
+  },active[0]);
   await context.setOffline(true);
   await page.goto(origin+'/index.html?match=1&type=daycare&entry=needs',{waitUntil:'domcontentloaded'});
   const frame=page.frameLocator('#careMatchDialog iframe');
@@ -23,7 +36,9 @@ module.exports=async(browser,origin)=>{
   await frame.locator('[data-go=search]').click();
   assert.match(await frame.locator('#guardianReview').innerText(),/실내 부축/);
   const keys=await page.evaluate(async()=>Promise.all((await caches.keys()).map(async name=>(await (await caches.open(name)).keys()).map(req=>req.url))));
-  assert.doesNotMatch(keys.flat().join('\n'),/\/api\/|entry=needs|match=1|\/data\//);
+  const unexpected=keys.flat().map(key=>new URL(key)).filter(url=>
+   /\/(api|data)\//.test(url.pathname)||url.hash||[...url.searchParams.keys()].some(k=>k!=='v'));
+  assert.deepEqual(unexpected.map(url=>[url.pathname,[...url.searchParams.keys()]]),[]);
   console.log('PASS offline PWA, replaced old cache, no private keys',active[0]);
  }finally{await context.close();}
 };

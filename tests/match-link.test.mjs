@@ -35,7 +35,7 @@ test('map page auto-opens the match dialog from the link and keeps versions alig
   assert.match(index, /map-experience\.js\?v=20261224-guardian5/);
   assert.match(index, /care-category-picker\.js\?v=20261221-match-link1/);
   assert.match(picker, /url\.searchParams\.get\('match'\)==='1'\|\|url\.hash==='#match'/);
-  assert.match(sw, /hannun-pwa-shell-20261224-guardian5-/);
+  assert.match(sw, /hannun-pwa-shell-20261224-guardian5-safe-/);
 });
 
 test('match navigation bypasses stale HTML without changing ordinary navigation or offline fallback', async () => {
@@ -67,10 +67,13 @@ test('match navigation bypasses stale HTML without changing ordinary navigation 
   await visit('/care-account.html');
   assert.deepEqual(loads, ['reload', 'reload', undefined, 'reload']);
   let precache;
-  listeners.message({ data: { type: 'PRECACHE_URLS', urls: [origin + '/?match=1&q=private'] },
+  listeners.message({ data: { type: 'PRECACHE_URLS', urls: [origin + '/?match=1&q=private',
+      origin + '/care-analysis.html?type=daycare&embedded=1&entry=needs',
+      origin + '/care-share.html#sample',origin + '/care-record.html?key=test&v=1',
+      origin + '/api/me/workspace',origin + '/guardian-entry.css?v=20261224-guardian5'] },
     waitUntil(value) { precache = value; } });
   await precache;
-  assert.deepEqual(writes, [origin + '/', origin + '/index.html', origin + '/', origin + '/care-account.html']);
+  assert.deepEqual(writes, [origin + '/', origin + '/index.html', origin + '/', origin + '/care-account.html',origin + '/guardian-entry.css?v=20261224-guardian5']);
   offline = true;
   assert.equal(await visit('/?match=1'), 'offline shell');
 });
