@@ -17,7 +17,7 @@ test('My Page invokes the one-click delivery helper without awaiting a link look
  assert.match(mypage,/activityApi\('\/api\/activity\/shares'\)/);
  assert.doesNotMatch(mypage,/\/reissue|sessionStorage|localStorage|ready\.get|links\.has/);
  assert.match(mypage,/care-share-delivery\.mjs\?v=20261223-share-status1/);
- assert.match(mypageHtml,/care-mypage\.mjs\?v=20261223-share-status1/);
+ assert.match(mypageHtml,/care-mypage\.mjs\?v=20261223-multi1/);
  assert.match(mypage,/data-kind/);
  assert.match(mypage,/다시 보기/);
  assert.match(mypage,/data-summary/);
