@@ -15,7 +15,7 @@
  const storage={
   get length(){return root.sessionStorage.length},key:i=>root.sessionStorage.key(i),
   getItem(key){if(basketKey(key)&&guest()){const saved=localGet(key);if(saved!==null)return saved;const old=root.sessionStorage.getItem(key);if(old!==null)localSet(key,old);return old}return root.sessionStorage.getItem(key)},
-  setItem(key,value){root.sessionStorage.setItem(key,value);if(basketKey(key)&&guest())localSet(key,value)},
+  setItem(key,value){const changed=/^careCompare(?:Removed|Active)?:/.test(key)&&this.getItem(key)!==String(value);root.sessionStorage.setItem(key,value);if(basketKey(key)&&guest())localSet(key,value);if(changed)root.dispatchEvent(new CustomEvent('care:workspace-change'))},
   removeItem(key){root.sessionStorage.removeItem(key);if(basketKey(key)&&guest())try{root.localStorage.removeItem(key)}catch{}}
  };
  const costKey='careGuestCost:v1';

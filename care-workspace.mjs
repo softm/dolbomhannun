@@ -4,7 +4,7 @@ export const LABELS={daycare:'주·야간보호센터',facility:'요양원·공�
 export const TYPES=Object.keys(LABELS);
 const store=()=>{try{return globalThis.CareGuestStorage?.storage||globalThis.sessionStorage;}catch{return null;}};
 export function read(key,fallback){try{return JSON.parse(store()?.getItem(key)||'null')??fallback;}catch{return fallback;}}
-export function write(key,value){const s=store();if(!s)throw new Error('브라우저 저장소를 사용할 수 없습니다.');s.setItem(key,JSON.stringify(value));globalThis.dispatchEvent?.(new CustomEvent('care:workspace-change'));}
+export function write(key,value){const s=store();if(!s)throw new Error('브라우저 저장소를 사용할 수 없습니다.');const next=JSON.stringify(value);if(s.getItem(key)===next)return;s.setItem(key,next);globalThis.dispatchEvent?.(new CustomEvent('care:workspace-change'));}
 /** SOFTM-SAVED-FLAGS 날짜:20261210 : 기관별 상태와 기존 지도 저장 키 호환 */
 const stateKey=type=>`careSavedState:v2:${type}`;
 const removedBasketIds=type=>new Set(read(`careCompareRemoved:v1:${type}`,[]).map(String));

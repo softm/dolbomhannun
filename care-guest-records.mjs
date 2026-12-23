@@ -2,7 +2,8 @@ import {mergeConsultationFields} from './care-consultation-model.mjs';
 import {api,currentSession} from './care-member-api.mjs';
 import {records,write} from './care-workspace.mjs';
 import {guestHeaders,guestToken} from './care-share-activity.mjs';
-const embedded=parent!==self&&new URLSearchParams(location.search).get('embed')==='1';
+import {workspaceHost} from './care-workspace-sync.mjs';
+const embedded=workspaceHost()!==globalThis;
 let sessionOwner=Symbol('initial');
 let generation=0,ready=false,revision=0,busy=false,applying=false,timer,baseline=[],pending=false;
 const guest=()=>typeof sessionOwner!=='symbol'&&!currentSession()?.user;
@@ -28,7 +29,7 @@ export async function syncGuestRecords(){
  }catch(e){if(ticket!==generation)return;status(e.status===409?'다른 화면에서 변경된 기록이 있습니다. 이 화면의 내용을 복사한 뒤 새로 열어 주세요.': '서버 저장 대기 중 · '+e.message,true);if(e.status!==409){clearTimeout(timer);timer=setTimeout(()=>void syncGuestRecords(),15000);}}
  finally{busy=false;if(ticket!==generation&&guest())schedule();}
 }
-function schedule(){if(applying||!guest())return;if(embedded){parent.postMessage({type:'care:record-change'},location.origin);return;}pending=true;pendingSave();clearTimeout(timer);timer=setTimeout(()=>void syncGuestRecords(),600);}
+function schedule(){if(applying||!guest())return;if(embedded)return;pending=true;pendingSave();clearTimeout(timer);timer=setTimeout(()=>void syncGuestRecords(),600);}
 addEventListener('care:workspace-change',schedule);
 addEventListener('care:session',()=>{const owner=currentSession()?.user?.id||'';if(owner===sessionOwner)return;sessionOwner=owner;generation++;ready=false;revision=0;baseline=[];clearTimeout(timer);if(guest())setTimeout(()=>void syncGuestRecords(),0);});
 addEventListener('online',()=>{if(guest())void syncGuestRecords();});

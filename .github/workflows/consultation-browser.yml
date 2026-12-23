@@ -19,6 +19,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Verify responsive consultation screens
         run: node tests/consultation-browser.cjs
+      - name: Verify match workspace requests (PC and mobile)
+        run: node tests/workspace-browser.cjs
       - name: Upload test screenshots
         if: always()
         uses: actions/upload-artifact@v4
