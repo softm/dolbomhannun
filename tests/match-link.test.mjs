@@ -33,9 +33,9 @@ test('map page auto-opens the match dialog from the link and keeps versions alig
   assert.match(match, /dialog\.addEventListener\('close', \(\) => \{\s*if\(dialog.open\)return;\s*syncMatchLink\(false\);/);
   assert.match(map, /care-match\.js\?v=20261224-guardian5/);
   assert.match(index, /map-experience\.js\?v=20261224-guardian5/);
-  assert.match(index, /care-category-picker\.js\?v=20261221-match-link1/);
+  assert.match(index, /care-category-picker\.js\?v=20261224-brand1/);
   assert.match(picker, /url\.searchParams\.get\('match'\)==='1'\|\|url\.hash==='#match'/);
-  assert.match(sw, /hannun-pwa-shell-20261224-guardian6-safe-/);
+  assert.match(sw, /hannun-pwa-shell-20261224-guardian9-brand1-/);
 });
 
 test('match navigation bypasses stale HTML without changing ordinary navigation or offline fallback', async () => {

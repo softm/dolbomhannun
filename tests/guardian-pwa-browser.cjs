@@ -15,7 +15,7 @@ module.exports=async(browser,origin)=>{
    return (await caches.keys()).filter(key=>key.startsWith('hannun-pwa-shell-'));
   });
   assert.equal(active.length,1);
-  assert.match(active[0],/^hannun-pwa-shell-20261224-guardian6-safe-/);
+  assert.match(active[0],/^hannun-pwa-shell-20261224-guardian9-brand1-/);
   // Exercise the install helper while online as well as actual offline navigation.
   await page.evaluate(async name=>{
    navigator.serviceWorker.controller.postMessage({type:'PRECACHE_URLS',urls:[
