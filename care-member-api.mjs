@@ -34,7 +34,23 @@ export function refreshSession() {
 }
 export async function login(body){return acceptSession(await api('/api/auth/login',{method:'POST',body}));}
 export async function signup(body){const value=await api('/api/auth/signup',{method:'POST',body});acceptSession(value);return value;}
-export async function logout(){if(isAdminPreviewWindow())return returnFromAdminPreview();await api('/api/auth/logout',{method:'POST',body:{}});acceptSession(null);}
+export async function logout(){
+ if(isAdminPreviewWindow())return returnFromAdminPreview();
+ if(!auth?.csrf)await refreshSession();
+ for(let attempt=0;auth;attempt++){
+  if(!auth.csrf)throw new Error('로그인 상태를 확인할 수 없습니다.');
+  try{
+   await api('/api/auth/logout',{method:'POST',body:{}});
+   break;
+  }catch(error){
+   if(error.status===401)break;
+   // A login in another window can replace the cookie while this page retains the old CSRF token.
+   if(attempt!==0||error.status!==403||error.code!=='csrf_invalid')throw error;
+   await refreshSession();
+  }
+ }
+ if(auth)acceptSession(null);
+}
 const SOCIAL_PROOF=/^[A-Za-z0-9_-]{43}$/;
 const NATIVE_AUTH_STORAGE='careNativeAuth:v1';
 const encodeSocialProof=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
