@@ -75,13 +75,14 @@ async function finishSocial(code,verifier,returnTo,native=false) {
  else location.href=next;
  return result;
 }
-export async function startSocial(provider,returnTo='care-account.html') {
+export async function startSocial(provider,returnTo='care-account.html',{review=false}={}) {
  if(!['google','kakao','naver'].includes(provider))throw new Error('지원하지 않는 SNS 로그인입니다.');
+ if(review&&(provider!=='naver'||nativeAndroidApp()||location.origin!=='https://dolbomhannun.kr'))throw new Error('검수 인증은 돌봄한눈 웹에서만 사용할 수 있습니다.');
  const nativeApp=nativeAndroidApp(),popup=nativeApp?null:window.open('about:blank','_blank','popup,width=480,height=780');
  if(!nativeApp&&!popup)throw new Error('로그인 팝업을 허용해 주세요.');
  try {
   const verifier=encodeSocialProof(crypto.getRandomValues(new Uint8Array(32))),challenge=encodeSocialProof(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)))),requestId=encodeSocialProof(crypto.getRandomValues(new Uint8Array(32)));
-  const connect=new URL('/connect',ACCOUNT_BASE);connect.search=new URLSearchParams({site:'homecare',origin:location.origin,challenge,request:requestId,provider,...(nativeApp?{transport:'android'}:{})});
+  const connect=new URL('/connect',ACCOUNT_BASE);connect.search=new URLSearchParams({site:'homecare',origin:location.origin,challenge,request:requestId,provider,...(review?{review:'1'}:{}),...(nativeApp?{transport:'android'}:{})});
   if(nativeApp){
    localStorage.setItem(NATIVE_AUTH_STORAGE,JSON.stringify({requestId,verifier,returnTo:nativeSearchReturn(returnTo,location.origin),createdAt:Date.now()}));
    location.assign(connect.href);
