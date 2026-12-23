@@ -1,0 +1,98 @@
+const {chromium} = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname,'..');
+const origin = 'http://localhost:8787';
+(async()=>{
+    const browser = await chromium.launch(process.env.CHROME ? {channel:'chrome'} : {});
+    try {
+        await Promise.all([390,1440].map(async width=>{
+            const page = await browser.newPage({viewport:{width,height:900},serviceWorkers:'block'});
+            page.setDefaultTimeout(6000);
+            const errors=[];
+            page.on('pageerror',e=>errors.push(e.message));
+            await page.route('**/*',route=>{
+                const url=new URL(route.request().url());
+                const file=path.resolve(root,'.'+url.pathname);
+                if(url.origin!==origin || !file.startsWith(root+path.sep) || !fs.statSync(file,{throwIfNoEntry:false})?.isFile()) return route.abort();
+                return route.fulfill({path:file,...(file.endsWith('.mjs')?{contentType:'text/javascript'}:{})});
+            });
+            await page.goto(origin+'/index.html?mode=list&type=daycare&match=1',{waitUntil:'domcontentloaded'});
+            const frame=page.frameLocator('#careMatchDialog iframe');
+            const el=s=>frame.locator(s);
+            const start=()=>el('#typeGuideStart').click();
+            const go=async(...steps)=>{
+                for(const step of steps) await el('[data-guide="'+step+'"]').click();
+            };
+            const snap=async name=>{
+                if(process.env.SHOTS) await page.screenshot({path:'/private/tmp/guide-'+width+'-'+name+'.png'});
+            };
+            await el('#typeGuideStart').waitFor();
+            await snap('start');
+            await el('#analysisAddress').fill('경기도 광명시 광명동');
+            await el('#analysisRadius').selectOption('5');
+            await el('#analysisCriteria [value="feature:pilot"]').check();
+            await start();
+            await snap('first');
+            await go('answer:daily');
+            await page.locator('[data-match-close]').click();
+            await el('#typeGuideStart').waitFor();
+            assert.equal(await el('#analysisType').inputValue(),'daycare');
+            assert.equal(await el('#analysisRadius').inputValue(),'5');
+            await start();
+            await go('answer:daily','answer:day','answer:night','next','answer:home','answer:help','answer:move','next');
+            await snap('results');
+            assert.equal(await el('.tg-card').first().getAttribute('data-guide'),'apply:home-care');
+            assert.equal(await el('.tg-card').count(),2);
+            await go('back','next','apply:home-care');
+            assert.equal(await el('#analysisSummaryType').innerText(),'방문요양센터');
+            assert.equal(await el('#analysisAddress').inputValue(),'경기도 광명시 광명동');
+            assert.equal(await el('#analysisRadius').inputValue(),'5');
+            assert(await el('[value="evaluation-ab"]').isChecked());
+            assert.match(await el('#typeGuideNotice').innerText(),/시범사업/);
+            await start();
+            await go('answer:daily','answer:hours','answer:night','next','answer:home','answer:alone','answer:none','next','apply:home-care');
+            assert.equal(await el('#analysisRadius').inputValue(),'5');
+            assert(await el('[value="evaluation-ab"]').isChecked());
+            await el('#analysisAddress').evaluate(()=>{
+                window.CareData={...window.CareData,category:async()=>[{p:'경기도',c:'광명시',a:'경기도 광명시 광명동'}]};
+                const region=document.querySelector('#analysisProvince');
+                region.add(new Option('경기도','경기도',true,true));
+                region.dispatchEvent(new Event('change'));
+            });
+            await start();
+            await go('answer:equipment','answer:no','apply:welfare-equipment');
+            assert.equal(await el('#analysisProvince').inputValue(),'경기도');
+            assert.equal(await el('#analysisSummaryRadius').innerText(),'선택 지역 전체');
+            await el('#analysisCity').selectOption('광명시');
+            await el('#analysisTown').selectOption('광명동');
+            await start();
+            await go('answer:hospital','answer:yes','apply:nursing-hospital');
+            assert.equal(await el('#analysisCriteria input').count(),0);
+            assert.equal(await el('#analysisTown').inputValue(),'광명동');
+            assert.equal(await el('#analysisCity').inputValue(),'광명시');
+            assert.equal(await el('#analysisSummaryRegion').innerText(),'경기도 광명시 광명동');
+            assert.match(await el('#typeGuideNotice').innerText(),/공단 평가/);
+            await start();
+            await page.keyboard.press('Escape');
+            await el('#typeGuideStart').waitFor();
+            assert.equal(await el('#typeGuide').isVisible(),false);
+            assert.equal(await page.locator('#careMatchDialog').isVisible(),true);
+            await page.goto(origin+'/care-analysis.html?type=daycare',{waitUntil:'domcontentloaded'});
+            await page.locator('#typeGuideStart').click();
+            await page.locator('[data-guide="answer:bath"]').click();
+            await page.locator('[data-guide="answer:no"]').click();
+            await page.locator('[data-guide="apply:home-bath"]').waitFor();
+            await page.locator('[data-guide="back"]').click();
+            await page.locator('[data-guide="back"]').click();
+            await page.locator('[data-guide="answer:equipment"]').click();
+            await page.locator('[data-guide="answer:no"]').click();
+            assert.equal(await page.locator('[data-guide="apply:home-bath"]').count(),0);
+            await page.locator('[data-guide="apply:welfare-equipment"]').click();
+            assert.equal(await page.locator('#analysisType').inputValue(),'welfare-equipment');
+            assert.deepEqual(errors,[]);
+            console.log(width,'OK');
+        }));
+    } finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});

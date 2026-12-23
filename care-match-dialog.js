@@ -34,7 +34,7 @@ export function matchDialog(type) {
         dialog.classList.add('care-match-unified');dialog.querySelector('footer').hidden=true;dialog.querySelector('.care-match-step').hidden=true;dialog.querySelector('.care-match-status').hidden=true;
         body.replaceChildren();const frame=document.createElement('iframe');frame.title='맞춤찾기 주소와 거리 조건';frame.src=`care-analysis.html?type=${encodeURIComponent(type)}&embedded=1`;frame.allow='geolocation';body.append(frame);dialog.showModal();
     }
-    function close() { const detailDocument=body.querySelector('iframe')?.contentDocument;const comparison=detailDocument?.querySelector('#analysisFacilityDialog[open]')||detailDocument?.querySelector('#analysisComparisonDialog[open]');if(comparison){comparison.close();return;}dialog.close(); if(dialog.classList.contains('care-match-unified')){body.replaceChildren();window.dispatchEvent(new Event('pageshow'));} }
+    function close() { const detailDocument=body.querySelector('iframe')?.contentDocument;const comparison=detailDocument?.querySelector('#typeGuide[open]')||detailDocument?.querySelector('#analysisFacilityDialog[open]')||detailDocument?.querySelector('#analysisComparisonDialog[open]');if(comparison){comparison.close();return;}dialog.close(); if(dialog.classList.contains('care-match-unified')){body.replaceChildren();window.dispatchEvent(new Event('pageshow'));} }
     dialog.querySelector('[data-match-close]').addEventListener('click', close);
     dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
     dialog.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });

@@ -1,3 +1,4 @@
+import {mountTypeGuide} from './care-type-guide-ui.mjs';
 import {comparisonCandidates} from './care-analysis-selection.mjs';
 import {listPilot,trackPilot} from './care-service-facts.mjs?v=20261121-facts1'; // SOFTM-KEY 날짜:20261121 : 확인한 시범기관 필터·최신 정보 공용화
 /** SOFTM-CARE-ANALYSIS START 날짜:20260911 : 주소 한 번 입력으로 생활권 전체의 선택 근거와 상담 질문을 묶고 입력 변경·취소 후 늦은 응답을 차단 */
@@ -136,6 +137,7 @@ function criteriaFor(type) {
     return [{ id: 'evaluation-ab', kind: 'evaluation', label: '공단 평가 A·B등급' }, ...CareAdvancedSearch.groupsFor(type).filter(group => supportedGroups.has(group.id)).map(group => ({ id: `feature:${group.id}`, kind: 'feature', label: group.id === 'pilot' ? '주야간보호 내 단기보호 시범사업' : group.label, keys: group.options.map(option => option[0]) })), { id: 'photos', kind: 'photos', label: '등록사진 확인' }];
 }
 function renderCriteria() {
+    $('typeGuideNotice').textContent = '';
     const type = $('analysisType').value;
     $('analysisCriteria').innerHTML = '<legend class="analysis-sr">희망 조건</legend>' + criteriaFor(type).map(item => `<label><input type="checkbox" value="${esc(item.id)}"${item.id === 'evaluation-ab' ? ' checked' : ''}><span>${esc(item.label)}</span></label>`).join('');
     /** SOFTM-ANALYSIS-SIMPLE START 날짜:20261206 : 유형에 맞는 실제 조건만 즉시 갱신 */
@@ -147,7 +149,7 @@ function renderCriteria() {
     updateConditionSummary(); // SOFTM-GUIDED-COMPARE 날짜:20261119 : 유형 변경 즉시 오른쪽 조건 요약을 같은 값으로 갱신
 }
 function setBusy(value) {
-    busy = value; $('analysisRun').disabled = value || originController?.state().phase === 'loading'; $('analysisCancel').hidden = !value; // SOFTM-ANALYSIS-ORIGIN 날짜:20260911 : 위치 확인 중 빈 주소로 분석을 시작하지 않음
+    busy = value; $('typeGuideStart').disabled = value; $('analysisRun').disabled = value || originController?.state().phase === 'loading'; $('analysisCancel').hidden = !value; // SOFTM-ANALYSIS-ORIGIN 날짜:20260911 : 위치 확인 중 빈 주소로 분석을 시작하지 않음
     $('analysisResults').setAttribute('aria-busy', String(value));
     if (!value) $('analysisProgress').hidden = true;
     if (!value) scheduleAnalysisMore(); // SOFTM-ANALYSIS-AUTOLOAD 날짜:20260911 : 분석이 끝난 뒤 화면에 드러난 목록 끝부터 추가 표시
@@ -652,7 +654,31 @@ const townOf=row=>String(row.a||'').match(/(?:^|[\s(,])([가-힣0-9·]+(?:읍|�
 function regionSelection(){return {province:$('analysisProvince').value,city:$('analysisCity').value,town:$('analysisTown').value};}
 const inSelectedRegion=(row,region)=>!region||(!region.province||row.p===region.province)&&(!region.city||row.c===region.city)&&(!region.town||townOf(row)===region.town);
 function fillRegion(select,values,label){select.innerHTML='<option value="">'+label+'</option>'+[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')).map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');}
-async function loadRegionChoices(){const revision=++regionRevision;try{const rows=await CareData.category($('analysisType').value);if(revision!==regionRevision)return;regionRows=rows;fillRegion($('analysisProvince'),rows.map(r=>r.p),'전체 시·도');fillRegion($('analysisCity'),[],'전체 시·군·구');fillRegion($('analysisTown'),[],'전체 읍·면·동');$('analysisCity').disabled=true;$('analysisTown').disabled=true;$('analysisRadius').disabled=false;updateConditionSummary();}catch{$('analysisStatus').textContent='지역 목록을 불러오지 못했습니다. 주소로 검색해 주세요.';}}
+async function loadRegionChoices(preserve=false) {
+    const revision = ++regionRevision;
+    try {
+        const rows = await CareData.category($('analysisType').value);
+        if (revision !== regionRevision) return;
+        regionRows = rows;
+        const {province,city,town} = preserve ? regionSelection() : {};
+        // Keep a selected administrative area even if this category has zero results there.
+        // Removing it would silently turn a region search into an address radius search.
+        const levels = [
+            ['analysisProvince', rows.map(r=>r.p), '전체 시·도', province, false],
+            ['analysisCity', province ? rows.filter(r=>r.p===province).map(r=>r.c) : [], '전체 시·군·구', city, !province],
+            ['analysisTown', city ? rows.filter(r=>r.p===province && r.c===city).map(townOf) : [], '전체 읍·면·동', town, !city]
+        ];
+        for (const [id,values,label,value,disabled] of levels) {
+            fillRegion($(id), [...values,value], label);
+            $(id).value = value || '';
+            $(id).disabled = disabled;
+        }
+        $('analysisRadius').disabled = !!province;
+        updateConditionSummary();
+    } catch {
+        if (revision === regionRevision) $('analysisStatus').textContent='지역 목록을 불러오지 못했습니다. 주소로 검색해 주세요.';
+    }
+}
 for(const id of ['analysisProvince','analysisCity','analysisTown'])$(id).addEventListener('change',()=>{
  const region=regionSelection();if(id==='analysisProvince'){fillRegion($('analysisCity'),regionRows.filter(r=>r.p===region.province).map(r=>r.c),'전체 시·군·구');$('analysisCity').disabled=!region.province;fillRegion($('analysisTown'),[],'전체 읍·면·동');$('analysisTown').disabled=true;}
  if(id==='analysisCity'){fillRegion($('analysisTown'),regionRows.filter(r=>r.p===region.province&&r.c===region.city).map(townOf),'전체 읍·면·동');$('analysisTown').disabled=!region.city;}
@@ -660,4 +686,23 @@ for(const id of ['analysisProvince','analysisCity','analysisTown'])$(id).addEven
 });
 function clearRegionSelection(){$('analysisProvince').value='';$('analysisCity').value='';$('analysisTown').value='';$('analysisCity').disabled=true;$('analysisTown').disabled=true;$('analysisRadius').disabled=false;}
 $('analysisAddress').addEventListener('input',()=>{clearRegionSelection();updateConditionSummary();});
-$('analysisType').addEventListener('change',loadRegionChoices);void loadRegionChoices();
+$('analysisType').addEventListener('change',()=>loadRegionChoices());void loadRegionChoices();
+
+mountTypeGuide({labels,apply(type) {
+    const before = draft();
+    if (type === before.type) return;
+    $('analysisType').value = type;
+    invalidate();
+    renderCriteria();
+    for (const input of $('analysisCriteria').querySelectorAll('input')) {
+        input.checked = before.manualSelected.has(input.value);
+    }
+    renderRecipient();
+    const after = draft();
+    const removed = before.criteria.filter(item=>before.selected.has(item.id) && !after.selected.has(item.id));
+    if (removed.length) {
+        $('typeGuideNotice').textContent = '새 유형에 적용할 수 없어 해제한 조건 · ' + removed.map(item=>item.label).join(' · ');
+    }
+    $('analysisForm').dispatchEvent(new Event('input'));
+    void loadRegionChoices(true);
+}});
