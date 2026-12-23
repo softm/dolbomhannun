@@ -114,6 +114,17 @@
   panel.className='care-focus-types';
   panel.setAttribute('aria-labelledby','careTypeTitle');
   panel.innerHTML=`<header><h2 id="careTypeTitle" tabindex="-1">돌봄 유형 선택</h2><button type="button" data-close aria-label="유형 선택 닫기">×</button></header><div class="care-type-scroll"></div>`;
+  // 첫 방문에는 지도 헤더가 숨겨지므로 같은 브랜드 제목을 선택창 안에서 표시한다.
+  const brand=!type && document.querySelector('.stitch-brand .home-brand');
+  if(brand){
+   const label=panel.querySelector('#careTypeTitle');
+   const group=document.createElement('div');
+   const parent=brand.parentElement;
+   const next=brand.nextSibling;
+   label.before(group);
+   group.append(brand,label);
+   panel.addEventListener('close',()=>parent.insertBefore(brand,next),{once:true});
+  }
   const list=panel.querySelector('.care-type-scroll');
   for(const id of menuOrder){
    const button=document.createElement('a');

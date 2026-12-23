@@ -28,6 +28,9 @@
     const privacy = document.createElement('a'); privacy.href = 'privacy.html';
     privacy.textContent = '개인정보처리방침'; privacy.style.cssText = 'display:block;padding:10px 8px;color:inherit';
     menu.querySelector('nav').append(privacy);
+    // 정적 안내 링크를 재사용해 지도와 목록의 조작 영역을 유지한다.
+    const guides = document.querySelector('.home-guides');
+    if (guides) menu.append(guides);
     /** SOFTM-PRIVACY-LINK END */
     trigger.onclick = () => {
         for (const button of menu.querySelectorAll('[data-menu-target]')) button.disabled = !document.querySelector(button.dataset.menuTarget);
