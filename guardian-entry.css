@@ -107,3 +107,12 @@ html:not(.analysis-embedded) :is(#guardianEntry,#guardianReview,#analysisResults
 #guardianEntry .ge-banner [data-go=restore]{display:block;border:1px solid #78ad9f;width:100%;padding:12px;text-align:left}
 @media(max-width:440px){#guardianEntry .ge-grid button{font-size:13px;padding:6px;gap:5px;min-height:64px}}
 /* SOFTM-GUARDIAN6 END */
+.gm-panes{display:flex;flex:1;min-height:0;min-width:0}
+.gm-panes.wide{display:grid;grid-template-columns:var(--detail,48%) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.gm-panes iframe{height:100%;min-width:0}
+.gm-panes iframe[hidden],.gm-record header [hidden]{display:none!important}
+.analysis-page dialog.gm-record:has(.wide){width:min(1600px,97vw)}
+.gm-record header input[type=range]{max-width:22vw}
+#guardianEntry input[type=date]{max-width:100%;padding:10px;font:inherit}
+#guardianEntry fieldset label{display:block;padding:8px}
+#guardianEntry summary{padding:12px 0;color:#006858;font-weight:700;cursor:pointer}

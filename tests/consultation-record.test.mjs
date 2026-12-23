@@ -205,3 +205,11 @@ test('unsupported topics stay visible for separate follow-up',()=>{
  assert.ok(defs.some(x=>x.id==='rental'));
  assert.deepEqual([...separate].sort(),['전문 간호','이동 안내'].sort());
 });
+test('only requested weekdays produce separate operating and vacancy evidence',()=>{
+ const list=priorities('daycare',[],{preferredDays:[1,7],careTimeSlots:['saturday']});
+ assert.deepEqual(list.map(x=>x.id),['schedule.monday','availability.monday','schedule.sunday','availability.sunday']);
+ const now=Math.floor(Date.now()/1000);
+ const data={pilot:true,facts:{schedule:{source:'operator_phone',confirmedAt:now,expiresAt:now+FRESH_SECONDS,value:{days:[{day:7,start:'09:00',end:'14:00'}]}}}};
+ assert.equal(publicEvidence('daycare',list[2],data,now).value,'09:00–14:00');
+ assert.equal(publicEvidence('daycare',list[3],data,now).value,'미확인');
+});

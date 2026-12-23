@@ -256,6 +256,18 @@ const server=http.createServer((req,res)=>{
    await press('resolve-unknown');
    assert.doesNotMatch(await frame.locator("#guardianEntry").innerText(),/먼저 살펴볼 유형/);
    assert.match(await frame.locator("#guardianEntry").innerText(),/함께 비교/);
+   await page.goto(origin+'/index.html?type=daycare&match=1');
+   await press('types');
+   await frame.locator('[data-with-conditions]').check();
+   await press('daycare');
+   await option('preferredDays','1');await option('preferredDays','3');
+   await frame.locator('[data-answer="평일"]').click();
+   await frame.locator('[data-answer="평일"]').click();
+   for(const id of [1,3])assert.equal(await frame.locator('[data-field=preferredDays][data-value="'+id+'"]').getAttribute('aria-pressed'),'true');
+   await press('search');
+   assert.match(await frame.locator('#guardianReview').innerText(),/월요일.*수요일/);
+   await page.reload();await press('restore');await press('quick');
+   assert.match(await shots(),/아직 답하지 않은|돌봄유형/);
    console.log('PASS equal comparison after clarification',width);
    console.log('PASS mypage round trip and unchanged PUT suppression',width);
    // SOFTM-GUARDIAN6 END

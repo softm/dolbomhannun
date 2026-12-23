@@ -1,7 +1,7 @@
 /** SOFTM-KEY START 날짜:20261121 : 초안 저장과 실제 확인 게시를 분리하는 기관·운영자 공용 편집기 */
 import {api} from './care-member-api.mjs';
 import {FACT_KEYS,FACT_LABELS,DAYS,cleanFact,emptyValue,SUPPORT_ITEMS,SUPPORT_STATES,capabilityText} from './care-service-facts-model.mjs';
-import {itemHTML} from './care-service-facts.mjs?v=20261121-facts1';
+import {loadFacts,itemHTML} from './care-service-facts.mjs?v=20261121-facts1';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const money=(name,label,value)=>`<label>${label}<input name="${name}" type="number" min="0" max="10000000" step="1" value="${value??''}" placeholder="미확인"><small>미확인은 빈칸, 비용이 없으면 0원</small></label>`;
 const owners=new WeakMap();
@@ -63,6 +63,19 @@ export async function mountFactsEditor(host,id,{operator=false,readOnly=false}={
   }finally{delete form.dataset.saving;controls.forEach(el=>el.disabled=false);}
   draw();status(action==='draft'?'초안을 저장했습니다. 확인할 항목을 선택해 공개해 주세요.':'선택한 항목만 확인일을 갱신해 공개했습니다.');
  },button);
+ if(!readOnly){
+  const preview=document.createElement('button');
+  preview.type='button';preview.textContent='보호자에게 보이는 공개 정보 미리보기';
+  const panel=document.createElement('section');panel.setAttribute('aria-live','polite');
+  preview.onclick=()=>run(async()=>{
+   if(!active())return;
+   const view=await loadFacts(id);
+   if(!active())return;
+   if(!view?.pilot||String(view.institutionId)!==String(id)){panel.textContent='현재 공개된 정보를 확인할 수 없습니다.';return;}
+   panel.innerHTML='<h3>'+esc(data.institutionName||id)+' · 공개 정보</h3>'+FACT_KEYS.map(key=>'<h4>'+FACT_LABELS[key]+'</h4>'+itemHTML(key,view.facts?.[key])).join('');
+  },preview);
+  form.after(preview,panel);
+ }
  form.onsubmit=e=>{e.preventDefault();void mutate('draft',e.submitter);};form.querySelector('[data-publish]').onclick=e=>mutate('confirm',e.currentTarget);
  }
  host.innerHTML='<p class="sf-status" role="status">이번 주 이용정보를 불러오고 있습니다.</p>';await run(load);

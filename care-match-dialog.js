@@ -1,3 +1,4 @@
+import {saveOrigin} from './care-analysis-origin.js?v=20260911-binding1';
 /** SOFTM-MATCH-LINK START 날짜:20261221 : 맞춤찾기 팝업을 주소 링크로 바로 열고 닫을 때 주소를 정리 */
 export function matchLinkRequested(search, hash) {
     return new URLSearchParams(search || '').get('match') === '1' || String(hash || '') === '#match';
@@ -39,6 +40,14 @@ export function matchDialog(type) {
         dialog.querySelector('#careMatchTitle').textContent = needs ? '부모님 상태로 찾기' : '맞춤찾기';
         dialog.classList.add('care-match-unified');dialog.querySelector('footer').hidden=true;dialog.querySelector('.care-match-step').hidden=true;dialog.querySelector('.care-match-status').hidden=true;
         body.replaceChildren();const frame=document.createElement('iframe');frame.title='맞춤찾기 주소와 거리 조건';frame.src=`care-analysis.html?type=${encodeURIComponent(type)}&embedded=1${needs ? '&entry=needs' : ''}`;frame.allow='geolocation';
+        try{
+            const scope=window.CarePhotoMapScope?.(),center=scope?.ready&&scope.map?.getCenter();
+            const params=new URLSearchParams(location.search);
+            if(center&&!['p','c','address','region'].some(k=>params.get(k))){
+                const token=saveOrigin(globalThis.CareGuestStorage?.storage||sessionStorage,{type,point:{lat:center.lat(),lng:center.lng()}});
+                if(token)frame.src+='&origin='+encodeURIComponent(token);
+            }
+        }catch{}
         frame.addEventListener('care:exit-match',close);
         body.append(frame);dialog.showModal();
     }

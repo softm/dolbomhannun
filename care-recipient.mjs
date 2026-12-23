@@ -35,6 +35,17 @@ export async function mountRecipientEditor(host) {
         form.elements.authority.closest('label').insertAdjacentHTML('beforebegin',groups.map(([title,keys])=>`<details><summary>${title} 〉</summary>${keys.map(render).join('')}</details>`).join('')+
             '<label class="check"><input type="checkbox" id="recipientExtraConsent">추가 정보를 변경할 때 이동·건강 상태, 가족 돌봄 환경과 이용 희망 조건을 저장하고 맞춤찾기와 상담 준비에 사용하는 데 동의합니다.</label>');
     }
+    form.addEventListener('change',({target})=>{
+        if(!target.matches('[data-extra="careTimeSlots"]')||!target.checked)return;
+        const t=target.value, day=['weekday','saturday','sunday'];
+        for(const box of form.querySelectorAll('[data-extra="careTimeSlots"]')){
+            if(box===target)continue;
+            const x=box.value;
+            if(t==='unknown'||x==='unknown'||(t.startsWith('temporary')&&x.startsWith('temporary'))||
+               (t==='all'&&[...day,'day','night'].includes(x))||(x==='all'&&[...day,'day','night'].includes(t))||
+               (t==='day'&&day.includes(x))||(x==='day'&&day.includes(t)))box.checked=false;
+        }
+    });
     function changes(){
         const patch={},clear=[];
         for(const key of Object.keys(MATCH_FIELDS)){

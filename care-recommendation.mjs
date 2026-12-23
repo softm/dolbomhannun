@@ -1,6 +1,7 @@
 import {MATCH_FIELDS,CARE_GRADES,MOBILITY,MATCH_CONSENT,matchingFields} from './care-recipient-model.mjs';
 
 export const fields={...MATCH_FIELDS,
+    rehab:['재활 지원',{yes:'재활 지원'},'single'],
     mobility:['평소 이동 방법',MOBILITY,'single'],
     grade:['장기요양등급',{...CARE_GRADES,pending:'신청 중',unknown:'모름'},'single']
 };
@@ -13,16 +14,17 @@ export function fromProfile(profile){
     const draft=profile.matchingConsent===MATCH_CONSENT?matchingFields({},profile):{};
     if(profile.grade||draft.gradeStatus)draft.grade=profile.grade||draft.gradeStatus;
     if(profile.mobility)draft.mobility=profile.mobility;
+    if(profile.careNeeds?.includes('rehabilitation'))draft.rehab='yes';
     return draft;
 }
 export function describe(d,key){
     const values=[d[key]].flat().filter(x=>x!==undefined);
-    if(!values.length)return '미선택';
+    if(d[key]===''||!values.length)return '미선택';
     return values.map(x=>fields[key][1][x]+(key==='preferredDays'?'요일':'')).join(' · ');
 }
 export function toggle(d,key,value){
     const single=fields[key][2]==='single';
-    if(single){ d[key]=value;return; }
+    if(single){d[key]=d[key]===value?'':value;return;}
     const item=key==='preferredDays'?Number(value):value;
     const selected=new Set(d[key]);
     if(!selected.delete(item)){
@@ -32,6 +34,8 @@ export function toggle(d,key,value){
         }
         if(key==='careTimeSlots'){
             if(item.startsWith('temporary'))for(const other of selected)if(other.startsWith('temporary'))selected.delete(other);
+            if(item==='day')for(const x of ['weekday','saturday','sunday'])selected.delete(x);
+            if(['weekday','saturday','sunday'].includes(item))selected.delete('day');
             if(item==='all')for(const other of ['day','weekday','saturday','sunday','night'])selected.delete(other);
             if(['day','weekday','saturday','sunday','night'].includes(item))selected.delete('all');
             if(!selected.has('night')&&!selected.has('all')&&!['night','all'].includes(item))delete d.nightPlan;

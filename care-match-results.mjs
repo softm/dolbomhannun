@@ -60,9 +60,10 @@ export function matchResults(context){
     return button(c.id,cell.value,q.id)+'<small>'+esc(cell.source)+'</small>'+detail(cell);
    })).join('')+'</tbody></table></div>';
  }
- function open(row,record,topic,onClose){
+ function open(row,record,topic,onClose,detailUrl){
   const id=String(row.i);
-  const sorted=evidence(id).sort((a,b)=>Number(a.confirmed)-Number(b.confirmed));
+  const rank=c=>Number(c.confirmed)*10+(/^(mobility|support|shuttle)/.test(c.q.id)?0:/^(schedule|availability)/.test(c.q.id)?1:2);
+  const sorted=evidence(id).sort((a,b)=>rank(a)-rank(b));
   const dialog=document.createElement('dialog');
   dialog.className='gm-record';
   dialog.setAttribute('aria-label','맞춤 상담 기록');
@@ -74,7 +75,35 @@ export function matchResults(context){
   frame.src='care-record.html?'+new URLSearchParams({key:record.key,embed:'1'});
   dialog.querySelector('button').onclick=()=>dialog.close();
   dialog.addEventListener('close',()=>{dialog.remove();onClose();},{once:true});
-  document.body.append(dialog);dialog.showModal();dialog.append(frame);
+  document.body.append(dialog);dialog.showModal();
+  const panes=document.createElement('div');
+  panes.className='gm-panes';dialog.append(panes);
+  if(detailUrl){
+   const toggle=document.createElement('button');
+   toggle.type='button';toggle.textContent='기관 상세';
+   dialog.querySelector('header').append(toggle);
+   const detail=document.createElement('iframe');
+   detail.loading='lazy';
+   detail.title=record.name+' 기관 상세';detail.src=detailUrl;
+   const resize=document.createElement('input');
+   resize.type='range';resize.min=30;resize.max=65;resize.value=48;resize.setAttribute('aria-label','상세와 상담 화면 너비 조절');
+   resize.oninput=()=>panes.style.setProperty('--detail',resize.value+'%');
+   dialog.querySelector('header').append(resize);
+   function layout(){
+    const wide=matchMedia('(min-width:1024px)').matches;
+    panes.classList.toggle('wide',wide);
+    resize.hidden=!wide;toggle.hidden=wide;detail.hidden=!wide;frame.hidden=false;
+    toggle.textContent='기관 상세';
+   }
+   layout();const media=matchMedia('(min-width:1024px)');media.addEventListener('change',layout);
+   dialog.addEventListener('close',()=>media.removeEventListener('change',layout),{once:true});
+   toggle.onclick=()=>{
+    detail.hidden=!detail.hidden;frame.hidden=!detail.hidden;
+    toggle.textContent=detail.hidden?'기관 상세':'질문으로 돌아가기';
+   };
+   panes.append(detail);
+  }
+  panes.append(frame);
  }
  return {card,comparison,open,updateFacts(id,data){if(type==='daycare'&&data?.institutionId===id)facts.set(id,data);else facts.delete(id);}};
 }

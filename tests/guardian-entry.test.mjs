@@ -80,3 +80,18 @@ test('resolve conflicting preferences once, or compare without a default winner'
   }
  }
 });
+test('explicit deselection clears only selected fields, rehab keeps other care needs',()=>{
+ const old={matchingConsent:MATCH_CONSENT,outing:'hard',gradeStatus:'pending',careNeeds:['nursing','rehabilitation']};
+ const d=fromProfile(old);
+ toggle(d,'outing','hard');toggle(d,'grade','pending');toggle(d,'rehab','yes');
+ const {patch}=matchingChanges(old,d);
+ assert.deepEqual(patch.clearMatchingKeys.sort(),['gradeStatus','outing']);
+ assert.equal(patch.grade,'');
+ assert.deepEqual(patch.careNeeds,['nursing']);
+});
+test('daytime and all-day slot rules preserve independent temporary needs',()=>{
+ const d={careTimeSlots:['temporary','sunday']};
+ toggle(d,'careTimeSlots','day');assert.deepEqual(d.careTimeSlots,['temporary','day']);
+ toggle(d,'careTimeSlots','weekday');assert.deepEqual(d.careTimeSlots,['temporary','weekday']);
+ toggle(d,'careTimeSlots','all');assert.deepEqual(d.careTimeSlots,['temporary','all']);
+});

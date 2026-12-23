@@ -1,4 +1,4 @@
-import {recordQuestions,lastAnswers,formatConsultationAnswer,CALL_OUTCOMES} from './care-consultation-model.mjs';
+import {serviceDays,recordQuestions,lastAnswers,formatConsultationAnswer,CALL_OUTCOMES} from './care-consultation-model.mjs';
 import {factState,knownFact,SOURCE_LABELS,factText,SUPPORT_STATES,SUPPORT_ITEMS} from './care-service-facts-model.mjs';
 
 const topics={
@@ -22,7 +22,11 @@ export function priorities(type,items,draft={},separate=new Set()){
  if(has('careNeeds','rehabilitation'))ids.add(type==='nursing-hospital'?'rehab':'program');
  if(has('careNeeds','cognitive')||has('careNeeds','dementia')||has('behaviorNeeds','specialist'))ids.add('support.memory');
  if(has('careNeeds','nursing'))ids.add(type==='facility'?'nursing':'procedure');
- if(has('careTimeSlots','saturday')&&!draft.preferredDays?.length)ids.add('schedule.saturday');
+ for(const day of draft.preferredDays||[]){
+  if(!serviceDays[day-1])continue;
+  ids.add('schedule.'+serviceDays[day-1]);
+  if(type==='daycare'&&day!==6)ids.add('availability.'+serviceDays[day-1]);
+ }
  if(has('careTimeSlots','all'))ids.add('support.night');
  if(has('sensoryNeeds','direction'))ids.add('mobility.guide');
  if(has('behaviorNeeds','cognitive'))ids.add('support.memory');
@@ -76,7 +80,9 @@ export function publicEvidence(type,q,data,now=Date.now()/1000){
  if(type!=='daycare'||!data?.pilot)return unknown;
  const structured=Object.hasOwn(SUPPORT_ITEMS,q.id)?data.facts?.support?.value?.capabilities?.[q.id]:null;
  if(Object.hasOwn(SUPPORT_ITEMS,q.id)&&!structured)return unknown;
- const key=structured?'support':factKey[q.id]||q.id,fact=data.facts?.[key];
+ const [kind,suffix]=q.id.split('.');
+ const dayIndex=['availability','schedule'].includes(kind)?serviceDays.indexOf(suffix)+1:0;
+ const key=dayIndex?kind:structured?'support':factKey[q.id]||q.id,fact=data.facts?.[key];
  if(!knownFact(key,fact))return unknown;
  const state=factState(fact,now);
  if(state==='unknown')return unknown;
@@ -87,8 +93,8 @@ export function publicEvidence(type,q,data,now=Date.now()/1000){
   return {state:structured.state,value:SUPPORT_STATES[structured.state],source,detail:[structured.condition,fact.conditions].filter(Boolean).join(' · '),confirmed:true};
  }
  const detail=factText(key,fact);
- if(q.id.endsWith('.saturday')){
-  const day=fact.value.days.find(d=>d.day===6);
+ if(dayIndex){
+  const day=fact.value.days.find(d=>d.day===dayIndex);
   if(!day||day.state==='unknown')return unknown;
   const value=key==='schedule'?day.start+'–'+day.end:statusLabels[day.state];
   return {value,source,detail:fact.conditions,confirmed:!fact.conditions,
@@ -119,7 +125,8 @@ export function institutionEvidence(input,entry,data,record){
   const call=history.get(q.id);
   if(!call)return {q,...published};
   const {answer,date}=call;
-  const value=answer.outcome==='unknown'?'미확인':q.outcomes[answer.outcome]||CALL_OUTCOMES[answer.outcome];
+  const previous=call.previous;
+  const value=answer.outcome==='unknown'?'미확인'+(previous?' · 직전 '+(q.outcomes[previous.outcome]||CALL_OUTCOMES[previous.outcome])+' ('+previous.date+')':''):q.outcomes[answer.outcome]||CALL_OUTCOMES[answer.outcome];
   const conflict=discrepancy(published,answer);
   return {q,value:conflict?value+' · 재확인 필요':value,source:'보호자 통화 · '+date,confirmed:!conflict&&answer.outcome!=='unknown',
     detail:[conflict,formatConsultationAnswer(q,answer)].filter(Boolean).join(' · '),published};

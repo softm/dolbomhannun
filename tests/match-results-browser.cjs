@@ -57,8 +57,16 @@ module.exports=async function verifyMatching(page,origin,width,dir){
  const cell=table.locator('[data-match-topic="shuttle.boarding"]').first();
  assert.equal(await cell.innerText(),'미확인');
  await cell.click();
- const frame=page.frameLocator('.gm-record iframe');
+ const frame=page.frameLocator('.gm-record iframe[title$="질문 및 답변"]');
  await frame.locator('#rd-tab-0').waitFor();
+ if(width>=1024){
+  assert.equal(await page.locator('.gm-panes.wide iframe:visible').count(),2);
+ }else{
+  const toggle=page.locator('.gm-record header').getByRole('button',{name:'기관 상세'});
+  await toggle.click();
+  assert.equal(await page.locator('.gm-panes iframe[title$="기관 상세"]').isVisible(),true);
+  await page.locator('.gm-record header').getByRole('button',{name:'질문으로 돌아가기'}).click();
+ }
  assert.equal(await frame.locator('[data-question]').first().getAttribute('data-question'),'shuttle.boarding');
  assert.equal(await frame.locator('[data-question]').count(),19);
  await frame.locator('[data-question="shuttle.boarding"] [data-outcome][value=conditional]+span').click();
@@ -66,7 +74,7 @@ module.exports=async function verifyMatching(page,origin,width,dir){
  await frame.locator('[data-question="support.toilet"] [data-outcome][value=possible]+span').click();
  await frame.locator('#recordSave').click();
  await frame.locator('#rd-tab-1[aria-selected=true]').waitFor();
- await page.locator('.gm-record header button').click();
+ await page.locator('.gm-record header').getByRole('button',{name:'닫기',exact:true}).click();
  await table.getByText('조건부',{exact:true}).first().waitFor();
  assert.equal(await table.locator('[data-match-topic="support.toilet"]').first().innerText(),'가능');
  assert.equal(await table.locator('[data-match-topic="support.toilet"]').last().innerText(),'미확인');

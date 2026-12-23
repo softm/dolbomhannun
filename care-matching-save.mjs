@@ -14,11 +14,24 @@ export function matchingChanges(profile,draft){
     const patch=Object.fromEntries(Object.entries(draft).filter(([k])=>Object.hasOwn(fields,k)&&describe(old,k)!==describe(draft,k)));
     const clear=old.nightPlan&&old.careTimeSlots?.some(t=>['night','all'].includes(t))&&
         patch.careTimeSlots&&!patch.careTimeSlots.some(t=>['night','all'].includes(t));
+    delete patch.gradeStatus;
     const rows=Object.keys(patch);
     if(clear){
         delete patch.nightPlan;
         patch.clearMatchingKeys=['nightPlan'];
         if(!rows.includes('nightPlan'))rows.push('nightPlan');
+    }
+    for(const key of rows){
+        if(draft[key]!==''||key==='rehab')continue;
+        if(key==='mobility'){patch.mobility='unspecified';continue;}
+        if(key==='grade'){(patch.clearMatchingKeys??=[]).push('gradeStatus');continue;}
+        delete patch[key];
+        (patch.clearMatchingKeys??=[]).push(key);
+    }
+    if(Object.hasOwn(patch,'rehab')){
+        const needs=new Set(profile?.careNeeds||[]);
+        if(patch.rehab)needs.add('rehabilitation');else needs.delete('rehabilitation');
+        patch.careNeeds=[...needs];delete patch.rehab;
     }
     return {old,patch,rows};
 }
@@ -48,7 +61,7 @@ export async function saveMatching(host,context,draft){
     const {relationship,sex,mobility,careNeeds,grade,burden}=base;
     const body={relationship,sex,mobility,careNeeds,grade,burden,...patch,detailConsent:EXT_CONSENT,authority:host.querySelector('#geAuthority').value,healthConsent:host.querySelector('#geConsent').checked,matchingConsent:MATCH_CONSENT};
     if(['pending','unknown'].includes(body.grade)){body.gradeStatus=body.grade;body.grade='';}
-    if(body.grade)delete body.gradeStatus;
+    if(body.grade||draft.grade==='')delete body.gradeStatus;
     validateRecipient(body);
     matchingFields(body);
     const result=await api('/api/me/care-recipient?matching=v6',{method:'PUT',body,headers:{'If-Match':String(context.revision)}}).catch(async error=>{
