@@ -58,8 +58,10 @@ const server=http.createServer((req,res)=>{
    await page.waitForFunction(()=>document.querySelector('#hcCommonAccountSlot'));
    await page.waitForTimeout(1300);
    assert.deepEqual(requests,[{method:'GET',frame:'top'}],'initial load');
-   await page.waitForTimeout(Number(process.env.WORKSPACE_IDLE_MS||5000));
+   const idleMs=Number(process.env.WORKSPACE_IDLE_MS||60000);
+   await page.waitForTimeout(idleMs);
    assert.equal(requests.length,1,'no idle requests');
+   console.log('PASS',width,'px: idle',idleMs,'ms, additional workspace requests: 0');
    for(let i=0;i<5;i++)await address.fill('수정한 테스트 주소 '+i);
    await page.waitForTimeout(1100);
    assert.equal(remote.conditions.address,'수정한 테스트 주소 4');
