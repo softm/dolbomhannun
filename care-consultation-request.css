@@ -32,3 +32,23 @@ body.hc-page[data-page="care-facility"] .hc-consult-heading>.care-consult-trigge
 body.hc-page[data-page="care-facility"] .hc-family-title-row>div.hc-consult-identity>.hc-consult-heading{width:100%;min-width:0;justify-content:space-between}
 /* With no hero photo, reserve room above the identity for the floating window controls. */
 body.care-map-page #detailSheet[data-detail-at-top=true] .care-compact-head:has(.care-detail-page-entry:empty){padding-top:64px}
+
+/* 기관 상세의 상담 안내와 고정 행동 */
+#detailSheet .care-title-route{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;min-height:44px;padding:0 10px;border:1px solid #8ebbae;border-radius:12px;color:#155744;background:#f5fbf8;font:inherit;font-weight:700;font-size:14px;text-decoration:none}
+#detailSheet .care-title-route svg{width:18px;height:18px}
+.care-consult-card{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0;padding:10px;border-radius:12px;background:#e4f5ee;color:#113e34;text-align:left;line-height:1.4;grid-column:1/-1}
+.care-consult-card>div{flex:1 1 148px;word-break:keep-all}
+.care-consult-card strong{display:block;font-size:16px}
+.care-consult-card div span{font-size:13px}
+.care-consult-card>.care-consult-trigger{flex:1 0 auto}
+body.hc-page[data-page="care-facility"] .hc-family-action-dock{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.care-map-page #detailSheet .care-popup-action-dock #detailPhone,.hc-family-action-dock [data-fixed-phone]{background:#eaf5f1;color:#165544;border-color:transparent}
+:is(.care-consult-card,.hc-family-action-dock,#detailActionDock)>.care-consult-trigger{background:#09634f!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:0 8px!important;min-width:0}
+:is(.care-consult-card,.hc-family-action-dock,#detailActionDock)>.care-consult-trigger:hover{background:#074b3d!important}
+@media(max-width:420px){
+ body.hc-page[data-page="care-facility"] .hc-family-action-dock{gap:4px}
+ body.hc-page[data-page="care-facility"] .hc-family-action-dock>:is(button,a){gap:3px;padding:0 2px!important;font-size:13px}
+}
+@media(max-width:359px){
+ body.hc-page[data-page="care-facility"] .hc-family-action-dock>:is(button,a){flex-direction:column;gap:1px}
+}

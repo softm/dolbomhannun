@@ -5,9 +5,11 @@ import {ensureRecord} from './care-workspace.mjs';
 import {prefillConsultation,submitConsultation,CONSULTATION_CONSENT} from './care-consultation-request-model.mjs';
 const bubble='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8H5l-3 2v-9a9 9 0 0 1 18-1Z"/><path d="M7 11h.01M11 11h.01M15 11h.01"/></svg>';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function mountConsultationButton(host,row,type){
- if(!host)return;let button=host.querySelector('.care-consult-trigger');if(!button){button=document.createElement('button');button.type='button';button.className='care-consult-trigger';button.innerHTML=`${bubble}<span>상담</span>`;host.append(button);}
- button.disabled=false;button.setAttribute('aria-label',`${row.n} 상담 요청`);button.setAttribute('aria-haspopup','dialog');button.onclick=()=>openConsultation(row,type);
+export function mountConsultationButton(host,row,type,label="상담"){
+ if(!host)return;let button=host.querySelector('.care-consult-trigger');if(!button){button=document.createElement('button');button.type='button';button.className='care-consult-trigger';host.append(button);}
+ button.innerHTML=`${bubble}<span>${esc(label)}</span>`;
+ button.disabled=false;button.setAttribute('aria-label',`${row.n} ${label}`);button.setAttribute('aria-haspopup','dialog');button.onclick=()=>openConsultation(row,type);
+ return button;
 }
 let activeDialog;
 async function sendMail(payload){
@@ -41,4 +43,24 @@ export function openConsultation(row,type){
   finally{busy=false;close.disabled=false;submit.disabled=false;dialog.querySelector('[data-retry-mail]').disabled=false;}
  };
  return dialog;
+}
+
+const consultationPrompts={
+ facility:['입소가 가능할까요?','빈자리와 비용을 문의해 보세요.'],
+ daycare:['지금 이용할 수 있을까요?','빈자리와 송영 지역을 문의해 보세요.'],
+ 'short-stay':['단기 입소가 가능할까요?','희망 날짜와 비용을 문의해 보세요.'],
+ 'nursing-hospital':['입원이 가능할까요?','입원 절차와 비용을 문의해 보세요.'],
+ 'welfare-equipment':['어떤 용구를 이용할 수 있을까요?','구입과 대여 비용을 문의해 보세요.']
+};
+export function mountDetailConsultation(badges,phone,row,type){
+ const [title,hint]=consultationPrompts[type]??(type.startsWith('home-')
+  ?['우리 집으로 방문이 가능할까요?','방문 지역과 일정을 문의해 보세요.']
+  :['지금 이용할 수 있을까요?','이용 방법과 비용을 문의해 보세요.']);
+ const card=document.createElement('div');
+ card.className='care-consult-card';
+ card.innerHTML=`<div><strong>${esc(title)}</strong><span>${esc(hint)}</span></div>`;
+ badges.after(card);
+ mountConsultationButton(card,row,type,'이 기관에 상담 신청');
+ const action=mountConsultationButton(phone.parentElement,row,type);
+ phone.after(action);
 }
