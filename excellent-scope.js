@@ -36,6 +36,36 @@
     sync();
     host.insertBefore(button,before);
   }
+  function mobileSwitches(host){
+    const vacancy=document.getElementById('vacancyOnly');
+    if(!host||!vacancy||!document.getElementById('excellentOnly')||host.querySelector('.care-mobile-switches'))return;
+    const row=document.createElement('div');
+    row.className='care-mobile-switches';
+    row.setAttribute('role','group');
+    row.setAttribute('aria-label','기관 표시 조건');
+    const button=host.querySelector('[data-sheet="vacancy"]')||document.createElement('button');
+    if(!button.dataset.sheet){
+      button.type='button';
+      button.textContent='남은자리';
+      button.setAttribute('role','switch');
+      button.onclick=()=>vacancy.click();
+      const label=vacancy.closest('label');
+      const sync=()=>{
+        button.hidden=label.hidden;
+        button.disabled=vacancy.disabled;
+        button.setAttribute('aria-checked',String(vacancy.checked));
+      };
+      const observer=new MutationObserver(sync);
+      observer.observe(label,{attributes:true,attributeFilter:['hidden']});
+      observer.observe(vacancy,{attributes:true,attributeFilter:['disabled']});
+      vacancy.addEventListener('change',sync);
+      sync();
+    }
+    button.classList.add('vacancy-proxy');
+    row.append(button);
+    mirror(row);
+    host.append(row);
+  }
   function toMap(list,province){
     const out=new URLSearchParams({mode:'map',excellent:'1',type:list.get('type')||'all'});
     for(const key of fields)if(list.get(key))out.set(key,list.get(key));
@@ -109,5 +139,5 @@
     return {ids:()=>[...order],has:id=>order.includes(id),toggle,replace,clear:()=>replace([]),
       move(id,index){if(order.includes(id)&&index>=0&&index<order.length)order.splice(index,0,order.splice(order.indexOf(id),1)[0])}};
   }
-  root.ExcellentScope={enabled,suspendHistory,mountToggle,mirror,types,historyModes,eligible,toMap,toList,load,unique,scopedBasket};
+  root.ExcellentScope={enabled,suspendHistory,mountToggle,mirror,mobileSwitches,types,historyModes,eligible,toMap,toList,load,unique,scopedBasket};
 })(globalThis);
