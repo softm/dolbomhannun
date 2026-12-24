@@ -31,7 +31,9 @@ export function effectiveFilters(filters, type) {
 export function filterLabels(filters, type) {
     const labels = [];
     if (filters.q) labels.push(`검색어: ${filters.q}`);
-    if (filters.grades?.length) labels.push(`기관 평가: ${filters.grades.map(value => gradeLabels[value] || value).join(' 또는 ')}`);
+    if (filters.grades?.includes('fiveA')) labels.push('누적 A 5회 이상 (2009~2023년)');
+    const currentGrades = filters.grades?.filter(value => value !== 'fiveA');
+    if (currentGrades?.length) labels.push(`기관 평가: ${currentGrades.map(value => gradeLabels[value] || value).join(' 또는 ')}`);
     if (filters.scores?.length) labels.push(`공단 점수: ${filters.scores.map(value => scoreLabels[value] || value).join(' 또는 ')}`);
     if (filters.confidences?.length) labels.push(`평가 공개: ${filters.confidences.map(value => confidenceLabels[value] || value).join(' 또는 ')}`);
     if (filters.capacity) labels.push(`기존 정원 조건: ${filters.capacity}`);

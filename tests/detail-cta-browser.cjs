@@ -9,7 +9,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{})});try{
- const row={i:'12345678901',n:'테스트 요양원',a:'경기도 광명시',x:126.86,y:37.44};
+ const row={g:'A',nhisAYears:[2010,2012,2015,2018,2021],i:'12345678901',n:'테스트 요양원',a:'경기도 광명시',x:126.86,y:37.44};
  for(const full of [false,true]){
   const page=await browser.newPage({serviceWorkers:'block'});
   page.setDefaultTimeout(3500);
@@ -18,7 +18,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   await page.route('**/*',route=>{
    const url=new URL(route.request().url());
    if(url.origin!==origin)return route.abort();
-   if(url.pathname==='/care-data.js')return route.fulfill({contentType:'application/javascript',body:`window.CareData={category:async()=>[${JSON.stringify(row)}],manifest:async()=>({facility:{label:'요양원',source:'nhis',count:1,sourceDate:'2026-12-01'}})}`});
+   if(url.pathname==='/care-data.js')return route.fulfill({contentType:'application/javascript',body:fs.readFileSync(path.join(root,'care-data.js'),'utf8')+'\n;'+`window.CareData={category:async()=>[${JSON.stringify(row)}],manifest:async()=>({facility:{label:'요양원',source:'nhis',count:1,sourceDate:'2026-12-01'}})}`});
    return route.continue();
   });
   await page.goto(origin+'/'+(full?'care-facility':'index')+'.html?type=facility&id=12345678901');
@@ -28,6 +28,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   assert.deepEqual(await dock.locator(':scope > *').allTextContents(),full?['전화','상담','길찾기','담기']:['전화','상담','담기']);
   assert.equal(await page.locator('.care-title-route').count(),full?0:1);
   assert.equal(await page.locator('.care-consult-card').count(),1);
+  assert.ok(await page.locator(full?'.hc-family-detail .nhis-five-a':'#detailDecision .nhis-five-a').count());
   const route=page.locator(full?'[data-fixed-navigation]':'.care-title-route');
   assert.ok(await route.getAttribute('href'));
   assert.match(await route.getAttribute('data-web-fallback'),/^https:/);

@@ -39,3 +39,39 @@
     window.CareData = Object.freeze({ manifest, category });
 })();
 /** SOFTM-DATA-UNIFIED END */
+
+// NHIS 15127484 is a cumulative, service-specific snapshot, never a current grade.
+(function (root) {
+    const years = row => {
+        const values = row?.nhisAYears;
+        return Array.isArray(values) && values.length >= 5 && values.length <= 6 &&
+            values.every((year, i) => Number.isInteger(year) && year >= 2009 && year <= 2023 &&
+                (!i || year > values[i - 1])) ? values : [];
+    };
+    const count = row => years(row).length;
+    const label = row => count(row) ? '누적 A ' + count(row) + '회' : '';
+    function badge(row, compact = false, detail = false) {
+        if (!count(row)) return '';
+        const gold = row.g === 'A';
+        if (!gold && (compact || (!detail && row.g !== 'B'))) return '';
+        const text = (gold ? '장기우수 · ' : '') + label(row);
+        const colors = gold ? 'background:#fff2bf;color:#704400;border:1px solid #d7ad42' :
+            'background:#eff3f6;color:#334155;border:1px solid #cbd5e1';
+        return '<span class="nhis-five-a" style="display:inline-block;vertical-align:middle;border-radius:7px;padding:1px 5px;font-size:12px;line-height:18px;font-weight:700;white-space:nowrap;' +
+            colors + '" title="' + text + ' (2009~2023년)" aria-label="' + text + ' (2009~2023년)">' +
+            (compact ? '★' : (gold ? '★ ' : '') + text) + '</span> ';
+    }
+    function detail(row) {
+        if (!count(row)) return '';
+        return '<aside style="margin:10px 0;padding:12px;border:1px solid #d8dee5;border-radius:10px;line-height:1.6;break-inside:avoid">' +
+            badge(row, false, true) + '<div>A등급 평가연도 · ' + years(row).join(', ') + '</div>' +
+            '<small>2009~2023년 해당 급여의 누적 이력입니다. 연속 횟수와 다를 수 있습니다.<br>' +
+            '<a href="https://www.data.go.kr/data/15127484/fileData.do" target="_blank" rel="noopener noreferrer">국민건강보험공단</a> · 2024.03.22 발췌</small></aside>';
+    }
+    function matches(row, filters, grade) {
+        const historic = filters.has('fiveA');
+        if (historic && !count(row)) return false;
+        return filters.size === Number(historic) || filters.has(grade);
+    }
+    root.CareFiveA = Object.freeze({count, label, badge, detail, matches});
+})(globalThis);
