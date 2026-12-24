@@ -2,6 +2,7 @@
 (function (root) {
     'use strict';
     const storageKey = 'careListView:v1';
+    const listOnly = root.document?.body?.hasAttribute?.("data-list-only");
     const views = ['cards', 'rows', 'compact'];
     const resolveView = value => views.includes(value) ? value : 'cards';
     /** SOFTM-COMPETITIVE-LIST START 날짜:20261118 : PC·모바일 목록의 첫 진입은 카드형을 기본으로 표시 */
@@ -16,7 +17,7 @@
         try {
             const params = new URL(href).searchParams;
             const chosen = params.get('listView');
-            return params.get('mode') === 'list' && views.includes(chosen) ? chosen : null;
+            return (listOnly || params.get('mode') === 'list') && views.includes(chosen) ? chosen : null;
         } catch { return null; }
     }
     view = sharedView(root.location?.href) || view;
@@ -29,7 +30,7 @@
         const host=root.document.querySelector(analysis?'#analysisListViewHost':saved?'.care-saved-heading':'.results .list-head');
         if(host&&toolbar.parentElement!==host)host.append(toolbar);
         root.document.body.dataset.careListView = view;
-        toolbar.hidden = !analysis && !root.CareListMode?.isList();
+        toolbar.hidden = !analysis && !listOnly && !root.CareListMode?.isList();
         toolbar.querySelectorAll('[data-list-view]').forEach(button => {
             button.setAttribute('aria-pressed', String(button.dataset.listView === view));
             button.setAttribute('aria-controls',analysis?'analysisCards':saved?'careSavedItems':'list');
@@ -44,13 +45,13 @@
         const position = saved?null:root.CareListSticky?.capture(); // SOFTM-LIST-STICKY 날짜:20260930 : 보기 밀도를 바꿔도 실제 화면에 보이던 기관을 유지
         const analysis=root.document.body.classList.contains('analysis-page');
         const list = root.document?.getElementById(analysis?'analysisCards':saved?'careSavedItems':'list');
-        const top = list?.getBoundingClientRect().top ?? 0;
+        const top = listOnly ? toolbar.getBoundingClientRect().bottom : list?.getBoundingClientRect().top ?? 0;
         const anchor = [...(list?.querySelectorAll('.row,.analysis-standard-card') || [])].find(row => row.getBoundingClientRect().bottom > top);
         const offset = anchor ? anchor.getBoundingClientRect().top - top : 0;
         view = value;
         try { root.sessionStorage?.setItem(storageKey, view); } catch {}
         // Keep an explicitly shared view accurate if its recipient changes the view and reloads.
-        if (!analysis && !saved && sharedView(root.location?.href)) {
+        if (!analysis && !saved && (listOnly || sharedView(root.location?.href))) {
             const url = new URL(root.location.href);
             url.searchParams.set('listView', view);
             root.history.replaceState(root.history.state, '', url);
@@ -58,6 +59,10 @@
         sync();
         if(savedScroll) savedScroll.scrollTop=savedTop;
         else if (position) root.CareListSticky.restore(position); // SOFTM-LIST-STICKY 날짜:20260930 : 단일 본문 스크롤과 고정 도구 아래 기준선으로 복원
+        else if (listOnly && anchor?.isConnected && offset < 0) {
+            const bounds = anchor.getBoundingClientRect();
+            root.scrollBy(0, bounds.top - top - Math.max(offset, 1 - bounds.height));
+        }
         else if (anchor?.isConnected && root.CareListMode?.isList()) {
             list.scrollTop += anchor.getBoundingClientRect().top - list.getBoundingClientRect().top - offset;
         }
