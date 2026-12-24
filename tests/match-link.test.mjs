@@ -32,7 +32,7 @@ test('map page auto-opens the match dialog from the link and keeps versions alig
   assert.match(match, /if \(matchLinkRequested\(globalThis\.location\?\.search, globalThis\.location\?\.hash\)\) open\(\)/);
   assert.match(match, /dialog\.addEventListener\('close', \(\) => \{ syncMatchLink\(false\);/);
   assert.match(map, /care-match\.js\?v=20261224-guide1/);
-  assert.match(index, /map-experience\.js\?v=20261224-guide1/);
+  assert.match(index, /map-experience\.js\?v=20261225-native/);
   assert.match(index, /care-category-picker\.js\?v=20261224-brand1/);
   assert.match(picker, /url\.searchParams\.get\('match'\)==='1'\|\|url\.hash==='#match'/);
   assert.match(sw, /hannun-pwa-shell-20261224-brand1-/);

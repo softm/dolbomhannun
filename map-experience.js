@@ -274,7 +274,7 @@
             // SOFTM-SAVED-CARDS 날짜:20261210 : 검색과 같은 지표와 실제 대표사진을 담은 기관에도 표시
             for(const item of bar.querySelectorAll('[data-basket-id]')){
                 const photo=document.createElement('span');photo.className=options.savedCard?'care-result-photo':'care-saved-photo';photo.textContent='사진 확인 중';(item.querySelector('.row')||item.querySelector('.care-basket-name')).prepend(photo);
-                (async()=>{const {institutionCover}=await import('./institution-content.js?v=20261220-admin-public1'),cover=await institutionCover(item.dataset.basketId,options.type);return cover?{cover}:options.source==='hira'?{photos:[]}:root.NhisStaticData.photos(item.dataset.basketId);})().then(async data=>{if(!photo.isConnected)return;const {sortDetailPhotos}=await import('./care-detail-content.mjs');const value=data.cover||sortDetailPhotos(data.photos||[])[0];if(!value){photo.textContent='등록사진 없음';return;}const url=new URL(value.thumbnailUrl||value.url,location.href);if(!['https:','http:'].includes(url.protocol))throw new Error('사진 주소');const image=new Image();image.alt=value.title||'기관 등록사진';image.loading='lazy';image.src=url.href;image.onerror=()=>{photo.textContent='사진 정보 없음';};photo.replaceChildren(image);}).catch(()=>{photo.textContent='사진 정보 없음';});
+                (async()=>{const {institutionCover}=await import('./institution-content.js?v=20261220-admin-public1'),cover=await institutionCover(item.dataset.basketId,rowById.get(item.dataset.basketId)?.excellentType||options.type);return cover?{cover}:options.source==='hira'?{photos:[]}:root.NhisStaticData.photos(item.dataset.basketId);})().then(async data=>{if(!photo.isConnected)return;const {sortDetailPhotos}=await import('./care-detail-content.mjs');const value=data.cover||sortDetailPhotos(data.photos||[])[0];if(!value){photo.textContent='등록사진 없음';return;}const url=new URL(value.thumbnailUrl||value.url,location.href);if(!['https:','http:'].includes(url.protocol))throw new Error('사진 주소');const image=new Image();image.alt=value.title||'기관 등록사진';image.loading='lazy';image.src=url.href;image.onerror=()=>{photo.textContent='사진 정보 없음';};photo.replaceChildren(image);}).catch(()=>{photo.textContent='사진 정보 없음';});
             }
         }
         dock.querySelector('[data-saved-count]').textContent = selected.length; // SOFTM-TAB-FEEDBACK 날짜:20260905 : 반복 갱신에서도 숫자 강조 요소를 유지
@@ -835,7 +835,7 @@
                 if (!id) continue;
                 const figure = document.createElement('span'); figure.className = 'care-result-photo';
                 figure.textContent = '공단 사진 확인 중'; row.prepend(figure);
-                if (!photoCache.has(id)) photoCache.set(id, (async()=>{const mod=await import('./institution-content.js?v=20261220-admin-public1'),cover=await mod.institutionCover(id,options.type);if(cover)return {cover};return options.type==='nursing-hospital'?{photos:[]}:root.NhisStaticData.photos(id);})());
+                if (!photoCache.has(id)) photoCache.set(id, (async()=>{const mod=await import('./institution-content.js?v=20261220-admin-public1'),cover=await mod.institutionCover(id,rowById.get(id)?.excellentType||options.type);if(cover)return {cover};return options.type==='nursing-hospital'?{photos:[]}:root.NhisStaticData.photos(id);})());
                 photoCache.get(id).then(async data => {
                     const {sortDetailPhotos}=await import('./care-detail-content.mjs');
                     const photo = data.cover||sortDetailPhotos(data.photos||[])[0];
@@ -1105,6 +1105,12 @@
         else root.location.assign(categoryGuide(options?.type).href); // SOFTM-MAP-NAVIGATION 날짜:20260911 : 직접 연 지도에서도 현재 유형 안내 화면으로 복귀
     }
     /** SOFTM-WORKSPACE-BACK-ICON END */
+    function restoreBasket(storage) {
+        if (options.scopedBasket) return options.scopedBasket(storage, createBasket, rowById);
+        const saved = createBasket(storage, options.type);
+        saved.retain(new Set(rowById.keys()));
+        return saved;
+    }
     function init(config) {
         if (options) return;
         options = config; rowById = new Map(allRows().map(row => [String(row.i), row]));
@@ -1122,7 +1128,7 @@
         }
         /** SOFTM-CARE-MATCH END */
         let storage; try { storage = root.CareGuestStorage?.storage || root.sessionStorage; } catch {}
-        basket = createBasket(storage, options.type); basket.retain(new Set(rowById.keys()));
+        basket = restoreBasket(storage);
         document.body.classList.add('care-map-page'); installPageNavigation(); prepareFilters();
         media = root.matchMedia('(max-width: 1000px)');
         const layout = document.querySelector('.layout'), results = document.querySelector('.results');
@@ -1272,7 +1278,7 @@
             const row = rowById.get(details.dataset.costInstitution); if (!row || !root.CareComparisonWorkspace) return;
             details.dataset.costMounted = 'true'; const host=details.querySelector('.care-map-cost-host');host.innerHTML='<div class="care-compare-workspace" data-single="true"><div class="care-compare-layout"><div class="hc-facility-cost-result" data-cost-index="0"><strong>계산 중</strong><span></span></div></div></div>';void root.CareComparisonWorkspace.mountCosts(host,{type:details.dataset.costService,rows:[row]});
         }, true);
-        root.addEventListener('pageshow', () => { const before = basket.ids().join(','); if (storage) { basket = createBasket(storage, options.type); basket.retain(new Set(rowById.keys())); } if (before !== basket.ids().join(',')) changed(); else refresh(); });
+        root.addEventListener('pageshow', () => { const before = basket.ids().join(','); if (storage) { basket = restoreBasket(storage); } if (before !== basket.ids().join(',')) changed(); else refresh(); });
         mobileSheet = installMobileSheet(); // SOFTM-MOBILE-SHEET 날짜:20260909 : 두 지도의 모바일 목록 확대·접기와 복귀 동작을 연결
         installSavedScroll(); // SOFTM-SAVED-SCROLL 날짜:20260910 : 담은 기관·방문 경로의 목록 선택을 같은 마커 처리에 연결
         installMobileSearch(); // SOFTM-MOBILE-MAP 날짜:20260909 : 첫 화면에서 지도와 목록을 함께 탐색하도록 모바일 조작 연결

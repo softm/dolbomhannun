@@ -29,7 +29,8 @@
 <link rel="stylesheet" href="care-mobile-search-sheet.css">
 <script defer src="care-navigation-menu.js"></script>
 <script defer src="care-category-picker.js"></script>
-<script defer src="care-list-mode.js?v=excellent-map"></script>
+<script defer src="excellent-scope.js"></script>
+<script defer src="care-list-mode.js?v=excellent-native"></script>
 <script defer src="voice-search.js"></script>
 <script defer src="advanced-search.js"></script>
 <script defer src="care-location.js"></script>
@@ -38,7 +39,7 @@
 <script defer src="viewport-regions.js"></script>
 <script defer src="naver-geocoder.js"></script>
 <script defer src="care-mobile-search-sheet.js"></script>
-<script type="module" src="excellent.mjs?v=4"></script>
+<script type="module" src="excellent.mjs?v=5"></script>
 <link rel="stylesheet" href="pretendard-fonts.css">
 <link rel="stylesheet" href="care-service.css">
 <link rel="stylesheet" href="care-decision-summary.css">
@@ -48,7 +49,7 @@
 <link rel="stylesheet" href="care-list-summary.css">
 <link rel="stylesheet" href="care-list-desktop.css">
 <link rel="stylesheet" href="care-list-card-compact.css">
-<link rel="stylesheet" href="excellent.css?v=4">
+<link rel="stylesheet" href="excellent.css?v=5">
 </head>
 <body class="stitch-desktop care-map-page excellent" data-care-mode="list" data-list-only data-care-workspace="search">
 <header class="stitch-app-header">
@@ -56,6 +57,7 @@
 </header>
 <div class="care-type-header"></div>
 <div class="care-context-links" hidden>
+  <a id="mapLink" href="./?mode=map&amp;excellent=1&amp;type=all">지도</a>
   <a href="excellent.html">장기우수기관 찾기</a>
   <a href="care-gap-map.html">수요·공급 지도</a>
   <a href="about.html">서비스 소개</a>
@@ -80,7 +82,7 @@
 <header><h2 id="filterTitle">검색 필터</h2><button id="closeFilters" aria-label="필터 닫기">×</button></header>
 <div class="filter-body">
 <div id="filterLines"><h3>기관 평가 · 복수 선택</h3>
-<button type="button" data-filter="grade" data-value="all">전체 평가</button><button type="button" data-filter="grade" data-value="A">A등급</button><button type="button" data-filter="grade" data-value="B">B등급</button><button type="button" data-filter="grade" data-value="C">C등급</button><button type="button" data-filter="grade" data-value="D">D등급</button><button type="button" data-filter="grade" data-value="E">E등급</button><button type="button" data-filter="grade" data-value="unknown">미확인</button>
+<button type="button" data-filter="grade" data-value="all">전체 평가</button><button type="button" data-filter="grade" data-value="A">A등급</button><button type="button" data-filter="grade" data-value="B">B등급</button><button type="button" data-filter="grade" data-value="C">C등급</button><button type="button" data-filter="grade" data-value="D">D등급</button><button type="button" data-filter="grade" data-value="E">E등급</button><button type="button" data-filter="grade" data-value="new">신설</button><button type="button" data-filter="grade" data-value="unknown">미확인</button>
 </div>
 <div id="advancedSearch"></div>
 </div>
@@ -99,11 +101,6 @@
 <p id="notice" role="alert" hidden></p>
   <div id="hcStatus" role="status"></div><div id="copied" role="status"></div>
   <p id="hint">같은 기관도 급여에 따라 평가가 다를 수 있습니다.</p>
-  <div id="excellentMap" hidden aria-label="장기우수기관 지도">
-    <div class="award-map-tools"><button type="button" id="awardBack" hidden>이전 지역</button><span id="awardMapStatus" role="status"></span></div>
-    <div id="awardCanvas" aria-label="네이버 지도"></div>
-    <div id="awardChoices"></div>
-  </div>
   <div class="care-list-columns" aria-hidden="true"><span>기관명</span><span>지역</span><span>공단 평가</span><span>정원·인력</span><span>연속 A</span><span>월 예상 비용</span><span>담기</span></div>
   <div id="list"></div><button id="more" hidden>더 보기</button>
 <section id="criteria"><h2>평가 이력은 이렇게 읽어주세요</h2>

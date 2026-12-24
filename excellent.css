@@ -206,14 +206,3 @@ body.excellent .care-type-header{position:fixed;top:10px;left:213px;right:auto;z
 .excellent #vacancyOnly:checked{background:#007568}
 .excellent #vacancyOnly:checked:before{transform:translateX(18px)}
 @media(max-width:360px){.stitch-brand{font-size:14px}.care-mode-toggle [data-care-mode-choice]{min-width:51px;padding:1px;font-size:12px}}
-body.excellent[data-excellent-view="map"] :is(#list,#more,#careListViewToolbar,.care-list-columns,#hint){display:none!important}
-#excellentMap{margin-top:10px;background:white;border:1px solid var(--edge);border-radius:16px;overflow:hidden}
-.award-map-tools,#awardChoices{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:14px}
-#awardCanvas{height:clamp(310px,calc(100dvh - 395px),740px);width:100%;background:#e7f0ee}
-#awardChoices{flex-wrap:wrap;max-height:136px;overflow:auto}
-#awardChoices:empty{display:none}
-#excellentMap button:not(#awardCanvas *),#awardChoices a{border:1px solid #b4d6cc;border-radius:12px;background:#eff9f6;color:#004541;padding:9px 12px;font:inherit;text-align:left}
-#awardChoices a{width:100%;font-weight:650}
-.award-pin{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:36px;padding:0 7px;font:bold 13px system-ui;color:white;background:#00594e;border:2px solid white;border-radius:22px;white-space:nowrap;box-shadow:0 2px 6px #002d2966;cursor:pointer}
-.award-pin:hover{background:#844400}
-@media(max-width:1000px){.award-map-tools,#awardChoices{padding:8px;font-size:13px}#awardCanvas{height:max(280px,calc(100dvh - 460px))}}
