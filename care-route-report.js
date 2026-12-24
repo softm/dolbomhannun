@@ -190,13 +190,13 @@ async function pages(result,rows,options={}){
     }
    }
   }else if(options.lines)options.lines.forEach(text=>line(text,{size:24}));
-  else{line(`담은 기관 ${rows.length}곳`,{size:30,bold:true});rows.forEach((row,i)=>{line(`${i+1}. ${row.n}`,{bold:true});line(row.a||'주소 미확인',{size:23});line(`전화: ${row.tel||row.phone||'미확인'} · 평가: ${row.g||row.ev?.grade||'미확인'}`,{size:23});y+=20;});line('경로 미탐색 · 거리와 예상 시간은 포함하지 않습니다.',{size:21,color:'#65776f'});}if(!options.detailText)output.push(...await routeComparisonPages(null,rows,options));return output;
+  else{line(`담은 기관 ${rows.length}곳`,{size:30,bold:true});rows.forEach((row,i)=>{line(`${i+1}. ${row.n}`,{bold:true});line(row.a||'주소 미확인',{size:23});line(`전화: ${row.tel||row.phone||'미확인'} · 평가: ${row.g||row.ev?.grade||'미확인'}`,{size:23});if(root.CareFiveA?.count(row))line(root.CareFiveA.label(row)+' · 공단 2009~2023년',{size:22});y+=20;});line('경로 미탐색 · 거리와 예상 시간은 포함하지 않습니다.',{size:21,color:'#65776f'});}if(!options.detailText)output.push(...await routeComparisonPages(null,rows,options));return output;
  }
  line(`${(result.distance/1000).toFixed(1)} km · 약 ${Math.round(result.duration/60000)}분 · ${result.stops.length}곳 방문`,{size:32,bold:true});line(`출발: ${result.origin.label}`);y+=20;
  line('방문 경로 지도',{size:30,bold:true});
  const map=await routeMap(result,options);if(y+map.height>1480)page();ctx.drawImage(map,72,y);y+=map.height+48;
  line('방문 순서',{size:30,bold:true});
- result.stops.forEach((stop,i)=>{const row=rows.find(row=>String(row.i)===String(stop.id));line(`${i+1}. ${stop.name}`,{bold:true});if(row?.a)line(row.a,{size:23,color:'#65776f'});y+=14;});
+ result.stops.forEach((stop,i)=>{const row=rows.find(row=>String(row.i)===String(stop.id));line(`${i+1}. ${stop.name}`,{bold:true});if(row?.a)line(row.a,{size:23,color:'#65776f'});if(root.CareFiveA?.count(row))line(root.CareFiveA.label(row)+' · 공단 2009~2023년',{size:22});y+=14;});
  if(result.optimization?.requested){y+=14;line(result.optimization.changed?'최적경로 적용 · 방문 순서 변경':'최적경로 적용 · 방문 순서 유지',{bold:true});if(result.optimization.changed){line('변경 전: '+result.optimization.before.map(x=>x.name).join(' → '),{size:23});line('변경 후: '+result.optimization.after.map(x=>x.name).join(' → '),{size:23});}}
  y+=20;line('자동차 경로 기준의 예상 거리·시간입니다. 실제 교통상황에 따라 달라질 수 있습니다.',{size:21,color:'#65776f'});
  output.push(...await routeComparisonPages(result,rows,options));

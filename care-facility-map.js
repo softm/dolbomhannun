@@ -90,7 +90,7 @@
     const overview = lines[0] || (type === 'nursing-hospital' ? '요양병원 · 의료기관' : (grade === 'U' ? '공단 평가 미확인' : `공단 ${grade}등급`));
     const detail = lines[1] || '';
     return {
-      content: `<div class="hc-facility-map-standard-marker care-named-marker" data-marker-id="${escapeHtml(row?.i)}"><div class="marker-name care-label-visible care-label-context"><span class="care-marker-title">${escapeHtml(row?.n)}</span><span class="care-marker-fact care-marker-overview">${escapeHtml(overview)}</span><span class="care-marker-fact care-marker-detail">${escapeHtml(detail)}</span></div><div class="map-marker grade-${grade}"><span>${escapeHtml(main)}</span></div></div>`,
+      content: `<div class="hc-facility-map-standard-marker care-named-marker" data-marker-id="${escapeHtml(row?.i)}"><div class="marker-name care-label-visible care-label-context"><span class="care-marker-title">${globalThis.CareFiveA?.badge(row,true)||''}${escapeHtml(row?.n)}</span><span class="care-marker-fact care-marker-overview">${escapeHtml(overview)}</span><span class="care-marker-fact care-marker-detail">${escapeHtml(detail)}</span></div><div class="map-marker grade-${grade}"><span>${escapeHtml(main)}</span></div></div>`,
       anchor: new root.naver.maps.Point(16, 29)
     };
   }
