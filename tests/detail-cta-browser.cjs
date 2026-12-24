@@ -100,6 +100,13 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
    }
   },{receipt,session});
   await page.getByText('✓ 상담 신청됨',{exact:true}).waitFor();
+  const active=dock.locator('.care-consult-trigger');
+  assert.equal(await active.textContent(),'상담중');
+  assert.match(await active.getAttribute('aria-label'),/상담중 · 상담기록 보기/);
+  for(const width of [320,360,390,1280]){
+   await page.setViewportSize({width,height:844});
+   assert.ok(await active.evaluate(el=>el.scrollWidth<=el.clientWidth));
+  }
   assert.equal(reads,1);
   if(!full){
    assert.equal(await page.locator('#naverMap .care-request-pin:not([hidden])').count(),1);

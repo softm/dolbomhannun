@@ -87,9 +87,9 @@ export function mountDetailConsultation(badges,phone,row,type){
   card.querySelector('div span').textContent=sent?'접수 내용을 확인하세요.':hint;
   retry.hidden=!sent;
   for(const button of [request,action]){
-   const label=sent?(button===request?'상담기록 보기':'기록'):(button===request?'이 기관에 상담 신청':'상담');
+   const label=sent?(button===request?'상담기록 보기':'상담중'):(button===request?'이 기관에 상담 신청':'상담');
    button.querySelector('span').textContent=label;
-   button.setAttribute('aria-label',row.n+' '+(sent?'상담 신청됨 · 상담기록 보기':label));
+   button.setAttribute('aria-label',row.n+' '+(sent&&button===action?'상담중 · 상담기록 보기':label));
    if(sent)button.removeAttribute('aria-haspopup');
    else button.setAttribute('aria-haspopup','dialog');
    button.onclick=()=>{if(sent)location.href=recordUrl(type,row.i);else openConsultation(row,type,surface+(button===request?'-card':'-dock'));};
