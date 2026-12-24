@@ -2222,7 +2222,6 @@ async function boot(){
  if(!CATEGORY_ORDER.includes(requested)||(excellentOnly&&TYPE!==requested)){params.set('type',TYPE);const url=new URL(location.href);url.searchParams.set('type',TYPE);history.replaceState(null,'',url);}MANIFEST=await CareData.manifest();CONFIG=TYPE==='all'?{...MANIFEST.daycare,label:'장기우수기관',count:ExcellentScope.types.reduce((n,t)=>n+MANIFEST[t].count,0)}:MANIFEST[TYPE];
  if(excellentOnly){
   document.body.dataset.excellentScope='true';
-  document.title='장기우수기관 지도 | 돌봄한눈';
   $('sort').add(new Option('연속 A 많은순','streak'));
   $('sort').add(new Option('누적 A 많은순','years'));
   document.querySelector('.results .list-head h2').textContent='장기우수기관';
