@@ -12,7 +12,8 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  const common={g:'A',ey:2025,es:95,z:32,cw:8,t:'A03',p:'경기도',c:'광명시',a:'경기도 광명시',regularAYears:[2018,2021,2025]};
  const rows=Array.from({length:28},(_,i)=>({...common,i:String(14100000000+i),n:'요양원'+i,es:95+i/10}));
  const shared={...rows[0],n:'방문센터',ey:2023,regularAYears:[2019,2023],nhisAYears:[2010,2013,2016,2019,2023]};
- const data={daycare:[],facility:rows,'home-care':[shared],'home-bath':[],'home-nursing':[],'short-stay':[],'welfare-equipment':[]};
+ const ordinary={...common,i:'14100000099',n:'일반기관',regularAYears:[]};
+ const data={daycare:[ordinary],facility:rows,'home-care':[shared],'home-bath':[],'home-nursing':[],'short-stay':[],'welfare-equipment':[]};
  const manifest=Object.fromEntries(Object.entries(data).map(([k,v])=>[k,{file:k+'.json',count:v.length,source:'nhis',label:k}]));
  for(const width of [320,390,768,1024,1366]){
   const page=await browser.newPage({viewport:{width,height:850},serviceWorkers:'block',permissions:['clipboard-read','clipboard-write']});
@@ -52,6 +53,16 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   assert.equal(await page.locator('#careNavigationMenu [data-menu-target]:disabled').count(),0);
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#hcPrimaryNav a').count(),4);
+  const toggle=page.locator(mobile?'.care-compact-search .excellent-proxy':'.excellent-switch');
+  await toggle.click();
+  assert.match(await count.innerText(),/\b29\b[^0-9]+30\b/);
+  assert.equal(new URL(page.url()).searchParams.get('onlyExcellent'),'0');
+  const off=new URL(await page.locator('#mapLink').getAttribute('href'),origin);
+  assert.equal(off.searchParams.get('awardHistory'),'streak3');
+  assert.equal(off.searchParams.get('grades'),null);
+  await toggle.click();
+  assert.match(await count.innerText(),/\b28\b[^0-9]+28\b/);
+  assert.equal(new URL(page.url()).searchParams.get('mode'),'streak3');
   if(mobile){
    await page.locator('[data-sheet="sort"]').click();
    await page.locator('[data-sort-choice="score"]').click();

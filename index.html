@@ -264,7 +264,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <!-- SOFTM-KEY 날짜:20261121 : 운영정보·상담 확인 공통 스타일 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-service-facts.css?v=20261121-facts1">
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-basket-tray.css?v=20261219-detail-tray1">
-<script defer src="care-mobile-search-sheet.js?v=20261211-1"></script>
+<script defer src="care-mobile-search-sheet.js?v=20261225-toggle1"></script>
 <link rel="stylesheet" href="care-detail-content.css?v=20261213-cost-blue1">
 <link rel="stylesheet" href="care-list-desktop.css?v=20261213-grade-layout1">
 <link rel="stylesheet" href="care-list-summary.css?v=20261223-metric-popup1">
@@ -280,6 +280,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 .home-guides nav { display:grid; grid-template-columns:1fr 1fr; padding:0 }
 .home-guides a { color:inherit; padding:10px 0; text-underline-offset:3px }
 </style>
+<link rel="stylesheet" href="excellent-toggle.css?v=20261225-toggle1">
 </head>
 <body class="stitch-desktop care-map-page care-region-pending" data-care-workspace="search" data-care-view="list">
 <script>
@@ -398,7 +399,7 @@ if (directMatchType) {
 <script src="map-marker-placement.js?v=20260930-1"></script> <!-- SOFTM-MARKER-PLACEMENT 날짜:20260930 : 이름표가 위쪽 충돌만으로 숨지 않도록 주변 배치 계산을 먼저 연결 -->
 <script src="map-marker-labels.js?v=20261225-reapply"></script> <!-- SOFTM-SAVED-MARKER 날짜:20261121 : 마커 생성·선택·복원 시 담기 배지 동기화 -->
 <script src="care-route-report.js?v=20261225-streak2"></script>
-<script src="excellent-scope.js"></script>
+<script src="excellent-scope.js?v=20261225-toggle1"></script>
 <script src="map-experience.js?v=20261225-native"></script> <!-- SOFTM-BASKET-REMOVE 날짜:20261206 : 비교함에서 제거한 기관이 계정 저장본 병합 후 다시 나타나지 않도록 삭제 상태 보존 -->
 <!-- SOFTM-MAP-EXPERIENCE END -->
 <!-- SOFTM-LIST-MODE START 날짜:20260930 : 기존 지도와 별개인 목록 탐색 모드를 공용 상태에 연결 -->
@@ -430,8 +431,10 @@ const CATEGORY_ORDER=['facility','daycare','home-care','home-nursing','home-bath
 let MANIFEST={},CONFIG; // SOFTM-DATA-UNIFIED 날짜:20260904 : 두 지도가 동일한 수집 JSON을 읽어 목록·평가·인력이 따로 갱신되지 않도록 통일
 const params=new URLSearchParams(location.search),requested=params.get('type');
 let categoryStorage;try{categoryStorage=localStorage;}catch{} // SOFTM-TYPE-ENTRY 날짜:20260911 : 저장소 차단 환경에서도 첫 선택을 제공
-const excellentOnly=params.get('excellent')==='1';
-const TYPE=excellentOnly?(ExcellentScope.types.includes(requested)?requested:'all'):directMatchType || CareCategoryPicker.resolve(location.href,categoryStorage); // SOFTM-TYPE-ENTRY 날짜:20260911 : URL·직접 선택 기록이 없으면 유형 미선택으로 시작
+const excellentEntry=params.get('excellent')==='1';
+const TYPE=excellentEntry?(ExcellentScope.types.includes(requested)?requested:'all'):directMatchType || CareCategoryPicker.resolve(location.href,categoryStorage); // SOFTM-TYPE-ENTRY 날짜:20260911 : URL·직접 선택 기록이 없으면 유형 미선택으로 시작
+let onlyExcellent=ExcellentScope.enabled(params,excellentEntry)&&TYPE!=='nursing-hospital';
+let pausedHistory=(params.get('awardHistory')||'').split(',').filter(v=>ExcellentScope.historyModes.includes(v));
 const serviceOf=row=>row?.excellentType||TYPE;
 let excellentRows=[];
 const representatives=new Map();
@@ -471,7 +474,7 @@ let detailPageEntryToken=0,detailServiceCode='',detailPhotoIndex=0,popupSectionT
 let careRegionSearchScope=null,regionOutlineLoadPromise=null,regionOutlineOverlays=[]; // SOFTM-REGION-SCOPE 날짜:20261128 : 행정구역 조회를 자동 화면영역 조회와 분리하고 실제 외곽선 수명주기를 관리
 let vacancyOnly=false,vacancyIndex=null,vacancyIndexTask=null; // SOFTM-VACANCY-FILTER 날짜:20261205 : 남은자리 조건을 켤 때만 소형 공단 검색 인덱스를 지연 로드
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-function categoryUrl(type){if(excellentOnly){const next=new URL(location.href);next.searchParams.set('type',type);return next.href}const url=new URL(location.href);url.search='';url.searchParams.set('type',type);url.searchParams.set('mode',CareListMode.isList()?'list':'map');return url.pathname+url.search} // SOFTM-FIRST-TYPE 날짜:20261129 : 모바일에서도 유형 링크로 선택한 탐색 화면을 전달
+function categoryUrl(type){if(excellentEntry){const next=new URL(location.href);next.searchParams.set('type',type);return next.href}const url=new URL(location.href);url.search='';url.searchParams.set('type',type);url.searchParams.set('mode',CareListMode.isList()?'list':'map');return url.pathname+url.search} // SOFTM-FIRST-TYPE 날짜:20261129 : 모바일에서도 유형 링크로 선택한 탐색 화면을 전달
 function renderNav(){$('categoryNav').innerHTML=CATEGORY_ORDER.map(type=>`<a href="${categoryUrl(type)}" class="${type===TYPE?'active':''}">${esc(MANIFEST[type].label)}</a>`).join('')}
 /** SOFTM-INITIAL-LOADING START 날짜:20261026 : 위치와 기관 조회가 끝나기 전 0건 화면을 완료 상태로 오인하지 않도록 지도·하단 메뉴에 진행 상태를 공유 */
 function showLoading(title,text='',initial=false){const loading=$('mapLoading');$('loadingTitle').textContent=title;$('loadingText').textContent=text;loading.classList.add('show');loading.setAttribute('aria-hidden','false');document.body.classList.add('care-map-loading');if(initial)document.body.classList.add('care-initial-location-loading')}
@@ -685,8 +688,8 @@ function listAdHtml(index,total=Infinity){
 /** SOFTM-LIST-AD-RESTORE END */
 function destroyRenderedListAds(){const adfit=window.adfit;if(!adfit||typeof adfit.destroy!=='function')return;const units=new Set(Array.from($('list')?.querySelectorAll('ins.kakao_ad_area')||[],ins=>ins.dataset.adUnit).filter(Boolean));for(const unit of units)try{adfit.destroy(unit)}catch{}}
 async function loadCategoryData(){showLoading(`${CONFIG.label} 수집 자료를 불러오는 중`,`총 ${CONFIG.count.toLocaleString()}곳`);try{
- if(!excellentOnly){DATA=await CareData.category(TYPE);return}
- excellentRows=await ExcellentScope.load(TYPE);
+ if(!excellentEntry){DATA=await CareData.category(TYPE);return}
+ excellentRows=await ExcellentScope.load(TYPE,false);
  for(const row of excellentRows){
   if(!representatives.has(row.i))representatives.set(row.i,{...row,excellentServices:[]});
   representatives.get(row.i).excellentServices.push(row.excellentType);
@@ -750,7 +753,7 @@ async function downloadCompareExcel(){
  const now=new Date(),stamp=`${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`,name=`전국_요양기관_선택센터_비교_${stamp}.xlsx`;
  try{const bytes=window.XLSX.write(wb,{bookType:'xlsx',type:'array',compression:true});const {saveBlob}=await import('./care-member-api.mjs');await saveBlob(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name);toast(`${rows.length}곳 비교표를 엑셀로 저장했습니다.`)}catch(error){toast(error?.message||'엑셀 파일을 저장하지 못했습니다.')}
 } // SOFTM-COMPARE-EVIDENCE 날짜:20261118 : 엑셀에도 출처·기준일·평가연도 비교 가능 여부를 별도 시트로 보존
-function initMeta(){const searchLabel=(excellentOnly&&TYPE!=='all'?'장기우수기관 · ':'')+SEARCH_LABELS[TYPE];$('pageTitle').textContent=`전국 ${searchLabel} 지도`;$('categoryLabel').textContent=`전국 ${searchLabel}`;$('allCount').textContent=CONFIG.count.toLocaleString()+'곳';$('sourceDate').textContent=CONFIG.sourceDate;$('mapHeading').textContent=`전국 ${searchLabel} 지도`;$('guidedCompareLink').href=`care-analysis.html?type=${encodeURIComponent(TYPE)}`;const source=CONFIG.source==='nhis'?`국민건강보험공단 ${CONFIG.sourceDate} 수집 목록·상세정보`:`건강보험심사평가원 ${CONFIG.sourceDate} 요양기관 개설 현황`;const evaluation=CONFIG.source==='nhis'?` · 공단 평가 연결 ${CONFIG.evaluationCount.toLocaleString()}곳`:' · 장기요양기관 평가등급과는 별도 자료';$('sourceNote').innerHTML=`<b>${esc(source)}</b> 기준 ${CONFIG.count.toLocaleString()}곳${evaluation}. 기관명·주소·기관기호(요양병원은 암호화 기호)를 공개 원본에서 추출했습니다.`;if(CATEGORY_NOTES[TYPE])$('sourceNote').innerHTML+=`<br>${esc(CATEGORY_NOTES[TYPE])}`;$('filterLines').style.display=CONFIG.source==='hira'?'none':''} // SOFTM-GUIDED-COMPARE 날짜:20261119 : 현재 돌봄 유형을 맞춤 비교 진입에도 그대로 전달
+function initMeta(){const searchLabel=(onlyExcellent&&TYPE!=='all'?'장기우수기관 · ':'')+(TYPE==='all'&&!onlyExcellent?'장기요양기관':SEARCH_LABELS[TYPE]);$('pageTitle').textContent=`전국 ${searchLabel} 지도`;$('categoryLabel').textContent=`전국 ${searchLabel}`;$('allCount').textContent=CONFIG.count.toLocaleString()+'곳';$('sourceDate').textContent=CONFIG.sourceDate;$('mapHeading').textContent=`전국 ${searchLabel} 지도`;$('guidedCompareLink').href=`care-analysis.html?type=${encodeURIComponent(TYPE)}`;const source=CONFIG.source==='nhis'?`국민건강보험공단 ${CONFIG.sourceDate} 수집 목록·상세정보`:`건강보험심사평가원 ${CONFIG.sourceDate} 요양기관 개설 현황`;const evaluation=CONFIG.source==='nhis'?` · 공단 평가 연결 ${CONFIG.evaluationCount.toLocaleString()}곳`:' · 장기요양기관 평가등급과는 별도 자료';$('sourceNote').innerHTML=`<b>${esc(source)}</b> 기준 ${CONFIG.count.toLocaleString()}곳${evaluation}. 기관명·주소·기관기호(요양병원은 암호화 기호)를 공개 원본에서 추출했습니다.`;if(CATEGORY_NOTES[TYPE])$('sourceNote').innerHTML+=`<br>${esc(CATEGORY_NOTES[TYPE])}`;$('filterLines').style.display=CONFIG.source==='hira'?'none':''} // SOFTM-GUIDED-COMPARE 날짜:20261119 : 현재 돌봄 유형을 맞춤 비교 진입에도 그대로 전달
 function initFilters(){const ps=[...new Set(DATA.map(c=>c.p).filter(Boolean))].sort();$('province').innerHTML='<option value="">전국 시·도</option>'+ps.map(p=>`<option>${esc(p)}</option>`).join('');updateCities()}
 function updateCities(){const p=$('province').value,cs=[...new Set(DATA.filter(c=>!p||c.p===p).map(c=>c.c).filter(Boolean))].sort();$('city').innerHTML='<option value="">전체 시·군·구</option>'+cs.map(c=>`<option>${esc(c)}</option>`).join('')}
 function matchesText(c,q){if(!q)return true;const terms=q.toLowerCase().split(/\s+/).filter(Boolean),hay=`${c.n} ${c.a} ${c.i} ${c.p} ${c.c}`.toLowerCase();return terms.every(t=>hay.includes(t))}
@@ -761,14 +764,43 @@ async function prepareVacancyCards(){if(CONFIG.source!=='nhis'||!VACANCY_TYPES.h
 function syncVacancyFilterAvailability(){const supported=CONFIG.source==='nhis'&&VACANCY_TYPES.has(TYPE);$('vacancyTools').hidden=false;$('vacancyTools').querySelector('.vacancy-switch').hidden=!supported;$('vacancyOnly').disabled=!supported;if(!supported){vacancyOnly=false;$('vacancyOnly').checked=false;params.delete('vacancy')}}
 async function toggleVacancyFilter(checked){const input=$('vacancyOnly');vacancyOnly=Boolean(checked&&VACANCY_TYPES.has(TYPE));input.checked=vacancyOnly;input.disabled=true;try{if(vacancyOnly)await ensureVacancyIndex()}catch(error){vacancyOnly=false;input.checked=false;toast(`남은자리 자료를 불러오지 못했습니다. ${error.message}`)}finally{input.disabled=false}CareAdvancedSearch.updateFilterUrl({vacancy:vacancyOnly?'1':''});const outcome=await refreshAfterFilterClick();if(!outcome?.cancelled)toast(vacancyOnly?'공개 정원보다 공개 현원이 적은 기관만 조회했습니다. 이용 가능 여부는 기관에 확인해 주세요.':'남은자리 조건을 해제했습니다.');return outcome}
 async function restoreVacancyFilter(){if(!vacancyOnly)return;try{await ensureVacancyIndex()}catch(error){vacancyOnly=false;$('vacancyOnly').checked=false;CareAdvancedSearch.updateFilterUrl({vacancy:''});toast(`남은자리 검색조건을 복원하지 못했습니다. ${error.message}`)}}
-function applyFilters(ignoreRegion=false){const q=$('q').value.trim(),p=$('province').value,city=$('city').value,nhis=CONFIG.source==='nhis';filtered=(excellentOnly?excellentRows:DATA).filter(c=>CareAdvancedSearch.matchesLegacy(c,{capacity:params.get('cap')||'',staff:params.get('staff')||''})&&(!advancedSearch||advancedSearch.matches(c))&&matchesText(c,q)&&((ignoreRegion&&!excellentOnly)||(!p||c.p===p)&&(!city||c.c===city))&&(!vacancyOnly||hasPublishedVacancy(c))&&(!nhis||!gradeFilters.size||CareFiveA.matches(c,gradeFilters,gradeCategory(c)))&&(!nhis||!scoreFilters.size||scoreFilters.has(scoreCategory(c)))&&(!nhis||!confidenceFilters.size||confidenceFilters.has(confidenceCategory(c))));sortRows(filtered);
- if(excellentOnly){
+function syncExcellentHeading(){
+ document.body.dataset.excellentScope=String(onlyExcellent);
+ document.querySelector('.results .list-head h2').textContent=onlyExcellent?'장기우수기관':'검색한 기관';
+}
+async function changeExcellent(checked){
+ onlyExcellent=checked;
+ if(checked){
+  for(const v of pausedHistory)gradeFilters.add(v);
+  pausedHistory=[];
+ }else pausedHistory=ExcellentScope.suspendHistory(gradeFilters);
+ syncMultiFilterButtons('grade');
+ syncExcellentHeading();
+ initMeta();
+ CareAdvancedSearch.updateFilterUrl({
+  onlyExcellent:checked===excellentEntry?'':checked?'1':'0',
+  awardHistory:pausedHistory.join(','),grades:[...gradeFilters].join(',')
+ });
+ if(activeDetail)closeDetail(false);
+ if(CareListMode.isList()||!mapReady)return refreshAfterFilterClick();
+ // Requery the current bounds without fitting, moving the map or requesting location.
+ const query=beginCareQuery();
+ clearTimeout(refreshTimer);
+ careViewportResearch?.cancel();
+ const rows=applyFilters(),bounds=map.getBounds();
+ let candidates;
+ try{candidates=MapViewportSearch.select(rows,bounds,cachedCoord).candidates}
+ catch{candidates=rows.filter(row=>{const p=cachedCoord(row);return p&&bounds.hasLatLng(new naver.maps.LatLng(p.lat,p.lng))})}
+ return loadMarkers(candidates,{query,fit:false,regionText:'현재 지도 영역'});
+}
+function applyFilters(ignoreRegion=false){const q=$('q').value.trim(),p=$('province').value,city=$('city').value,nhis=CONFIG.source==='nhis';filtered=(excellentEntry?excellentRows:DATA).filter(c=>(!onlyExcellent||ExcellentScope.eligible(c))&&CareAdvancedSearch.matchesLegacy(c,{capacity:params.get('cap')||'',staff:params.get('staff')||''})&&(!advancedSearch||advancedSearch.matches(c))&&matchesText(c,q)&&((ignoreRegion&&!excellentEntry)||(!p||c.p===p)&&(!city||c.c===city))&&(!vacancyOnly||hasPublishedVacancy(c))&&(!nhis||!gradeFilters.size||CareFiveA.matches(c,gradeFilters,gradeCategory(c)))&&(!nhis||!scoreFilters.size||scoreFilters.has(scoreCategory(c)))&&(!nhis||!confidenceFilters.size||confidenceFilters.has(confidenceCategory(c))));sortRows(filtered);
+ if(excellentEntry){
   filtered=ExcellentScope.unique(filtered).map(representative);
   syncExcellentUrl();
  }
  return filtered} // SOFTM-VACANCY-FILTER 날짜:20261205 : 공개 정원·남녀 현원으로 계산한 남은자리가 1명 이상인 기관만 선택적으로 조회 // SOFTM-ADVANCED-SEARCH 날짜:20260904 : 상세조건을 목록과 지도영역 후보에 함께 적용 // SOFTM-CARE-MATCH 날짜:20260910 : 전국 주간에서 전달된 정원·인력 필터도 지역 조회에 유지
 function sortRows(rows){
- if(excellentOnly&&['streak','years'].includes($('sort').value)){
+ if(excellentEntry&&['streak','years'].includes($('sort').value)){
   const metric=$('sort').value==='streak'?CareFiveA.streak:CareFiveA.count;
   rows.sort((a,b)=>metric(b)-metric(a)||a.n.localeCompare(b.n,'ko'));return;
  }
@@ -1002,7 +1034,7 @@ async function updateAreaLocation(label){
  badge.title=badge.textContent;
 }
 /** SOFTM-LOCATION-ROW END */
-function applySort(){if(excellentOnly)syncExcellentUrl();if(CareListMode.isList()){void renderList();return;}/* SOFTM-LIST-MODE 날짜:20260930 : 목록 정렬이 보존한 지도 마커를 변경하지 않음 *//* SOFTM-BASKET-ORDER 날짜:20260904 : 검색 목록 정렬이 비교함 방문 순번을 변경하지 않도록 분리 */renderList();const rowsById=new Map(areaRows.map((c,i)=>[c.i,{c,rank:i+1}]));for(const [id,marker] of markers){const row=rowsById.get(id);if(row)marker.setIcon(markerIcon(row.c,CareMapExperience.isBasketMap()?markerRank(row.c):row.rank,CareMapExperience.isBasketMap()))}}
+function applySort(){if(excellentEntry)syncExcellentUrl();if(CareListMode.isList()){void renderList();return;}/* SOFTM-LIST-MODE 날짜:20260930 : 목록 정렬이 보존한 지도 마커를 변경하지 않음 *//* SOFTM-BASKET-ORDER 날짜:20260904 : 검색 목록 정렬이 비교함 방문 순번을 변경하지 않도록 분리 */renderList();const rowsById=new Map(areaRows.map((c,i)=>[c.i,{c,rank:i+1}]));for(const [id,marker] of markers){const row=rowsById.get(id);if(row)marker.setIcon(markerIcon(row.c,CareMapExperience.isBasketMap()?markerRank(row.c):row.rank,CareMapExperience.isBasketMap()))}}
 /** SOFTM-SEARCH-FEEDBACK START 날짜:20260904 : 지도 연결 전에도 실제 필터 결과와 대표 건수를 함께 반환 */
 function showDataPreview(rows=filtered,label='전국 데이터',query=beginCareQuery()){
  if(!query.current())return {cancelled:true};
@@ -1194,7 +1226,7 @@ async function loadMarkers(candidates,{fit=false,regionText='',query=beginCareQu
 }
 /** SOFTM-SEARCH-MAP-SCROLL START 날짜:20260907 : 빈 조회는 현재 위치 주변을 찾고 명시적 조회 완료 후 결과 지도로 이동 */
 async function searchByControls(explicit=false,fromUser=true){
- if(!excellentOnly&&explicit===true&&fromUser&&$('q').value.trim()){
+ if(!excellentEntry&&explicit===true&&fromUser&&$('q').value.trim()){
   $('province').value='';updateCities();$('city').value='';
   params.delete('p');params.delete('c');CareAdvancedSearch.updateFilterUrl({p:'',c:''});
   clearRegionSearchScope();
@@ -1714,6 +1746,8 @@ async function findRoute(){
 /** SOFTM-LIST-SHARE START 날짜:20261223 : 지도 공유와 동일한 검색조건을 목록 URL로 공유하고 위치 기반 개인정보는 제외 */
 function excellentParameters(){
  const out=new URLSearchParams({excellent:'1',mode:'map',type:TYPE,sort:$('sort').value,excellentView:params.get('excellentView')||'cards'});
+ if(!onlyExcellent)out.set('onlyExcellent','0');
+ if(pausedHistory.length)out.set('awardHistory',pausedHistory.join(','));
  for(const [key,id] of [['q','q'],['p','province'],['c','city']])if($(id).value.trim())out.set(key,$(id).value.trim());
  for(const [key,values] of [['grades',gradeFilters],['scores',scoreFilters],['conf',confidenceFilters]])if(values.size)out.set(key,[...values].join(','));
  if(vacancyOnly)out.set('vacancy','1');
@@ -1723,13 +1757,17 @@ function excellentParameters(){
 function syncExcellentUrl(){
  if(!advancedSearch||document.body.dataset.careWorkspace==='saved')return;
  const url=new URL(location.href),out=excellentParameters();
- for(const key of ['q','p','c','grades','scores','conf','vacancy','features','address','owner','facility','addressMode'])url.searchParams.delete(key);
+ for(const key of ['onlyExcellent','awardHistory','q','p','c','grades','scores','conf','vacancy','features','address','owner','facility','addressMode'])url.searchParams.delete(key);
  for(const [key,value] of out)url.searchParams.set(key,value);
  if(url.href!==location.href)history.replaceState(history.state,'',url);
 }
 function shareState(){
  const listMode=CareListMode.isList(),url=new URL(location.href);
- url.search=url.searchParams.get('excellent')==='1'?excellentParameters().toString():'';if(listMode)url.hash='';
+ const shareToggle=url.searchParams.get('onlyExcellent'),historyFilter=url.searchParams.get('awardHistory');
+ url.search=url.searchParams.get('excellent')==='1'?excellentParameters().toString():'';
+ if(shareToggle==='1')url.searchParams.set('onlyExcellent','1');
+ if(historyFilter)url.searchParams.set('awardHistory',historyFilter);
+ if(listMode)url.hash='';
  url.searchParams.set('type',TYPE);
  for(const [k,v] of [['q',$('q').value.trim()],['p',$('province').value],['c',$('city').value]])if(v)url.searchParams.set(k,v);
  if(gradeFilters.size)url.searchParams.set('grades',[...gradeFilters].sort().join(','));
@@ -1772,17 +1810,22 @@ async function refreshAfterFilterClick(feedback){
  return refreshFromMap(query);
 }
 /** SOFTM-SEARCH-FEEDBACK END */
-function toggleMultiFilter(type,value){const set=multiFilterSet(type);if(value==='all')set.clear();else set.has(value)?set.delete(value):set.add(value);syncMultiFilterButtons(type);CareAdvancedSearch.updateFilterUrl({[type==='grade'?'grades':type==='score'?'scores':'conf']:[...set].sort().join(',')});void refreshAfterFilterClick()} // SOFTM-FILTER-RELOAD 날짜:20260917 : 전체 선택·개별 해제를 URL에 즉시 반영해 새로고침 복원을 방지
+function toggleMultiFilter(type,value){
+ if(type==='grade'&&(value==='all'||ExcellentScope.historyModes.includes(value))){
+  pausedHistory=[];
+  CareAdvancedSearch.updateFilterUrl({awardHistory:''});
+ }
+ const set=multiFilterSet(type);if(value==='all')set.clear();else set.has(value)?set.delete(value):set.add(value);syncMultiFilterButtons(type);CareAdvancedSearch.updateFilterUrl({[type==='grade'?'grades':type==='score'?'scores':'conf']:[...set].sort().join(',')});void refreshAfterFilterClick()} // SOFTM-FILTER-RELOAD 날짜:20260917 : 전체 선택·개별 해제를 URL에 즉시 반영해 새로고침 복원을 방지
 /** SOFTM-LIST-LOCATION START 날짜:20260930 : 기관이 없는 현재 지역도 새로고침·공유 뒤 전국으로 넓어지지 않도록 복원 */
 function restoreState(){
  /** SOFTM-INITIAL-CURRENT-LOCATION START 날짜:20261118 : 일반 탐색 URL에 남은 지도 좌표가 첫 현위치 조회를 가로막지 않도록 명시적 지도 공유만 복원 */
  if(params.get('share')!=='map')for(const key of ['lat','lng','z'])params.delete(key);
  /** SOFTM-INITIAL-CURRENT-LOCATION END */
- const listRegion=(excellentOnly||CareListMode.isList())&&NATIONAL_REGION_BOUNDS.regions[MapViewportSearch.regionKey(params.get('p'),'')];
+ const listRegion=(excellentEntry||CareListMode.isList())&&NATIONAL_REGION_BOUNDS.regions[MapViewportSearch.regionKey(params.get('p'),'')];
  for(const [key,id] of [['q','q'],['p','province'],['c','city']]){
   const value=params.get(key),input=$(id);
   if(!value||!input)continue;
-  if((listRegion||excellentOnly)&&id!=='q'&&![...input.options].some(option=>option.value===value))input.add(new Option(value,value));
+  if((listRegion||excellentEntry)&&id!=='q'&&![...input.options].some(option=>option.value===value))input.add(new Option(value,value));
   input.value=value;if(id==='province')updateCities();
  }
  if(CONFIG.source==='nhis'){gradeFilters=new Set((params.get('grades')||'').split(',').filter(v=>['A','B','C','D','E','new','unknown','fiveA','streak2','streak3'].includes(v)));scoreFilters=new Set((params.get('scores')||'').split(',').filter(v=>['high','mid','low','lowest','unknown'].includes(v)));confidenceFilters=new Set((params.get('conf')||'').split(',').filter(v=>['high','medium','low'].includes(v)))}else{gradeFilters.clear();scoreFilters.clear();confidenceFilters.clear()}vacancyOnly=VACANCY_TYPES.has(TYPE)&&params.get('vacancy')==='1';$('vacancyOnly').checked=vacancyOnly;syncMultiFilterButtons('grade');syncMultiFilterButtons('score');syncMultiFilterButtons('confidence')}
@@ -1845,7 +1888,7 @@ async function openInitialPhotoInstitution(){
 /** SOFTM-PHOTO-SELECT END */
 /** SOFTM-INITIAL-REGION-URL START 날짜:20261128 : URL의 시도·시군구 조건은 직접 선택한 지역과 같은 행정구역 조회로 복원 */
 async function openInitialRegionSearch(){
- if(excellentOnly&&$('q').value.trim())return searchByControls(false,false);
+ if(excellentEntry&&$('q').value.trim())return searchByControls(false,false);
  if($('province').value||$('city').value)return searchByControls(false,false);
  /** SOFTM-INITIAL-CURRENT-LOCATION START 날짜:20261118 : 지역 조건이 없는 일반 첫 화면은 현위치 버튼과 같은 중심·배율·주변 조회로 시작 */
  return useCurrentLocation(true);
@@ -1872,6 +1915,8 @@ function initCareMapFocus(){
  search:(q,p,c)=>{$('q').value=q;$('province').value=p;updateCities();$('city').value=c;void searchByControls(true)},
  results:initialState=>{CareMapExperience.showResultsSheet(initialState)},saved:()=>{$('careSavedTab').click()}, // SOFTM-MAP-INITIAL 날짜:20261005 : 초기 접힘과 목록 버튼의 펼침을 공용 시트로 연결
  layers:toggleCareMapType});
+ ExcellentScope.mirror(document.querySelector('#careMobileFocusTools'));
+ ExcellentScope.mirror(document.querySelector('.care-focus-top'));
  /** SOFTM-MAP-TYPE START 날짜:20261105 : 지도 초기화 후 도구를 연결하고 모든 보기의 전환 대상을 일치 */
  const split=document.createElement('button');split.type='button';split.id='splitMapType';split.onclick=toggleCareMapType;
  split.append(document.querySelector('[data-focus="layers"] svg').cloneNode(true));
@@ -1895,7 +1940,7 @@ function initCareMapFocus(){
 /** SOFTM-TYPE-MAP START 날짜:20260914 : 유형 선택 후 기본 지도는 서울시청 줌 12로 표시하고 실제 위치 확인 결과를 우선 적용 */
 /** SOFTM-LOCATION-FOLLOW START 날짜:20260924 : 권한을 새로 허용한 경우 공유·최근 위치 대신 현재 위치로 조회 */
 function followInitialCareLocation(point){
- if(excellentOnly&&($('q').value.trim()||$('province').value||params.has('share')))return;
+ if(excellentEntry&&($('q').value.trim()||$('province').value||params.has('share')))return;
  if(CareListMode.isList())return; // SOFTM-LIST-MODE 날짜:20260930 : 늦게 허용한 위치가 목록 검색조건을 바꾸지 않음
  if(!TYPE){if(neutralInitialView&&(neutralInitialView.used||neutralInitialView.token!==refreshToken||neutralInitialView.view!==careViewportKey()))return;if(neutralInitialView)neutralInitialView.used=true;neutralViewportChosen=true;setBase(point,'현재 위치',true,true);setStatus('내 주변','필요한 돌봄 유형을 선택해 주세요.');return;} // SOFTM-MAP-ENTRY-LOCATION 날짜:20260930 : 초기 허용 대기 중 바뀐 지도는 보존하고 명시 공유 진입의 기존 허용 정책은 유지
  if(CareMapExperience.isBasketMap())CareMapExperience.exitBasketMap();
@@ -2004,7 +2049,7 @@ function careMatchAdapter(){return {
 /** SOFTM-TYPE-ENTRY START 날짜:20260911 : 미선택 화면의 실제 지도 조작만 유형 선택 뒤에도 보존하고 손대지 않은 전국 기본 화면은 전달하지 않음 */
 let categoryPicker,neutralViewportChosen=false,neutralInitialView=null; // SOFTM-MAP-ENTRY-LOCATION 날짜:20260930 : 초기 권한 응답이 사용자 탐색 이후인지 구분
 function mountCategoryPicker(){
- categoryPicker=CareCategoryPicker.mount({type:TYPE,listTypes:excellentOnly?ExcellentScope.types:undefined,getMap:()=>CareListMode.isList()||(!TYPE&&!neutralViewportChosen)?null:map,resize:()=>{if(mapReady){const center=map.getCenter();window.naver.maps.Event.trigger(map,'resize');map.setCenter(center)}},snapshot:()=>({advanced:advancedSearch?.state(),filters:{q:$('q').value,p:TYPE?$('province').value:params.get('p')||'',c:TYPE?$('city').value:params.get('c')||'',grades:[...gradeFilters].join(','),scores:[...scoreFilters].join(','),conf:[...confidenceFilters].join(',')}})}); // SOFTM-FIRST-TYPE 날짜:20261129 : 위치나 지도 SDK와 무관하게 미선택 첫 방문에 유형 선택을 제공
+ categoryPicker=CareCategoryPicker.mount({type:TYPE,listTypes:excellentEntry?ExcellentScope.types:undefined,getMap:()=>CareListMode.isList()||(!TYPE&&!neutralViewportChosen)?null:map,resize:()=>{if(mapReady){const center=map.getCenter();window.naver.maps.Event.trigger(map,'resize');map.setCenter(center)}},snapshot:()=>({advanced:advancedSearch?.state(),filters:{q:$('q').value,p:TYPE?$('province').value:params.get('p')||'',c:TYPE?$('city').value:params.get('c')||'',grades:[...gradeFilters].join(','),scores:[...scoreFilters].join(','),conf:[...confidenceFilters].join(',')}})}); // SOFTM-FIRST-TYPE 날짜:20261129 : 위치나 지도 SDK와 무관하게 미선택 첫 방문에 유형 선택을 제공
 }
 function bootUnselected(){
  globalThis.CareRegionEntry?.hide(); // SOFTM-REGION-ENTRY 날짜:20260913 : 유형 미선택 화면은 기존 카테고리 선택 흐름을 유지
@@ -2020,7 +2065,7 @@ function bootUnselected(){
 /** SOFTM-LIST-MODE START 날짜:20260930 : 목록은 좌표 처리 없이 전체 필터 결과를 사용하고 지도 복귀 상태를 보존 */
 let careListMapState=null,careListMapStarting=false;
 let careListLocation=null; // SOFTM-LIST-LOCATION 날짜:20260930 : 모드 전환 때 진행 중인 위치 요청을 취소하고 표시를 유지
-function careListSignature(){return JSON.stringify([$('q').value,$('province').value,$('city').value,vacancyOnly,[...gradeFilters],[...scoreFilters],[...confidenceFilters],advancedSearch?.state()]);}
+function careListSignature(){return JSON.stringify([$('q').value,$('province').value,$('city').value,vacancyOnly,onlyExcellent,[...gradeFilters],[...scoreFilters],[...confidenceFilters],advancedSearch?.state()]);}
 function syncCareListSort(){
  const listMode=CareListMode.isList(),select=$('sort');
  for(const input of document.querySelectorAll('[name="careSortMode"]')){
@@ -2059,7 +2104,7 @@ async function restoreMapResultsInCareList(saved,transition){
 function initCareListMode(){
  CareListMode.mount({
   openList(){
-   if(!excellentOnly||document.body.dataset.careWorkspace==='saved')return false;
+   if(!excellentEntry||document.body.dataset.careWorkspace==='saved')return false;
    location.assign('excellent.html?'+ExcellentScope.toList(excellentParameters()));return true;
   },
   reselect(){if(!TYPE)categoryPicker?.open();}, // SOFTM-FIRST-TYPE 날짜:20261129 : 유형 선택 없이 닫은 뒤 같은 탐색 탭에서도 다시 선택
@@ -2219,19 +2264,17 @@ async function restoreLoginList(state){
 async function boot(){
  if(!TYPE){bootUnselected();return;}
  if(!directMatchEntry) initWelcomeAd(); // SOFTM-WELCOME-MAP 날짜:20261129 : 선택한 유형의 데이터 다운로드를 기다리지 않고 지도 시작과 배너를 먼저 제공
- if(!CATEGORY_ORDER.includes(requested)||(excellentOnly&&TYPE!==requested)){params.set('type',TYPE);const url=new URL(location.href);url.searchParams.set('type',TYPE);history.replaceState(null,'',url);}MANIFEST=await CareData.manifest();CONFIG=TYPE==='all'?{...MANIFEST.daycare,label:'장기우수기관',count:ExcellentScope.types.reduce((n,t)=>n+MANIFEST[t].count,0)}:MANIFEST[TYPE];
- if(excellentOnly){
-  document.body.dataset.excellentScope='true';
+ if(!CATEGORY_ORDER.includes(requested)||(excellentEntry&&TYPE!==requested)){params.set('type',TYPE);const url=new URL(location.href);url.searchParams.set('type',TYPE);history.replaceState(null,'',url);}MANIFEST=await CareData.manifest();CONFIG=TYPE==='all'?{...MANIFEST.daycare,label:'장기우수기관',count:ExcellentScope.types.reduce((n,t)=>n+MANIFEST[t].count,0)}:MANIFEST[TYPE];
+ if(excellentEntry){
   $('sort').add(new Option('연속 A 많은순','streak'));
   $('sort').add(new Option('누적 A 많은순','years'));
-  document.querySelector('.results .list-head h2').textContent='장기우수기관';
-  const hint=document.createElement('strong');
-  hint.textContent='★ 장기우수기관만 표시';
-  hint.style.cssText='display:inline-block;color:#704400;background:#fff2bf;border-radius:10px;padding:5px 10px;font-size:13px';
-  $('filterLines').prepend(hint);
  }
- renderNav();initMeta();syncVacancyFilterAvailability();bindEvents();await loadCategoryData();initFilters();restoreState();await prepareVacancyCards();await restoreVacancyFilter();preparePhotoInstitution();advancedSearch=await CareAdvancedSearch.mount({host:$('advancedSearch'),type:TYPE,rows:DATA,resultTarget:document.querySelector('.layout'),onChange:refreshAfterFilterClick,region:()=>({province:$('province').value,city:$('city').value})});CareResultSort.mount({select:$('sort'),center:()=>mapReady?{lat:map.getCenter().lat(),lng:map.getCenter().lng()}:null,coord:cachedCoord,apply:applySort});CareMapExperience.init({type:TYPE,
- scopedBasket:excellentOnly?(storage,create,rows)=>ExcellentScope.scopedBasket(storage,create,rows,TYPE==='all'?ExcellentScope.types:[TYPE]):null,
+ renderNav();initMeta();syncVacancyFilterAvailability();bindEvents();await loadCategoryData();initFilters();restoreState();await prepareVacancyCards();await restoreVacancyFilter();preparePhotoInstitution();advancedSearch=await CareAdvancedSearch.mount({host:$('advancedSearch'),type:TYPE,rows:DATA,resultTarget:document.querySelector('.layout'),onChange:refreshAfterFilterClick,region:()=>({province:$('province').value,city:$('city').value})});if(CONFIG.source==='nhis'){
+  ExcellentScope.mountToggle($('vacancyTools'),onlyExcellent,changeExcellent);
+  syncExcellentHeading();
+ }
+ CareResultSort.mount({select:$('sort'),center:()=>mapReady?{lat:map.getCenter().lat(),lng:map.getCenter().lng()}:null,coord:cachedCoord,apply:applySort});CareMapExperience.init({type:TYPE,
+ scopedBasket:excellentEntry?(storage,create,rows)=>ExcellentScope.scopedBasket(storage,create,rows,TYPE==='all'?ExcellentScope.types:[TYPE]):null,
  source:CONFIG.source,sourceDate:CONFIG.sourceDate,match:careMatchAdapter(),rows:()=>DATA,savedSummary:careListEvidenceHtml,savedCard:(row,index)=>careResultCardHtml(row,index,true),compare:compareSelected,basketMap:careBasketAdapter(),mobileFocus:focusMobileRow,scrollDetail:updateDetailFromScroll,detail:focusCenter,savedDetail:id=>{const row=DATA.find(item=>String(item.i)===String(id));if(row)location.assign('care-facility.html?'+new URLSearchParams({type:serviceOf(row),id:String(row.i),section:'top'}));},closeDetail,resumeSearch:resumeInitialCareSearch,resizeMap:()=>{if(!mapReady)return;const center=map.getCenter();clearTimeout(refreshTimer);skipIdleUntil=Math.max(skipIdleUntil,Date.now()+1200);window.naver.maps.Event.trigger(map,"resize");map.setCenter(center)}});StitchControls.mount({phone:async id=>{const row=DATA.find(item=>item.i===id);return row?basicField((await fetchOfficialTab(row,11)).fields,['전화']):''}});initCareListMode();applyFilters();initCareRegionEntry();if(CareListMode.isList()){if(loginView?.list)await restoreLoginList(loginView);else if(defaultCurrentLocationEntry()){if(params.get('workspace')==='saved'){deferredInitialListSearch=true;await refreshCareList();}else await startInitialListSearch();}else await refreshCareList();if(params.get('start')==='current'){const url=new URL(location.href);url.searchParams.delete('start');history.replaceState(history.state,'',url);}if(initialPhotoEntry&&!params.has('detail'))focusCenter(initialPhotoEntry.i);}else showInitialPhotoPreview();initCareAds();initExpandedCareAds();if(!CareListMode.isList())loadNaver();mountCategoryPicker();restoreLinkedDetail()} // SOFTM-VACANCY-CARD 날짜:20261206 : 지원 유형은 첫 카드 렌더 전에 공석 인덱스를 준비 // SOFTM-LOCATION-BEFORE-TYPE 날짜:20261126 : 위치 버튼에서 시작한 첫 방문은 유형 선택 직후 실제 지역·거리순 목록으로 이어짐
 /** SOFTM-MAP-EXPERIENCE END */
 boot().catch(error=>{hideLoading();$('list').innerHTML=`<div class="empty">${esc(error.message)}</div>`;setStatus('데이터 로드 실패',error.message)});
