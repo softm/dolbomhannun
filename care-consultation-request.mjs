@@ -153,7 +153,7 @@ setInterval(()=>{if(submitted.size)refreshVisible();},60000);
 
 let indicatorType;
 export function paintIndicator(node){
- const state=submitted.get(indicatorType+':'+node.dataset.consultIndicator)||'';
+ const state=submitted.get((node.dataset.consultType||indicatorType)+':'+node.dataset.consultIndicator)||'';
  node.hidden=!state;
  if(node.dataset.consultState===state)return;
  node.dataset.consultState=state;
@@ -172,5 +172,5 @@ export function bindIndicators(type){
  indicatorType=type;
  paintIndicators();
  void syncStatus();
- return id=>submitted.get(type+':'+id)||'';
+ return (id,service=type)=>submitted.get(service+':'+id)||'';
 }

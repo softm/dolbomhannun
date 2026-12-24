@@ -40,23 +40,13 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   await list.first().locator('img').waitFor();
   await page.locator('#more').click();
   assert.equal(await list.count(),28);
-  // The map must use the complete filtered result even when the list is paged.
-  await page.evaluate(()=>{
-   const marked=window.marked=[];
-   window.naver={maps:{Service:{},Map:class {setSize(){} fitBounds(){} setCenter(){} setZoom(){}},
-    LatLng:class {},LatLngBounds:class {extend(){}},Size:class {},Point:class {},
-    Marker:class {constructor(opts){this.opts=opts;marked.push(opts.title)}getPosition(){return this.opts.position}setMap(){}},
-    Event:{addListener(){}}}};
-   NaverGeocoder.geocodeInstitution=async r=>({lat:37,lng:126+Number(r.i.slice(-2))/100});
-  });
-  const before=page.url();
-  await page.locator('[data-care-mode-choice="map"]').click();
-  await page.waitForFunction(()=>window.marked.length===28);
-  assert.equal(await page.locator('#list').isVisible(),false);
-  assert.ok(!(await page.evaluate(()=>window.marked.includes('방문센터'))));
-  assert.equal(new URL(page.url()).searchParams.get('view'),'map');
-  await page.locator('[data-care-mode-choice="list"]').click();
-  assert.equal(page.url(),before);
+  const mapUrl=new URL(await page.locator('#mapLink').getAttribute('href'),origin);
+  assert.equal(mapUrl.pathname,'/');
+  assert.equal(mapUrl.searchParams.get('excellent'),'1');
+  assert.equal(mapUrl.searchParams.get('type'),'all');
+  assert.equal(mapUrl.searchParams.get('grades'),'streak3');
+  assert.equal(mapUrl.searchParams.get('p'),'경기도');
+  assert.equal(mapUrl.searchParams.get('mode'),'map');
   const mobile=width<=1000;
   await page.locator('.care-menu-trigger').click();
   assert.equal(await page.locator('#careNavigationMenu [data-menu-target]:disabled').count(),0);

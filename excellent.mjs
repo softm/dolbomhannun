@@ -1,4 +1,3 @@
-import { createExcellentMap } from './excellent-map.mjs';
 import './care-shell.mjs';
 import { basketIds, setBasket } from './care-workspace.mjs';
 import { institutionCover } from './institution-content.js';
@@ -10,17 +9,12 @@ normal.id='normalList';
 saved.id='savedLink';
 match.classList.add('care-match-start');
 const params = new URLSearchParams(location.search);
+const extra=new Set((params.get('grades')||'').split(',').filter(v=>ExcellentScope.historyModes.includes(v)));
+const scores=new Set((params.get('scores')||'').split(',').filter(Boolean));
+const confidence=new Set((params.get('conf')||'').split(',').filter(Boolean));
 const modes = [...document.querySelectorAll('[data-mode]')];
 const types = [...$('type').options].slice(1);
 const title = new Map(types.map(o=>[o.value,o.text]));
-const excellentMap=createExcellentMap(ensureCareNaverSdk,title);
-let mapView=false;
-function renderView(){
-  document.body.dataset.excellentView=mapView?'map':'list';
-  if(mapView){
-    if(ready)excellentMap.show(result);
-  }else excellentMap.hide();
-}
 const modeNames = modes.map(b=>b.dataset.mode);
 let mode = modeNames.includes(params.get('mode')) ? params.get('mode') : 'all';
 let rows = [], result = [], limit = 24, ready = false;
@@ -196,7 +190,7 @@ function syncFilters(){
     b.setAttribute('aria-pressed',String(active));
   }
   const state=advanced?.state()||{};
-  const count=grades.size+[state.address,state.owner,state.facility,...(state.features||[])].filter(Boolean).length;
+  const count=extra.size+scores.size+confidence.size+grades.size+[state.address,state.owner,state.facility,...(state.features||[])].filter(Boolean).length;
   toggle.dataset.filterCount=count;
   toggle.querySelector('b').textContent=count||'';
   $('applied').replaceChildren(...gradeButtons.filter(b=>grades.has(b.dataset.value)).map(b=>{
@@ -205,6 +199,13 @@ function syncFilters(){
     chip.onclick=()=>b.click();
     return chip;
   }));
+  for(const [values,label] of [[extra,'평가 이력'],[scores,'평가점수'],[confidence,'평가 신뢰도']]){
+    if(!values.size)continue;
+    const chip=text('button',label+' ×');
+    chip.type='button';
+    chip.onclick=()=>{values.clear();search()};
+    $('applied').append(chip);
+  }
 }
 for(const b of gradeButtons)b.onclick=()=>{
   const g=b.dataset.value;
@@ -240,11 +241,12 @@ function syncUrl(){
   url.search='';
   for(const key of ['region','city','type','q'])if($(key).value.trim())url.searchParams.set(key,$(key).value.trim());
   if(mode!=='all')url.searchParams.set('mode',mode);
-  if(mapView)url.searchParams.set('view','map');
   if($('sort').value!=='name')url.searchParams.set('sort',$('sort').value);
   url.searchParams.set('listView',CareListView.getView());
   advanced?.write(url.searchParams);
-  if(grades.size)url.searchParams.set('grades',[...grades].join(','));
+  if(grades.size||extra.size)url.searchParams.set('grades',[...grades,...extra].join(','));
+  if(scores.size)url.searchParams.set('scores',[...scores].join(','));
+  if(confidence.size)url.searchParams.set('conf',[...confidence].join(','));
   if($('vacancyOnly').checked)url.searchParams.set('vacancy','1');
   window.history.replaceState(window.history.state,'',url);
   const browse=new URLSearchParams({type:$('type').value||'daycare'});
@@ -256,6 +258,7 @@ function syncUrl(){
   if(mode!=='all'||grades.size)browse.set('grades',[...grades,...(mode==='all'?[]:[mode])].join(','));
   match.href='care-analysis.html?type='+browse.get('type');
   document.querySelector('.care-photo-map-entry').href='care-photos.html?type='+browse.get('type')+'&scope=all';
+  $('mapLink').href='./?'+ExcellentScope.toMap(url.searchParams,province());
   $('normalList').href='./?'+browse+'&mode=list&listView='+CareListView.getView();
 }
 function search() {
@@ -266,9 +269,11 @@ function search() {
   window.scrollTo(0,0);
   $('copied').textContent='';
   const p=province(),c=$('city').value,t=$('type').value,q=$('q').value.trim().toLowerCase().split(/\s+/);
-  const filters=new Set(mode==='all'?[]:[mode]);
+  const filters=new Set([...extra,...(mode==='all'?[]:[mode])]);
   result=rows.filter(r=>(!p||r.p===p)&&(!c||r.c===c)&&(!t||r.type===t)&&
-    (!grades.size||grades.has(r.g||'unknown'))&&(!advanced||advanced.matches(r))&&
+    (!grades.size||grades.has(r.g||(r.d>='2023-06-10'?'new':'unknown')))&&
+    (!scores.size||scores.has(!Number.isFinite(r.es)?'unknown':r.es>=90?'high':r.es>=80?'mid':r.es>=70?'low':'lowest'))&&
+    (!confidence.size||confidence.has(r.g?'high':r.d>='2023-06-10'?'medium':'low'))&&(!advanced||advanced.matches(r))&&
     (!$('vacancyOnly').checked||Number(vacant?.[r.i+':'+String(r.t||'').split(',')[0].toUpperCase()])>0)&&
     CareFiveA.matches(r,filters,r.g)&&q.every(word=>r.search.includes(word)));
   const order=orders[$('sort').value];
@@ -278,7 +283,6 @@ function search() {
   $('hint').textContent=total?'기관명을 누르면 상세정보가 열립니다. 같은 기관도 급여에 따라 평가가 다를 수 있습니다.':'일치하는 이력이 없습니다. 지역이나 평가 조건을 바꿔 보세요.';
   limit=24;
   display();
-  renderView();
   $('applyFilters').textContent=total.toLocaleString('ko-KR')+'곳 결과 보기';
   return {count:total,scope:c||p||'전국',mapReady:false,markerCount:0};
 }
@@ -287,18 +291,18 @@ $('careListViewToolbar').addEventListener('click',()=>{syncUrl();$('copied').tex
 select('sort',params.get('sort'));
 if(!$('sort').value)$('sort').value='name';
 $('sort').onchange=search;
-select('region',params.get('region'));
+select('region',params.get('region')||[...$('region').options].find(o=>o.text===params.get('p'))?.value);
 select('type',params.get('type'));
 $('q').value=(params.get('q')||'').slice(0,80);
 window.updateCities=()=>cities();
-CareListMode.mount({embeddedMap:true,change:next=>{
-  mapView=next==='map';
-  if(ready)syncUrl();
-  $('copied').textContent='';
-  renderView();
-  window.scrollTo(0,0);
-}});
-if(params.get('view')==='map')CareListMode.setMode('map');
+let pendingMap=params.get('view')==='map';
+function enterMap(){
+  if(!ready){pendingMap=true;return}
+  syncUrl();
+  if(pendingMap)location.replace($('mapLink').href);
+  else location.assign($('mapLink').href);
+}
+CareListMode.mount({change:enterMap});
 CareCategoryPicker.mount({type:$('type').value||'all',listTypes:types.map(t=>t.value),getMap:()=>null});
 CareVoiceSearch.mount({input:$('q'),search:()=>search()});
 CareListLocation.mount({
@@ -325,7 +329,7 @@ $('filters').onsubmit=e=>{e.preventDefault();search()};
 $('filters').onreset=e=>{
   e.preventDefault();
   $('detailFilters').close();
-  grades.clear();
+  grades.clear();extra.clear();scores.clear();confidence.clear();
   $('vacancyOnly').checked=false;
   $('advancedSearch').querySelector('.advanced-reset')?.click();
   for(const key of ['q','region'])$(key).value='';
@@ -342,7 +346,7 @@ search();
 try {
   await CareData.manifest();
   const batches=await Promise.allSettled(types.map(async({value:type})=>
-    (await CareData.category(type)).filter(r=>CareFiveA.count(r)||CareFiveA.streak(r))
+    (await CareData.category(type)).filter(ExcellentScope.eligible)
       .map(r=>({...r,type,search:[r.n,r.i,r.a,r.p,r.c].join(' ').toLowerCase()}))));
   const missing=types.filter((_,i)=>batches[i].status==='rejected');
   if(missing.length===types.length)throw Error();
@@ -361,6 +365,7 @@ try {
   if(Object.hasOwn(orders,params.get('sort')))select('sort',params.get('sort'));
   ready=true;
   search();
+  if(pendingMap)enterMap();
   const back=history.state?.excellent;
   if(back&&back.url===location.href){
     if(back.limit>limit){const start=limit;limit=Math.min(back.limit,result.length);display(start);}
