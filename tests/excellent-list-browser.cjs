@@ -40,7 +40,22 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   await list.first().locator('img').waitFor();
   await page.locator('#more').click();
   assert.equal(await list.count(),28);
-  await page.locator('#sort').selectOption('score');
+  const mobile=width<=1000;
+  await page.locator('.care-menu-trigger').click();
+  assert.equal(await page.locator('#careNavigationMenu [data-menu-target]:disabled').count(),0);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#hcPrimaryNav a').count(),4);
+  if(mobile){
+   await page.locator('[data-sheet="sort"]').click();
+   await page.locator('[data-sort-choice="score"]').click();
+   await page.locator('.care-search-sheet footer button').click();
+  }else await page.locator('#sort').selectOption('score');
+  const query=async value=>{
+   if(!mobile)return page.locator('#q').fill(value);
+   await page.locator('[data-sheet="search"]').click();
+   await page.locator('.care-sheet-query input').fill(value);
+   await page.locator('.care-search-sheet footer button').click();
+  };
   assert.match(await list.first().innerText(),/요양원27/);
   for(const view of ['cards','rows','compact']){
    await page.locator('[data-list-view="'+view+'"]').click();
@@ -52,16 +67,16 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   }
   await page.locator('[data-mode="all"]').click();
   assert.match(await count.innerText(),/28개 기관 · 급여 29건/);
-  await page.locator('#q').fill('방문');
+  await query('방문');
   assert.equal(await list.count(),1);
   const save=list.first().locator('.care-basket-button');
   await save.click();
   assert.equal(await save.getAttribute('aria-pressed'),'true');
-  await page.locator('#q').fill('요양원0');
+  await query('요양원0');
   assert.equal(await save.getAttribute('aria-pressed'),'false');
   await page.locator('[data-mode="fiveA"]').click();
   assert.equal(await list.count(),0);
-  await page.locator('#q').fill('');
+  await query('');
   assert.equal(await save.getAttribute('aria-pressed'),'true');
   await page.locator('#copy').click();
   const copied=await page.evaluate(()=>navigator.clipboard.readText());
@@ -74,7 +89,8 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   assert.equal(await save.getAttribute('aria-pressed'),'true');
   await save.click();
   assert.equal(await save.getAttribute('aria-pressed'),'false');
-  await page.locator('button[type=reset]').click();
+  await page.locator(mobile?'[data-sheet="filter"]':'.care-mobile-filter-toggle').click();
+  await page.locator('#resetFilters').click();
   assert.equal(await list.count(),24);
   assert.deepEqual(errors,[]);
   console.log('PASS',width);

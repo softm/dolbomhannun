@@ -20,7 +20,25 @@
 <script defer src="care-cost-preview.js"></script>
 <script defer src="care-decision-summary.js"></script>
 <script defer src="care-list-view.js?v=excellent1"></script>
-<script type="module" src="excellent.mjs?v=2"></script>
+<link rel="stylesheet" href="assets/account/account-menu.css">
+<link rel="stylesheet" href="care-navigation-menu.css">
+<link rel="stylesheet" href="care-category-picker.css">
+<link rel="stylesheet" href="voice-search.css">
+<link rel="stylesheet" href="advanced-search.css">
+<link rel="stylesheet" href="care-list-location-compact.css">
+<link rel="stylesheet" href="care-mobile-search-sheet.css">
+<script defer src="care-navigation-menu.js"></script>
+<script defer src="care-category-picker.js"></script>
+<script defer src="care-list-mode.js"></script>
+<script defer src="voice-search.js"></script>
+<script defer src="advanced-search.js"></script>
+<script defer src="care-location.js"></script>
+<script defer src="care-list-location.js"></script>
+<script defer src="region-bounds.js"></script>
+<script defer src="viewport-regions.js"></script>
+<script defer src="naver-geocoder.js"></script>
+<script defer src="care-mobile-search-sheet.js"></script>
+<script type="module" src="excellent.mjs?v=3"></script>
 <link rel="stylesheet" href="pretendard-fonts.css">
 <link rel="stylesheet" href="care-service.css">
 <link rel="stylesheet" href="care-decision-summary.css">
@@ -30,40 +48,56 @@
 <link rel="stylesheet" href="care-list-summary.css">
 <link rel="stylesheet" href="care-list-desktop.css">
 <link rel="stylesheet" href="care-list-card-compact.css">
-<link rel="stylesheet" href="excellent.css">
+<link rel="stylesheet" href="excellent.css?v=3">
 </head>
-<body class="stitch-desktop care-map-page excellent" data-care-mode="list" data-list-only>
-<header class="top">
-  <a class="brand" href="./"><img src="assets/brand/dolbom-hannun-icon-20261122-tight.png" width="32" height="32" alt="">돌봄한눈</a>
-  <h1>장기우수기관 찾기</h1>
-  <a id="mapLink" href="./?type=daycare&amp;mode=map">지도에서 찾기</a>
+<body class="stitch-desktop care-map-page excellent" data-care-mode="list" data-list-only data-care-workspace="search">
+<header class="stitch-app-header">
+  <a class="stitch-brand" href="./"><img src="assets/brand/dolbom-hannun-icon-20261122-tight.png" width="36" height="36" alt=""><strong>돌봄한눈</strong></a>
 </header>
-<nav class="hc-nav" aria-label="주요 서비스">
-  <a id="normalList" href="./?type=daycare&amp;mode=list" aria-current="page">기관찾기</a>
-  <a id="savedLink" href="care-saved.html?mode=list">담은기관</a>
-  <a href="care-analysis.html">맞춤찾기</a>
-  <a href="care-mypage.html?tab=records">상담기록</a>
-</nav>
-<main class="layout">
-<form id="filters" role="search">
-  <div class="query"><input aria-label="기관명 또는 주소" id="q" type="search" placeholder="기관명, 읍·면·동" maxlength="80"><button>조회</button></div>
-  <div class="fields">
-<label>급여 종류<select id="type"><option value="">모든 급여</option><option value="facility">요양원·공동생활가정</option><option value="daycare">주야간보호</option><option value="home-care">방문요양</option><option value="home-bath">방문목욕</option><option value="home-nursing">방문간호</option><option value="short-stay">단기보호</option><option value="welfare-equipment">복지용구</option></select></label>
-<label>시도<select id="region"><option value="">전국</option><option value="seoul">서울특별시</option><option value="busan">부산광역시</option><option value="daegu">대구광역시</option><option value="incheon">인천광역시</option><option value="gwangju">광주광역시</option><option value="daejeon">대전광역시</option><option value="ulsan">울산광역시</option><option value="sejong">세종특별자치시</option><option value="gyeonggi">경기도</option><option value="gangwon">강원특별자치도</option><option value="chungbuk">충청북도</option><option value="chungnam">충청남도</option><option value="jeonbuk">전북특별자치도</option><option value="jeonnam">전라남도</option><option value="gyeongbuk">경상북도</option><option value="gyeongnam">경상남도</option><option value="jeju">제주특별자치도</option></select></label>
-<label>시군구<select id="city"><option value="">전체 시군구</option></select></label>
+<div class="care-type-header"></div>
+<div class="care-context-links" hidden>
+  <a id="mapLink" href="./?mode=map">지도</a>
+  <a href="excellent.html">장기우수기관 찾기</a>
+  <a href="care-gap-map.html">수요·공급 지도</a>
+  <a href="about.html">서비스 소개</a>
+  <a href="service-guide.html" class="care-context-guide">이용 안내</a>
+  <a href="care-photos.html?scope=all" class="care-photo-map-entry">사진 찾기</a>
 </div>
-<h2>평가 이력</h2>
-<div class="chips" aria-label="평가 이력"><button type="button" data-mode="all" aria-pressed="true">전체 이력</button><button type="button" data-mode="fiveA" aria-pressed="false">누적 A 5회 이상</button><button type="button" data-mode="streak2" aria-pressed="false">최근 2회 이상 연속 A</button><button type="button" data-mode="streak3" aria-pressed="false">최근 3회 연속 A</button></div>
-
-<div class="actions"><button type="reset">↻ 조건 초기화</button><a href="#criteria">선정 기준</a></div>
+<main class="layout">
+<form id="filters" class="filters" role="search">
+  <div class="query"><input aria-label="통합 검색" id="q" type="search" placeholder="읍·면·동, 기관명, 주소, 기관기호 검색" maxlength="80"><button id="searchBtn">조회</button></div>
+  <div class="fields">
+<label hidden>급여 종류<select id="type"><option value="">모든 급여</option><option value="facility">요양원·공동생활가정</option><option value="daycare">주야간보호</option><option value="home-care">방문요양</option><option value="home-bath">방문목욕</option><option value="home-nursing">방문간호</option><option value="short-stay">단기보호</option><option value="welfare-equipment">복지용구</option></select></label>
+<label><select aria-label="시도" id="province"><option value="">전국 시·도</option><option value="seoul">서울특별시</option><option value="busan">부산광역시</option><option value="daegu">대구광역시</option><option value="incheon">인천광역시</option><option value="gwangju">광주광역시</option><option value="daejeon">대전광역시</option><option value="ulsan">울산광역시</option><option value="sejong">세종특별자치시</option><option value="gyeonggi">경기도</option><option value="gangwon">강원특별자치도</option><option value="chungbuk">충청북도</option><option value="chungnam">충청남도</option><option value="jeonbuk">전북특별자치도</option><option value="jeonnam">전라남도</option><option value="gyeongbuk">경상북도</option><option value="gyeongnam">경상남도</option><option value="jeju">제주특별자치도</option></select></label>
+<label><select aria-label="시군구" id="city"><option value="">전체 시군구</option></select></label>
+</div>
+<div class="stitch-filter-toolbar">
+<button class="care-mobile-filter-toggle" type="button" aria-haspopup="dialog" aria-controls="detailFilters"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6"/></svg>필터 <b></b></button>
+<button class="stitch-reset" type="reset">↻ 조건 초기화</button>
+</div>
+<div id="applied"></div>
 </form>
+<dialog id="detailFilters" aria-labelledby="filterTitle">
+<header><h2 id="filterTitle">검색 필터</h2><button id="closeFilters" aria-label="필터 닫기">×</button></header>
+<div class="filter-body">
+<div id="filterLines"><h3>기관 평가 · 복수 선택</h3>
+<button type="button" data-filter="grade" data-value="all">전체 평가</button><button type="button" data-filter="grade" data-value="A">A등급</button><button type="button" data-filter="grade" data-value="B">B등급</button><button type="button" data-filter="grade" data-value="C">C등급</button><button type="button" data-filter="grade" data-value="D">D등급</button><button type="button" data-filter="grade" data-value="E">E등급</button><button type="button" data-filter="grade" data-value="unknown">미확인</button>
+</div>
+<div id="advancedSearch"></div>
+</div>
+<footer><button id="resetFilters">조건 초기화</button><button id="applyFilters">결과 보기</button></footer>
+</dialog>
 <section class="results" aria-label="검색 결과">
   <div class="list-head">
     <h2 id="count" aria-live="polite">기관 자료를 불러오는 중입니다</h2>
     <button id="copy" aria-label="목록 공유" title="검색 링크 복사"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 11 6-4M9 13l6 4"/></svg><span>목록 공유</span></button>
-    <select id="sort" aria-label="정렬"><option value="name">기관명순</option><option value="score">공단 평가점수순</option><option value="streak">연속 A 많은순</option><option value="years">누적 A 많은순</option></select>
+    <select id="sort" autocomplete="off" aria-label="정렬"><option value="name">기관명순</option><option value="score">공단 평가점수순</option><option value="streak">연속 A 많은순</option><option value="years">누적 A 많은순</option></select>
   </div>
-  <p id="notice" role="alert" hidden></p>
+  <div class="award-title"><h1>장기우수기관 찾기</h1><a href="#criteria">선정 기준</a>
+<label id="vacancyTools"><input type="checkbox" id="vacancyOnly" role="switch">남은자리</label></div>
+<div class="chips" aria-label="평가 이력"><button type="button" data-mode="all" aria-pressed="true">전체 이력</button><button type="button" data-mode="fiveA" aria-pressed="false">누적 A 5회 이상</button><button type="button" data-mode="streak2" aria-pressed="false">최근 2회 이상 연속 A</button><button type="button" data-mode="streak3" aria-pressed="false">최근 3회 연속 A</button></div>
+
+<p id="notice" role="alert" hidden></p>
   <div id="hcStatus" role="status"></div><div id="copied" role="status"></div>
   <p id="hint">같은 기관도 급여에 따라 평가가 다를 수 있습니다.</p>
   <div class="care-list-columns" aria-hidden="true"><span>기관명</span><span>지역</span><span>공단 평가</span><span>정원·인력</span><span>연속 A</span><span>월 예상 비용</span><span>담기</span></div>

@@ -3,7 +3,11 @@ import { basketIds, setBasket } from './care-workspace.mjs';
 import { institutionCover } from './institution-content.js';
 import { sortDetailPhotos } from './care-detail-content.mjs';
 
-const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id==='region'?'province':id);
+const [normal,saved,match]=document.querySelectorAll('#hcPrimaryNav a');
+normal.id='normalList';
+saved.id='savedLink';
+match.classList.add('care-match-start');
 const params = new URLSearchParams(location.search);
 const modes = [...document.querySelectorAll('[data-mode]')];
 const types = [...$('type').options].slice(1);
@@ -70,7 +74,7 @@ function syncSaved(){
     button.setAttribute('aria-label',card.querySelector('h3 a').textContent+' '+title.get(type)+' '+button.title);
   }
   const total=[...saved.values()].reduce((sum,s)=>sum+s.size,0);
-  $('savedLink').textContent='담은기관'+(total?' '+total:'');
+  $('savedLink').setAttribute('aria-label','담은기관 '+total+'곳');
   const type=[$('type').value,...saved.keys()].find(t=>saved.get(t)?.size);
   $('savedLink').href='care-saved.html?mode=list'+(type?'&type='+type:'');
 }
@@ -153,6 +157,75 @@ const orders={
   streak:CareFiveA.streak,
   years:CareFiveA.count
 };
+let careNaverSdkPromise=null;
+function ensureCareNaverSdk(){
+ if(window.naver?.maps?.Service)return Promise.resolve();
+ if(careNaverSdkPromise)return careNaverSdkPromise;
+ careNaverSdkPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.async=true;
+  let poll;
+  const fail=()=>{clearTimeout(poll);script.remove();reject(new Error('위치의 지역명을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'))};
+  /** SOFTM-MAP-START START 날짜:20261129 : 느린 모바일 연결에서 지도 본체를 받는 시간과 주소 검색 모듈 준비 시간을 따로 보장 */
+  let deadline=Date.now()+30000;
+  script.onload=()=>{deadline=Date.now()+20000;};
+  const ready=()=>{if(window.naver?.maps?.Service){resolve();return;}if(Date.now()>=deadline){fail();return;}poll=setTimeout(ready,100)};
+  /** SOFTM-MAP-START END */
+  script.src='https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=etfcybk8vf&submodules=geocoder';
+  script.onerror=fail;document.head.appendChild(script);ready();
+ }).catch(error=>{careNaverSdkPromise=null;throw error});
+ return careNaverSdkPromise;
+}
+
+const gradeButtons=[...document.querySelectorAll('[data-filter="grade"]')];
+const grades=new Set((params.get('grades')||'').split(',').filter(g=>gradeButtons.some(b=>b.dataset.value===g)&&g!=='all'));
+const toggle=document.querySelector('.care-mobile-filter-toggle');
+let advanced, vacant;
+function syncFilters(){
+  for(const b of gradeButtons){
+    const active=b.dataset.value==='all'?!grades.size:grades.has(b.dataset.value);
+    b.classList.toggle('active',active);
+    b.setAttribute('aria-pressed',String(active));
+  }
+  const state=advanced?.state()||{};
+  const count=grades.size+[state.address,state.owner,state.facility,...(state.features||[])].filter(Boolean).length;
+  toggle.dataset.filterCount=count;
+  toggle.querySelector('b').textContent=count||'';
+  $('applied').replaceChildren(...gradeButtons.filter(b=>grades.has(b.dataset.value)).map(b=>{
+    const chip=text('button',b.textContent+' ×');
+    chip.type='button';
+    chip.onclick=()=>b.click();
+    return chip;
+  }));
+}
+for(const b of gradeButtons)b.onclick=()=>{
+  const g=b.dataset.value;
+  if(g==='all')grades.clear();
+  else if(grades.has(g))grades.delete(g);
+  else grades.add(g);
+  search();
+};
+toggle.onclick=()=>{
+  const panel=$('advancedSearch').querySelector('details');
+  if(panel)panel.open=true;
+  $('detailFilters').showModal();
+};
+$('closeFilters').onclick=$('applyFilters').onclick=()=>$('detailFilters').close();
+$('resetFilters').onclick=()=>$('filters').reset();
+async function setVacancy(checked){
+  const input=$('vacancyOnly');
+  input.disabled=true;
+  try{
+    if(checked&&!vacant){
+      const data=await NhisStaticData.vacancies();
+      if(data?.schemaVersion!==1||!data.vacant)throw Error();
+      vacant=data.vacant;
+    }
+  }catch{
+    input.checked=false;
+    $('hcStatus').textContent='남은자리 자료를 불러오지 못했습니다.';
+  }finally{input.disabled=false}
+  search();
+}
 function syncUrl(){
   const url=new URL(location.href);
   url.search='';
@@ -160,17 +233,25 @@ function syncUrl(){
   if(mode!=='all')url.searchParams.set('mode',mode);
   if($('sort').value!=='name')url.searchParams.set('sort',$('sort').value);
   url.searchParams.set('listView',CareListView.getView());
+  advanced?.write(url.searchParams);
+  if(grades.size)url.searchParams.set('grades',[...grades].join(','));
+  if($('vacancyOnly').checked)url.searchParams.set('vacancy','1');
   window.history.replaceState(window.history.state,'',url);
   const browse=new URLSearchParams({type:$('type').value||'daycare'});
   if(province())browse.set('p',province());
   if($('city').value)browse.set('c',$('city').value);
   if($('q').value.trim())browse.set('q',$('q').value.trim());
-  if(mode!=='all')browse.set('grades',mode);
+  advanced?.write(browse);
+  if($('vacancyOnly').checked)browse.set('vacancy','1');
+  if(mode!=='all'||grades.size)browse.set('grades',[...grades,...(mode==='all'?[]:[mode])].join(','));
+  match.href='care-analysis.html?type='+browse.get('type');
+  document.querySelector('.care-photo-map-entry').href='care-photos.html?type='+browse.get('type')+'&scope=all';
   $('mapLink').href='./?'+browse+'&mode=map';
   $('normalList').href='./?'+browse+'&mode=list&listView='+CareListView.getView();
 }
 function search() {
   for(const b of modes)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+  syncFilters();
   if(!ready)return;
   syncUrl();
   window.scrollTo(0,0);
@@ -178,6 +259,8 @@ function search() {
   const p=province(),c=$('city').value,t=$('type').value,q=$('q').value.trim().toLowerCase().split(/\s+/);
   const filters=new Set(mode==='all'?[]:[mode]);
   result=rows.filter(r=>(!p||r.p===p)&&(!c||r.c===c)&&(!t||r.type===t)&&
+    (!grades.size||grades.has(r.g||'unknown'))&&(!advanced||advanced.matches(r))&&
+    (!$('vacancyOnly').checked||Number(vacant?.[r.i+':'+String(r.t||'').split(',')[0].toUpperCase()])>0)&&
     CareFiveA.matches(r,filters,r.g)&&q.every(word=>r.search.includes(word)));
   const order=orders[$('sort').value];
   result.sort((a,b)=>order(b)-order(a));
@@ -186,6 +269,8 @@ function search() {
   $('hint').textContent=total?'기관명을 누르면 상세정보가 열립니다. 같은 기관도 급여에 따라 평가가 다를 수 있습니다.':'일치하는 이력이 없습니다. 지역이나 평가 조건을 바꿔 보세요.';
   limit=24;
   display();
+  $('applyFilters').textContent=total.toLocaleString('ko-KR')+'곳 결과 보기';
+  return {count:total,scope:c||p||'전국',mapReady:false,markerCount:0};
 }
 CareListView.mount();
 $('careListViewToolbar').addEventListener('click',()=>{syncUrl();$('copied').textContent=''});
@@ -195,12 +280,38 @@ $('sort').onchange=search;
 select('region',params.get('region'));
 select('type',params.get('type'));
 $('q').value=(params.get('q')||'').slice(0,80);
+window.updateCities=()=>cities();
+CareListMode.mount({change:()=>{syncUrl();location.assign($('mapLink').href)}});
+CareCategoryPicker.mount({type:$('type').value||'all',listTypes:types.map(t=>t.value),getMap:()=>null});
+CareVoiceSearch.mount({input:$('q'),search:()=>search()});
+CareListLocation.mount({
+  enabled:()=>ready,signature:()=>location.href,
+  describe:async point=>{await ensureCareNaverSdk();return NaverGeocoder.reverseGeocode(point.lat,point.lng)},
+  apply:async address=>{
+    const region=CareListLocation.resolveRegion(address,rows,MapViewportSearch.regionKey,NATIONAL_REGION_BOUNDS.regions);
+    const opt=[...$('region').options].find(o=>o.text===region.province);
+    if(!opt)throw Error('현재 위치의 시도를 확인하지 못했습니다.');
+    $('region').value=opt.value;
+    cities();
+    if(![...$('city').options].some(o=>o.value===region.city))$('city').add(new Option(region.city,region.city));
+    $('city').value=region.city;
+    $('q').value='';
+    return search();
+  }
+}).sync();
+$('vacancyTools').hidden=!['','facility','daycare','short-stay'].includes($('type').value);
+$('vacancyOnly').checked=!$('vacancyTools').hidden&&params.get('vacancy')==='1';
+$('vacancyOnly').onchange=e=>setVacancy(e.target.checked);
 $('region').onchange=()=>{cities();search()};
 $('city').onchange=$('type').onchange=$('q').oninput=search;
 $('filters').onsubmit=e=>{e.preventDefault();search()};
 $('filters').onreset=e=>{
   e.preventDefault();
-  for(const key of ['q','region','type'])$(key).value='';
+  $('detailFilters').close();
+  grades.clear();
+  $('vacancyOnly').checked=false;
+  $('advancedSearch').querySelector('.advanced-reset')?.click();
+  for(const key of ['q','region'])$(key).value='';
   $('sort').value='name';mode='all';cities();search();
 };
 for(const b of modes)b.onclick=()=>{mode=b.dataset.mode;search()};
@@ -215,7 +326,7 @@ try {
   await CareData.manifest();
   const batches=await Promise.allSettled(types.map(async({value:type})=>
     (await CareData.category(type)).filter(r=>CareFiveA.count(r)||CareFiveA.streak(r))
-      .map(r=>({...r,type,search:[r.n,r.a,r.p,r.c].join(' ').toLowerCase()}))));
+      .map(r=>({...r,type,search:[r.n,r.i,r.a,r.p,r.c].join(' ').toLowerCase()}))));
   const missing=types.filter((_,i)=>batches[i].status==='rejected');
   if(missing.length===types.length)throw Error();
   if(missing.length){
@@ -223,7 +334,16 @@ try {
     $('notice').textContent=missing.map(o=>o.text).join(', ')+' 자료가 빠진 결과입니다. 새로고침해 주세요.';
   }
   rows=batches.flatMap(b=>b.value||[]).sort((a,b)=>a.n.localeCompare(b.n,'ko')||a.i.localeCompare(b.i));
-  ready=true;cities(params.get('city'));search();
+  cities(params.get('city'));
+  const type=$('type').value;
+  [advanced]=await Promise.all([
+    CareAdvancedSearch.mount({host:$('advancedSearch'),type:type||'all',rows:rows.filter(r=>!type||r.type===type),
+      region:()=>({province:province(),city:$('city').value}),onChange:()=>search(),resultTarget:$('list')}),
+    setVacancy($('vacancyOnly').checked)
+  ]);
+  if(Object.hasOwn(orders,params.get('sort')))select('sort',params.get('sort'));
+  ready=true;
+  search();
   const back=history.state?.excellent;
   if(back&&back.url===location.href){
     if(back.limit>limit){const start=limit;limit=Math.min(back.limit,result.length);display(start);}
