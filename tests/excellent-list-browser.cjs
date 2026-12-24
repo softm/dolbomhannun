@@ -6,6 +6,17 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
 const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost'),file=path.resolve(root,'.'+decodeURIComponent(u.pathname));if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404).end();return;}res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});fs.createReadStream(file).pipe(res);});
+async function checkSwitches(page,host){
+ const switches=page.locator(host+' .care-mobile-switches button');
+ await switches.first().waitFor();
+ assert.deepEqual(await switches.evaluateAll(buttons=>buttons.map(b=>{
+  const r=b.getBoundingClientRect();
+  const track=getComputedStyle(b,'::after');
+  return r.left>=0&&r.right<=innerWidth&&r.height>=40&&b.scrollWidth<=b.clientWidth&&
+   parseFloat(track.width)>parseFloat(track.height)&&
+   [r.left+6,r.x+r.width/2,r.right-6].every(x=>b.contains(document.elementFromPoint(x,r.y+r.height/2)));
+ })),[true,true],host+' switch hit areas');
+}
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{})});try{
@@ -53,6 +64,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   assert.equal(await page.locator('#careNavigationMenu [data-menu-target]:disabled').count(),0);
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#hcPrimaryNav a').count(),4);
+  if(mobile)await checkSwitches(page,'.care-compact-search');
   const toggle=page.locator(mobile?'.care-compact-search .excellent-proxy':'.excellent-switch');
   await toggle.click();
   assert.match(await count.innerText(),/\b29\b[^0-9]+30\b/);
@@ -110,7 +122,29 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   await page.locator(mobile?'[data-sheet="filter"]':'.care-mobile-filter-toggle').click();
   await page.locator('#resetFilters').click();
   assert.equal(await list.count(),24);
-  if(!mobile){
+  if(mobile){
+   await page.goto(origin+'/index.html?type=facility&mode=map&excellent=1&p=경기도');
+   await page.locator('#excellentOnly').waitFor({state:'attached'});
+   await page.locator('.care-compact-search').waitFor({state:'attached'});
+   // Mount the real mobile controls without loading external map tiles.
+   await page.evaluate(()=>{
+    window.naver={maps:{MapTypeId:{HYBRID:1},Event:{trigger(){}}}};
+    map={getCenter:()=>({lat:()=>37.4,lng:()=>127}),setCenter(){},getMapTypeId:()=>1,getZoom:()=>13};
+    mapReady=true;
+    initCareMapFocus();
+   });
+   const menu=page.locator('.care-mobile-focus-menu');
+   if(await menu.isVisible())await menu.click();
+   await checkSwitches(page,'#careMobileFocusTools');
+   const conflicts=await page.evaluate(()=>{
+    const areas=[...document.querySelectorAll('#careMobileFocusTools button,.care-mobile-focus-side button,.map-controls,.care-mode-toggle')];
+    return areas.filter(b=>b.closest('.care-mobile-switches')).some(b=>areas.some(other=>{
+     const a=b.getBoundingClientRect(),r=other.getBoundingClientRect();
+     return b!==other&&r.width&&r.height&&a.left<r.right&&r.left<a.right&&a.top<r.bottom&&r.top<a.bottom;
+    }));
+   });
+   assert.equal(conflicts,false,'map controls overlap switches at '+width);
+  }else{
    for(const mode of ['map','list']){
     await page.goto(origin+'/index.html?type=facility&mode='+mode+'&p=경기도');
     const control=page.locator('#excellentOnly');

@@ -264,7 +264,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <!-- SOFTM-KEY 날짜:20261121 : 운영정보·상담 확인 공통 스타일 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-service-facts.css?v=20261121-facts1">
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-basket-tray.css?v=20261219-detail-tray1">
-<script defer src="care-mobile-search-sheet.js?v=20261225-toggle1"></script>
+<script defer src="care-mobile-search-sheet.js?v=20261225-mobile3"></script>
 <link rel="stylesheet" href="care-detail-content.css?v=20261213-cost-blue1">
 <link rel="stylesheet" href="care-list-desktop.css?v=20261213-grade-layout1">
 <link rel="stylesheet" href="care-list-summary.css?v=20261223-metric-popup1">
@@ -280,7 +280,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 .home-guides nav { display:grid; grid-template-columns:1fr 1fr; padding:0 }
 .home-guides a { color:inherit; padding:10px 0; text-underline-offset:3px }
 </style>
-<link rel="stylesheet" href="excellent-toggle.css?v=20261225-toggle2">
+<link rel="stylesheet" href="excellent-toggle.css?v=20261225-mobile3">
 </head>
 <body class="stitch-desktop care-map-page care-region-pending" data-care-workspace="search" data-care-view="list">
 <script>
@@ -399,7 +399,7 @@ if (directMatchType) {
 <script src="map-marker-placement.js?v=20260930-1"></script> <!-- SOFTM-MARKER-PLACEMENT 날짜:20260930 : 이름표가 위쪽 충돌만으로 숨지 않도록 주변 배치 계산을 먼저 연결 -->
 <script src="map-marker-labels.js?v=20261225-reapply"></script> <!-- SOFTM-SAVED-MARKER 날짜:20261121 : 마커 생성·선택·복원 시 담기 배지 동기화 -->
 <script src="care-route-report.js?v=20261225-streak2"></script>
-<script src="excellent-scope.js?v=20261225-toggle1"></script>
+<script src="excellent-scope.js?v=20261225-mobile3"></script>
 <script src="map-experience.js?v=20261225-native"></script> <!-- SOFTM-BASKET-REMOVE 날짜:20261206 : 비교함에서 제거한 기관이 계정 저장본 병합 후 다시 나타나지 않도록 삭제 상태 보존 -->
 <!-- SOFTM-MAP-EXPERIENCE END -->
 <!-- SOFTM-LIST-MODE START 날짜:20260930 : 기존 지도와 별개인 목록 탐색 모드를 공용 상태에 연결 -->
@@ -1915,7 +1915,7 @@ function initCareMapFocus(){
  search:(q,p,c)=>{$('q').value=q;$('province').value=p;updateCities();$('city').value=c;void searchByControls(true)},
  results:initialState=>{CareMapExperience.showResultsSheet(initialState)},saved:()=>{$('careSavedTab').click()}, // SOFTM-MAP-INITIAL 날짜:20261005 : 초기 접힘과 목록 버튼의 펼침을 공용 시트로 연결
  layers:toggleCareMapType});
- ExcellentScope.mirror(document.querySelector('#careMobileFocusTools'));
+ ExcellentScope.mobileSwitches(document.querySelector('#careMobileFocusTools'));
  ExcellentScope.mirror(document.querySelector('.care-focus-top'));
  /** SOFTM-MAP-TYPE START 날짜:20261105 : 지도 초기화 후 도구를 연결하고 모든 보기의 전환 대상을 일치 */
  const split=document.createElement('button');split.type='button';split.id='splitMapType';split.onclick=toggleCareMapType;

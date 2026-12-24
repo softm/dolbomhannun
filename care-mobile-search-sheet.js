@@ -7,7 +7,12 @@
   const bar=document.createElement('nav');bar.className='care-compact-search';bar.setAttribute('aria-label','기관 검색 조건');
   bar.innerHTML=[['type','돌봄유형'],['vacancy','남은자리'],['search','검색'],['region','지역'],['grade','평가'],['sort','정렬'],['filter','필터']].map(([key,label])=>`<button type="button" data-sheet="${key}" ${key==='vacancy'?'aria-pressed="false"':'aria-haspopup="dialog" aria-expanded="false"'}><span>${label}</span><b class="care-condition-badge" hidden></b></button>`).join('');
   $('.care-type-header').after(bar);
-  window.ExcellentScope?.mirror(bar,bar.querySelector('[data-sheet="vacancy"]'));
+  if($('#excellentOnly')&&window.ExcellentScope?.mobileSwitches){
+   const tools=document.createElement('div');tools.className='care-compact-tools';
+   tools.append(...bar.children);
+   bar.append(tools);
+   window.ExcellentScope.mobileSwitches(bar);
+  }
   const dialog=document.createElement('dialog');dialog.className='care-search-sheet';dialog.innerHTML='<header><h2 id="careSearchSheetTitle"></h2><button aria-label="닫기" type="button">×</button></header><div class="care-search-sheet-body"></div><footer><button type="button">적용</button></footer>';dialog.setAttribute('aria-labelledby','careSearchSheetTitle');document.body.append(dialog);
   let apply=()=>{},opener,voiceSession;
   const close=()=>{voiceSession?.cancel();voiceSession=null;dialog.close()};dialog.querySelector('header button').onclick=close;dialog.addEventListener('click',e=>{if(e.target===dialog)close()});dialog.addEventListener('close',()=>{voiceSession?.cancel();voiceSession=null;syncState();opener?.focus()});dialog.querySelector('footer button').onclick=()=>{apply();close()};
@@ -57,7 +62,7 @@
    for(const button of bar.querySelectorAll('[data-sheet]')){
     const key=button.dataset.sheet,badge=button.querySelector('b');const expanded=key==='type'?!!$('#careTypePanel')?.open:key==='filter'?document.body.classList.contains('care-mobile-filters-open'):dialog.open&&opener===button;
     badge.textContent=key==='vacancy'?'':values[key];badge.hidden=key==='vacancy'||!values[key];button.classList.toggle('has-condition',!!values[key]);button.classList.toggle('is-open',expanded);
-    if(key==='vacancy'){button.setAttribute('aria-pressed',String(input.checked));button.disabled=input.disabled;button.hidden=$('#vacancyTools').hidden}else button.setAttribute('aria-expanded',String(expanded));
+    if(key==='vacancy'){button.setAttribute('aria-pressed',String(input.checked));button.disabled=input.disabled;button.hidden=input.closest('label').hidden||$('#vacancyTools').hidden}else button.setAttribute('aria-expanded',String(expanded));
    }
   }
   const observer=new MutationObserver(syncState);
@@ -65,6 +70,7 @@
   observer.observe($('#filterLines'),{subtree:true,attributes:true,attributeFilter:['class']});
   observer.observe($('.care-mobile-filter-toggle'),{attributes:true,attributeFilter:['data-filter-count']});
   observer.observe($('#vacancyOnly'),{attributes:true,attributeFilter:['disabled']});
+  observer.observe($('#vacancyOnly').closest('label'),{attributes:true,attributeFilter:['hidden']});
   observer.observe($('#vacancyTools'),{attributes:true,attributeFilter:['hidden']});
   observer.observe($('#careTypePanel'),{attributes:true,attributeFilter:['open']});
   $('#careTypePanel').addEventListener('close',()=>{if(opener?.dataset.sheet==='type')opener.focus()});

@@ -25,10 +25,10 @@ body.care-mobile-map-menu-collapsed #careMobileFocusTools .excellent-proxy,body[
 .care-focus-top .excellent-proxy[aria-checked=true]{background:#e6f6ef}
 @media(max-width:480px) and (orientation:portrait){
  body[data-care-mode=map] .results:has(.excellent-switch) .care-sheet-summary>span{display:none}
- body.stitch-desktop.care-map-page[data-care-mode=map][data-care-workspace=search] #vacancyTools:has(.excellent-switch):not([hidden]){right:96px;top:10px;min-height:38px}
+ body.stitch-desktop.care-map-page[data-care-mode=map][data-care-workspace=search] #vacancyTools:has(.excellent-switch):not([hidden]){right:104px;top:10px;min-height:38px}
  body[data-care-mode=map] .results:has(.excellent-switch) .care-sheet-count{font-size:12px;padding:2px 4px}
 }
-@media(max-width:369px) and (orientation:portrait){
+@media(max-width:410px) and (orientation:portrait){
  body[data-care-mode=map] .results:has(.excellent-switch) .care-sheet-action{font-size:0;gap:0}
  body[data-care-mode=map] .results:has(.excellent-switch) .care-sheet-action::before{content:'목록';font-size:11px}
  body.stitch-desktop.care-map-page[data-care-mode=map][data-care-workspace=search] #vacancyTools:has(.excellent-switch):not([hidden]){right:54px}
@@ -39,4 +39,39 @@ body.care-mobile-map-menu-collapsed #careMobileFocusTools .excellent-proxy,body[
  body[data-care-mode=map] #vacancyTools .vacancy-switch{gap:5px}
  body[data-care-mode=map] #vacancyTools .excellent-switch{gap:3px;font-size:13px}
  body[data-care-mode=map] #vacancyTools .stitch-saved-shortcut{padding-inline:6px;white-space:nowrap}
+}
+@media(max-width:1000px){
+ /* Only the list's search tools scroll. Keep both switches visible. */
+ body.care-compact-ready[data-care-mode=list][data-care-workspace=search] .care-compact-search:has(.care-mobile-switches){height:106px;flex-direction:column;gap:6px;padding:7px 12px;overflow:visible}
+ .care-compact-tools{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:none}
+ body.stitch-desktop.care-map-page.care-compact-ready[data-care-mode=list][data-care-workspace=search]:has(.care-mobile-switches) .wrap,
+ body.excellent.stitch-desktop.care-map-page.care-compact-ready[data-care-mode=list][data-care-workspace=search]:has(.care-mobile-switches) .results .list-head{top:162px!important}
+ body.excellent.care-compact-ready:has(.care-mobile-switches) .layout{padding-top:162px}
+ .care-mobile-switches{display:flex;align-items:center;gap:6px;width:fit-content}
+ :is(#careMobileFocusTools,.care-compact-search) .care-mobile-switches button{display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;flex:none;min-height:42px;margin:0;padding:0 9px;font:650 13px/1.3 Pretendard,system-ui,sans-serif;color:#235448;background:white;border:1px solid #cfdfd9;border-radius:24px}
+ :is(#careMobileFocusTools,.care-compact-search) .care-mobile-switches button:is([aria-checked=true],[aria-pressed=true]){background:#e6f6ef;border-color:#76b19f;color:#00483b}
+ .care-mobile-switches button[hidden],body.care-mobile-search-open #careMobileFocusTools .care-mobile-switches,body.care-mobile-map-menu-collapsed #careMobileFocusTools .care-mobile-switches{display:none!important}
+ .care-mobile-switches button::after{content:"";flex:none;width:34px;height:20px;margin:0;border-radius:20px;background:radial-gradient(circle at 10px center,white 7px,transparent 8px),#82968e}
+ .care-mobile-switches button:is([aria-checked=true],[aria-pressed=true])::after{background:radial-gradient(circle at calc(100% - 10px) center,white 7px,transparent 8px),#00715e}
+ /* Reserve the right rail for sharing and the third row for map actions. */
+ #careMobileFocusTools [data-focus-type]{word-break:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:12px;line-height:16px}
+ #careMobileFocusTools .care-mobile-switches{position:absolute;top:58px;left:0;right:52px}
+ #careMobileFocusTools .care-mobile-switches button{pointer-events:auto;box-shadow:0 2px 8px #13372c2b}
+ body.care-compact-ready.care-mobile-focus-active #careMobileFocusTools:has(.care-mobile-switches) .care-mobile-focus-search-tools{top:108px;left:54px;right:54px;justify-content:center}
+ body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active[data-care-mode=map]:has(#careMobileFocusTools .care-mobile-switches):not(.care-mobile-search-open,.care-mobile-map-menu-collapsed,.care-mobile-map-immersive,.care-detail-active) .map-controls{top:calc(120px + env(safe-area-inset-top))!important}
+ #careMobileFocusTools .care-mobile-focus-chips [data-mobile-focus=type]{max-width:calc(100% - 204px)}
+}
+@media(max-width:389px){
+ :is(#careMobileFocusTools,.care-compact-search) .care-mobile-switches button{font-size:12px;padding-inline:6px;gap:3px}
+ .care-mobile-switches button::after{width:30px}
+}
+@media(max-width:349px){
+ #careMobileFocusTools .care-mobile-switches button{font-size:11px;padding-inline:5px}
+ #careMobileFocusTools .excellent-proxy span{display:none}
+}
+@media(max-width:370px){
+ #careMobileFocusTools .care-mobile-focus-chips [data-mobile-focus=type]{max-width:calc(100% - 188px)}
+}
+@media(min-width:441px) and (max-width:1000px){
+ body.care-compact-ready.care-mobile-focus-active:not(.care-mobile-map-menu-collapsed) #careMobileFocusTools [data-mobile-focus=type]{flex-basis:174px}
 }
