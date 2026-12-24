@@ -1,3 +1,4 @@
+import { createExcellentMap } from './excellent-map.mjs';
 import './care-shell.mjs';
 import { basketIds, setBasket } from './care-workspace.mjs';
 import { institutionCover } from './institution-content.js';
@@ -12,6 +13,14 @@ const params = new URLSearchParams(location.search);
 const modes = [...document.querySelectorAll('[data-mode]')];
 const types = [...$('type').options].slice(1);
 const title = new Map(types.map(o=>[o.value,o.text]));
+const excellentMap=createExcellentMap(ensureCareNaverSdk,title);
+let mapView=false;
+function renderView(){
+  document.body.dataset.excellentView=mapView?'map':'list';
+  if(mapView){
+    if(ready)excellentMap.show(result);
+  }else excellentMap.hide();
+}
 const modeNames = modes.map(b=>b.dataset.mode);
 let mode = modeNames.includes(params.get('mode')) ? params.get('mode') : 'all';
 let rows = [], result = [], limit = 24, ready = false;
@@ -231,6 +240,7 @@ function syncUrl(){
   url.search='';
   for(const key of ['region','city','type','q'])if($(key).value.trim())url.searchParams.set(key,$(key).value.trim());
   if(mode!=='all')url.searchParams.set('mode',mode);
+  if(mapView)url.searchParams.set('view','map');
   if($('sort').value!=='name')url.searchParams.set('sort',$('sort').value);
   url.searchParams.set('listView',CareListView.getView());
   advanced?.write(url.searchParams);
@@ -246,7 +256,6 @@ function syncUrl(){
   if(mode!=='all'||grades.size)browse.set('grades',[...grades,...(mode==='all'?[]:[mode])].join(','));
   match.href='care-analysis.html?type='+browse.get('type');
   document.querySelector('.care-photo-map-entry').href='care-photos.html?type='+browse.get('type')+'&scope=all';
-  $('mapLink').href='./?'+browse+'&mode=map';
   $('normalList').href='./?'+browse+'&mode=list&listView='+CareListView.getView();
 }
 function search() {
@@ -269,6 +278,7 @@ function search() {
   $('hint').textContent=total?'기관명을 누르면 상세정보가 열립니다. 같은 기관도 급여에 따라 평가가 다를 수 있습니다.':'일치하는 이력이 없습니다. 지역이나 평가 조건을 바꿔 보세요.';
   limit=24;
   display();
+  renderView();
   $('applyFilters').textContent=total.toLocaleString('ko-KR')+'곳 결과 보기';
   return {count:total,scope:c||p||'전국',mapReady:false,markerCount:0};
 }
@@ -281,7 +291,14 @@ select('region',params.get('region'));
 select('type',params.get('type'));
 $('q').value=(params.get('q')||'').slice(0,80);
 window.updateCities=()=>cities();
-CareListMode.mount({change:()=>{syncUrl();location.assign($('mapLink').href)}});
+CareListMode.mount({embeddedMap:true,change:next=>{
+  mapView=next==='map';
+  if(ready)syncUrl();
+  $('copied').textContent='';
+  renderView();
+  window.scrollTo(0,0);
+}});
+if(params.get('view')==='map')CareListMode.setMode('map');
 CareCategoryPicker.mount({type:$('type').value||'all',listTypes:types.map(t=>t.value),getMap:()=>null});
 CareVoiceSearch.mount({input:$('q'),search:()=>search()});
 CareListLocation.mount({
