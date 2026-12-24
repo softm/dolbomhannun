@@ -24,6 +24,13 @@ async function loadRecords(){
   const rows=await requestModule.loadOwnRequests();
   if(ticket!==recordTicket||selectedTab!=='records'||account!==(currentSession()?.user?.id||null))return;
   requestItems=rows;notice.textContent='';notice.dataset.error='false';paintRecords();
+  const key=new URLSearchParams(location.hash.slice(1)).get('consult');
+  if(key){
+   history.replaceState(history.state,'',location.pathname+location.search);
+   const matches=rows.filter(r=>r.institutionType+':'+r.institutionId===key);
+   if(matches.length)requestModule.openRequestHistory(matches,()=>void loadRecords());
+   else notice.textContent='현재 계정에서 해당 기관의 상담 신청을 찾을 수 없습니다.';
+  }
  }catch(error){
   if(ticket!==recordTicket||selectedTab!=='records')return;
   notice.textContent='상담 신청 정보를 불러오지 못했습니다. '+error.message+' ';notice.dataset.error='true';

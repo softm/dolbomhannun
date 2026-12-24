@@ -22,10 +22,20 @@ function proof(requestId){
  return {requestId,receiptToken:found.receiptToken};
 }
 const call=(path,options)=>owner()?api(path,options):consultationApi(path,options);
-export async function loadOwnRequests(){
+async function fetchOwnRequests(skipEmpty=false){
  const account=owner(),receipts=account?[]:guestReceipts().map(({requestId,receiptToken})=>({requestId,receiptToken}));
+ if(skipEmpty&&!account&&!receipts.length)return [];
  const rows=await call('/api/consultation-requests/mine',{method:'POST',body:{receipts}});
  if(owner()!==account)return [];
+ return rows;
+}
+// Detail views only read request keys. Opening a popup must never create records.
+export async function ownRequestKeys(){
+ const rows=await fetchOwnRequests(true);
+ return new Set(rows.map(r=>r.institutionType+':'+r.institutionId));
+}
+export async function loadOwnRequests(){
+ const rows=await fetchOwnRequests();
  // Keep the existing care record, including questions and visits, intact.
  const known=new Set(records().map(r=>r.key));
  for(const r of rows){const key=r.institutionType+':'+r.institutionId;if(!known.has(key)){ensureRecord(r.institutionType,{i:r.institutionId,n:r.institutionName});known.add(key);}}

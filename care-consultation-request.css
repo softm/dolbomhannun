@@ -52,3 +52,5 @@ body.care-map-page #detailSheet .care-popup-action-dock #detailPhone,.hc-family-
 @media(max-width:359px){
  body.hc-page[data-page="care-facility"] .hc-family-action-dock>:is(button,a){flex-direction:column;gap:1px}
 }
+.care-consult-card.has-request{background:#eef5ff;color:#144779}
+.care-consult-card.has-request .care-request-again{display:block;padding:6px 0;border:0;background:transparent;font:inherit;font-size:13px;color:inherit;text-decoration:underline;cursor:pointer}
