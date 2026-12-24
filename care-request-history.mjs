@@ -29,10 +29,20 @@ async function fetchOwnRequests(skipEmpty=false){
  if(owner()!==account)return [];
  return rows;
 }
-// Detail views only read request keys. Opening a popup must never create records.
-export async function ownRequestKeys(){
- const rows=await fetchOwnRequests(true);
- return new Set(rows.map(r=>r.institutionType+':'+r.institutionId));
+// Detail views only retain the latest state per institution. Opening a popup must never create records.
+export async function ownRequestStates(){
+ const latest=new Map();
+ for(const row of await fetchOwnRequests(true)){
+  const key=row.institutionType+':'+row.institutionId;
+  if(!latest.has(key)||row.createdAt>latest.get(key).createdAt)latest.set(key,row);
+ }
+ const states=new Map();
+ for(const [key,{inboxStatus}] of latest){
+  const state=inboxStatus==='completed'?'상담완료':
+   ['read','in_progress'].includes(inboxStatus)?'상담중':'상담접수';
+  states.set(key,state);
+ }
+ return states;
 }
 export async function loadOwnRequests(){
  const rows=await fetchOwnRequests();

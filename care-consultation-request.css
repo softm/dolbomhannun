@@ -62,3 +62,10 @@ body.care-map-page #detailSheet .care-popup-action-dock #detailPhone,.hc-family-
 [data-consult-indicator][hidden]{display:none!important}
 #list .care-result-heading .care-request-link,#careSavedItems .care-request-link{flex:none;color:#124da3;background:#e7f1ff;border-radius:8px;padding:6px;font-size:12px;line-height:18px;text-decoration:none;white-space:nowrap}
 #naverMap .care-request-pin{position:absolute;left:-9px;top:-5px;z-index:3;display:grid;place-items:center;pointer-events:none;width:19px;height:19px;border-radius:50%;background:#164fab;border:2px solid white;color:white;font:700 13px/1 sans-serif}
+
+[data-consult-state="상담접수"]{--request-color:#1653a5;--request-tint:#e8f1ff}
+[data-consult-state="상담중"]{--request-color:#a44206;--request-tint:#fff1e5}
+[data-consult-state="상담완료"]{--request-color:#475569;--request-tint:#eff2f6}
+.care-consult-card.has-request[data-consult-state],:is(#list,#careSavedItems) .row .care-result-heading .care-request-link[data-consult-state]{color:var(--request-color);background:var(--request-tint)}
+:is(.care-consult-card,.hc-family-action-dock,#detailActionDock)>.care-consult-trigger[data-consult-state]:not([data-consult-state=""]),#naverMap .care-request-pin[data-consult-state]{background:var(--request-color)!important;color:white!important}
+.care-consult-card .care-request-again[hidden]{display:none!important}
