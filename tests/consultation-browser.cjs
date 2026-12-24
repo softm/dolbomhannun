@@ -61,7 +61,7 @@ const record={key:'facility:123',type:'facility',institutionId:'123',name:'테�
    await page.screenshot({path:dir+'/'+width+'-visit.png'});
    await page.locator('#rd-tab-0').click();
    await page.screenshot({path:dir+'/'+width+'-call.png'});
-   await page.getByText('가족 공유·인쇄·기록 관리',{exact:true}).click();
+   await page.locator('details:has(#shareRecord) > summary').click();
    await page.locator('#shareRecord').click();
    await page.locator('dialog[open]').waitFor({state:'visible'});
    for(const name of ['includeAnswers','includeUseCheck','includeVisitEvaluation','includeNotes'])assert.equal(await page.locator('dialog [name="'+name+'"]').isChecked(),false);

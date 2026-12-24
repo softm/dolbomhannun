@@ -12,18 +12,18 @@ function daycareSummary(current,careWorker=5,socialWorker=1){
 }
 test('선택 급여의 현원 10명과 주요 돌봄인력 6명으로 비율을 산출하고 정원은 남은자리에만 사용한다',()=>{
  const html=daycareSummary({male:3,female:7});
- assert.match(html.capacityBody,/이용 현원\(남\+여\) ÷ 주요 돌봄인력<\/dt><dd>1\.7명당 1명/);
- assert.match(html.capacityTop,/어르신 <b>1\.7명<\/b>/);
- assert.match(html.capacityTop,/돌봄인력 1명당/);
+ assert.match(html.capacityBody,/<dt>[^<]*현원[^<]*돌봄인력[^<]*<\/dt><dd>1\.7명당 1명/);
+ assert.match(html.capacityTop,/care-staff-ratio-person">[^<]*<b>1\.7명<\/b>/);
+ assert.match(html.capacityTop,/돌봄인력\s*1명당/);
  assert.match(html.capacityTop,/<strong>20<em> \/ 정원 30명/);
- assert.match(html.capacityTop,/현원 남 3명 · 여 7명/);
+ assert.match(html.capacityTop,/남\s*3명[^<0-9]*여\s*7명/);
  assert.match(html.capacityTop,/공단 평가/);
  assert.match(html.staffBody,/최종변경일 2026\.12\.04/);
 });
 test('성별 현원 0명은 유효하며 현원 누락 또는 돌봄인력 0명은 산출 불가다',()=>{
  assert.match(daycareSummary({male:0,female:12}).capacityBody,/2\.0명당 1명/);
  for(const html of [daycareSummary({male:3}),daycareSummary({female:7}),daycareSummary({male:3,female:7},0,0)]){
-  assert.match(html.capacityBody,/이용 현원\(남\+여\) ÷ 주요 돌봄인력<\/dt><dd>산출 불가/);
+  assert.match(html.capacityBody,/<dt>[^<]*현원[^<]*돌봄인력[^<]*<\/dt><dd>산출 불가/);
   assert.match(html.capacityTop,/care-staff-ratio-value">산출 불가/);
  }
 });

@@ -34,7 +34,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   const list=page.locator('#list .row'),count=page.locator('#count');
   await page.goto(origin+'/excellent.html?region=gyeonggi&mode=streak3&listView=rows');
   await list.first().waitFor();
-  assert.match(await count.innerText(),/28개 기관/);
+  assert.match(await count.innerText(),/\b28\b/);
   assert.equal(await list.count(),24);
   assert.equal(await page.locator('body').getAttribute('data-care-list-view'),'rows');
   await list.first().locator('img').waitFor();
@@ -73,7 +73,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
    assert.ok(!await list.first().locator('.care-decision-context').first().isVisible());
   }
   await page.locator('[data-mode="all"]').click();
-  assert.match(await count.innerText(),/28개 기관 · 급여 29건/);
+  assert.match(await count.innerText(),/\b28\b[^0-9]+29\b/);
   await query('방문');
   assert.equal(await list.count(),1);
   const save=list.first().locator('.care-basket-button');

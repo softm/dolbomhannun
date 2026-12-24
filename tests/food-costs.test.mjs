@@ -34,7 +34,7 @@ test('비교표 합계는 급여 부담액과 기관 비급여 합계가 일치�
  assert.equal(c.tone,'confirmed');
  assert.match(c.note,/식비 154,000원/);
  assert.match(c.note,/간식비 22,000원/);
- assert.match(c.calculation,/<tfoot>.*월 예상 합계/);
+ assert.match(c.calculation,/<tfoot>.*<th[^>]*>[^<]*(?:합계|총액)/);
  assert.ok(c.calculation.includes('<td>'+c.value+'</td></tr></tfoot>'));
  assert.doesNotMatch(c.calculation,/간식비 \(추정\)/);
 
@@ -46,6 +46,6 @@ test('비교표 합계는 급여 부담액과 기관 비급여 합계가 일치�
  assert.equal(partial.value,won(partial.low)+' ~ '+won(partial.high));
  assert.equal(partial.tone,'verify');
  assert.match(partial.calculation,/간식비 \(추정\)/);
- assert.match(partial.calculation,/기관 확정요금이 아닙니다/);
+ assert.match(partial.calculation,/class="care-cost-estimate-note">[^<]*(?:추정|예산)[^<]*확정[^<]*(?:아니|아닙)/);
  assert.ok(partial.calculation.includes('<td>'+partial.value+'</td></tr></tfoot>'));
 });

@@ -1,7 +1,7 @@
 name: Consultation browser regression
 on:
   pull_request:
-    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
 permissions:
   contents: read
 jobs:
@@ -14,12 +14,24 @@ jobs:
         with:
           node-version: 22
       - name: Install isolated browser test dependencies
+        id: setup
         run: |
           npm install --no-save --package-lock=false playwright@1.58.2
           npx playwright install --with-deps chromium
       - name: Verify responsive consultation screens
+        if: "!cancelled() && steps.setup.outcome == 'success'"
         run: node tests/consultation-browser.cjs
+      - name: Verify detail consultation actions
+        if: "!cancelled() && steps.setup.outcome == 'success'"
+        run: node tests/detail-cta-browser.cjs
+      - name: Verify excellent institution list and map
+        if: "!cancelled() && steps.setup.outcome == 'success'"
+        run: node tests/excellent-list-browser.cjs
+      - name: Verify care type guide
+        if: "!cancelled() && steps.setup.outcome == 'success'"
+        run: node tests/type-guide-browser.cjs
       - name: Verify match workspace requests (PC and mobile)
+        if: "!cancelled() && steps.setup.outcome == 'success'"
         run: node tests/workspace-browser.cjs
       - name: Upload test screenshots
         if: always()
