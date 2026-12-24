@@ -47,3 +47,13 @@ test('brand graph, stable home identity and direct links to all nine services',(
   const destinations=new Set([...nav.matchAll(/href="([^"]+)"/g)].map(m=>root+m[1]));
   assert.deepEqual(destinations,new Set(links.filter(url=>url.endsWith('-map.html')&&!url.endsWith('/care-gap-map.html'))));
 });
+
+test('long-term excellent care has one canonical URL and 17 distinct provincial searches',()=>{
+  const html=read('excellent.html');
+  assert.ok(links.includes(root+'excellent.html'));
+  const regions=[...html.matchAll(/href="excellent\.html\?region=([a-z]+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(regions).size,17);
+  for (const key of regions) assert.ok(html.includes('value="'+key+'"'),key);
+  assert.match(read('index.html'),/href="excellent\.html"/);
+  assert.ok(!links.some(url=>url.includes('excellent.html?')));
+});
