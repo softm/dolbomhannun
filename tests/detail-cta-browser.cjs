@@ -66,10 +66,10 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   },row);
   // No live credentials or production requests. Simulate both owner paths.
   const receipt={requestId:'12345678-1234-1234-1234-123456789012',receiptToken:'A'.repeat(43),expiresAt:Date.now()+60000};
-  const item={id:receipt.requestId,institutionId:row.i,institutionType:'facility',institutionName:row.n,createdAt:1700000000};
-  const session=full?{user:{id:'test-owner',kind:'personal'},csrf:'fixture'}:null;
+  const item={id:receipt.requestId,institutionId:row.i,institutionType:'facility',institutionName:row.n,inboxStatus:"new",createdAt:1700000000};
+  const session=full?{user:{id:'test-owner',kind:'personal',name:'보호자',phone:'01000000000'},csrf:'fixture'}:null;
   const headers={'access-control-allow-origin':origin,'access-control-allow-credentials':'true','access-control-allow-headers':'content-type,x-csrf-token'};
-  let reads=0;
+  let reads=0;const saved=[];
   await page.route('**/api/**',route=>{
    const req=route.request(),url=new URL(req.url());
    const reply=data=>route.fulfill({headers,json:{data}});
@@ -77,13 +77,15 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
    if(url.pathname==='/api/auth/session')return reply(session);
    if(url.pathname==='/api/consultation-requests'){
     assert.deepEqual(req.postDataJSON().attempt,openings.at(-1));
+    saved.push(req.postDataJSON());
     return reply({id:req.postDataJSON().requestId});
    }
    if(url.pathname==='/api/consultation-requests/notification')return reply({sendAllowed:false,notificationStatus:'failed'});
    if(url.pathname==='/api/consultation-requests/mine'){
     reads++;
-    assert.equal(req.postDataJSON().receipts.length,full?0:Math.min(reads,2));
-    return reply([item,{...item,institutionType:'daycare'}]);
+    assert.equal(req.postDataJSON().receipts.length,full?0:1+saved.length);
+    return reply([item,{...item,institutionType:'daycare',createdAt:1800000000,inboxStatus:'completed'},
+     ...saved.map((b,i)=>({...item,id:b.requestId,institutionId:b.institutionId,createdAt:item.createdAt+i+1,inboxStatus:'new'}))]);
    }
    if(url.pathname==='/api/consultation-requests/mine/detail'){
     assert.equal(req.postDataJSON().requestId,item.id);
@@ -99,10 +101,10 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
     dispatchEvent(new StorageEvent('storage',{key:'careConsultationReceipts:v1'}));
    }
   },{receipt,session});
-  await page.getByText('✓ 상담 신청됨',{exact:true}).waitFor();
+  await page.locator('.care-consult-card').getByText('✓ 상담접수',{exact:true}).waitFor();
   const active=dock.locator('.care-consult-trigger');
-  assert.equal(await active.textContent(),'상담중');
-  assert.match(await active.getAttribute('aria-label'),/상담중 · 상담기록 보기/);
+  assert.equal(await active.textContent(),'상담접수');
+  assert.match(await active.getAttribute('aria-label'),/상담접수 · 상담기록 보기/);
   for(const width of [320,360,390,1280]){
    await page.setViewportSize({width,height:844});
    assert.ok(await active.evaluate(el=>el.scrollWidth<=el.clientWidth));
@@ -123,19 +125,56 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
    await page.check('[name=institutionConsent]');
    await page.click('.care-consult-form [type=submit]');
    await page.click('[data-done]');
-   await page.getByText('✓ 상담 신청됨',{exact:true}).waitFor();
+   await page.locator('.care-consult-card').getByText('✓ 상담접수',{exact:true}).waitFor();
    await page.evaluate(r=>openDetail(r),row);
-   await page.getByText('✓ 상담 신청됨',{exact:true}).waitFor();
+   await page.locator('.care-consult-card').getByText('✓ 상담접수',{exact:true}).waitFor();
    assert.equal(reads,2);
   }else{
    await page.evaluate(async()=>{(await import('./care-member-api.mjs')).acceptSession(null)});
    await page.getByText('이 기관에 상담 신청',{exact:true}).waitFor();
    await page.evaluate(async s=>{(await import('./care-member-api.mjs')).acceptSession(s)},session);
-   await page.getByText('✓ 상담 신청됨',{exact:true}).waitFor();
+   await page.locator('.care-consult-card').getByText('✓ 상담접수',{exact:true}).waitFor();
   }
   await page.locator('.care-request-again').click();
   await page.locator('.care-consult-close').click();
-  await page.locator(full?'.care-consult-card > .care-consult-trigger':'#detailActionDock .care-consult-trigger').click();
+  for(const [status,label] of [['read','상담중'],['in_progress','상담중'],['completed','상담완료']]){
+   item.inboxStatus=status;
+   const refreshed=page.waitForResponse(r=>r.url().endsWith('/consultation-requests/mine')&&r.request().method()==='POST');
+   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+   await refreshed;
+   await page.locator('.care-consult-card').getByText('✓ '+label,{exact:true}).waitFor();
+   assert.equal(await active.textContent(),status==='completed'?'재상담':label);
+   if(!full){
+    assert.equal(await page.locator('#naverMap .care-request-pin').getAttribute('title'),label);
+    assert.equal(await page.locator('#list .care-request-link').textContent(),label+' ›');
+   }
+  }
+  assert.equal(await page.locator('.care-consult-card > button').textContent(),'이전 상담기록 보기');
+  await active.click();
+  await page.locator('.care-consult-close').click();
+  assert.equal(await active.textContent(),'재상담');
+  await active.click();
+  assert.equal(await page.inputValue('[name=message]'),'');
+  if(full)await page.waitForFunction(()=>document.querySelector('[name=applicantName]').value==='보호자');
+  await page.fill('[name=applicantName]','테스트');
+  await page.fill('[name=phone]','01000000000');
+  await page.check('[name=consent]');
+  await page.check('[name=institutionConsent]');
+  await page.click('.care-consult-form [type=submit]');
+  await page.click('[data-done]');
+  const latest=saved.at(-1);
+  assert.notEqual(latest.requestId,item.id);
+  assert.notEqual(latest.receiptToken,receipt.receiptToken);
+  assert.equal(latest.institutionId,row.i);
+  assert.equal(await active.textContent(),'상담접수');
+  const reloaded=page.waitForResponse(r=>r.url().endsWith('/consultation-requests/mine')&&r.request().method()==='POST');
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await reloaded;
+  await page.waitForFunction(()=>document.querySelector('.care-consult-card strong').textContent==='✓ 상담접수');
+  await active.click();
+  await page.locator('[data-request-index]').first().waitFor();
+  assert.equal(await page.locator('[data-request-index]').count(),2);
+  await page.getByText(/기관 상담 완료/).click();
   await page.locator('.cr-request-dialog[open] strong').waitFor();
   assert.equal(await page.locator('.cr-request-dialog strong').first().textContent(),row.n);
   assert.ok(!page.url().includes(receipt.receiptToken));
@@ -149,7 +188,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   const url=new URL(route.request().url());
   if(url.origin===origin)return route.continue();
   const reply=data=>route.fulfill({headers:{'access-control-allow-origin':origin,'access-control-allow-credentials':'true'},json:{data}});
-  if(url.pathname==='/api/auth/session')return reply({user:{id:'tester',kind:'personal'},isAdmin:true});
+  if(url.pathname==='/api/auth/session')return reply({user:{id:'tester',kind:'personal',name:'보호자',phone:'01000000000'},isAdmin:true});
   if(url.pathname==='/api/admin/consultation-funnel'){
    query.push(url.search);
    return reply({provinces:['경기'],types:['facility'],end:1700000000,rows:[{placement:'popup-card',opened:10,submitted:4,completed:1}]});
