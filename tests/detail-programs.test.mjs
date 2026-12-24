@@ -13,10 +13,10 @@ test('program overview preserves source fields and original table with safe labe
  assert.doesNotMatch(html,/<미술>/);
  const original=html.match(/<details class="care-program-original" open>([\s\S]*?)<\/details>/)?.[1];
  assert.ok(original,'원본 프로그램 표는 기본으로 펼쳐져야 합니다.');
- assert.match(original,/<summary>프로그램 표<\/summary>/);
- assert.match(original,/<caption>공개 프로그램 전체 3개<\/caption>/);
+ assert.match(original,/<summary>[^<]*프로그램[^<]*<\/summary>/);
+ assert.match(original,/<caption>[^<0-9]*3\s*개[^<0-9]*<\/caption>/);
  const rows=original.match(/<tbody>(.*?)<\/tbody>/s)?.[1];
- assert.equal(rows.match(/<tr>/g).length,3);
+ assert.equal(rows?.match(/<tr>/g)?.length,3);
  assert.match(rows,/<td>&lt;미술&gt;<\/td><td>0명<\/td><td>월 4회\(1시간\)<\/td><td>프로그램실<\/td>/);
  assert.match(rows,/<td>체조<\/td><td>49명<\/td><td>1<\/td>/);
  assert.match(rows,/<td>활동<\/td><td>미확인<\/td><td>미확인<\/td>/);

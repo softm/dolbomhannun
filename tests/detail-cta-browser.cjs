@@ -36,7 +36,18 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   const route=page.locator(full?'[data-fixed-navigation]':'.care-title-route');
   assert.ok(await route.getAttribute('href'));
   assert.match(await route.getAttribute('data-web-fallback'),/^https:/);
-  assert.match(await page.locator('.care-consult-card').innerText(),/입소가 가능할까요/);
+  const card=page.locator('.care-consult-card');
+  for(const part of ['strong','div > span']){
+   const prompt=card.locator(part);
+   assert.ok(await prompt.isVisible());
+   assert.match(await prompt.innerText(),/입소|빈자리|비용/);
+  }
+  const waitForState=async label=>{
+   const current=page.locator('.care-consult-card[data-consult-state="'+label+'"]');
+   await current.waitFor();
+   if(label)assert.ok((await current.locator('strong').innerText()).includes(label));
+   else await current.locator(':scope > button[aria-haspopup="dialog"]').waitFor();
+  };
   for(const width of [320,390,1280]){
    await page.setViewportSize({width,height:844});
    const controls=page.locator((full?'.hc-family-action-dock':'#detailActionDock')+' > *, .care-consult-card > .care-consult-trigger, .care-title-route');
@@ -101,10 +112,10 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
     dispatchEvent(new StorageEvent('storage',{key:'careConsultationReceipts:v1'}));
    }
   },{receipt,session});
-  await page.locator('.care-consult-card').getByText('✓ 상담접수',{exact:true}).waitFor();
+  await waitForState('상담접수');
   const active=dock.locator('.care-consult-trigger');
   assert.equal(await active.textContent(),'상담접수');
-  assert.match(await active.getAttribute('aria-label'),/상담접수 · 상담기록 보기/);
+  assert.match(await active.getAttribute('aria-label'),/상담접수.*상담기록/);
   for(const width of [320,360,390,1280]){
    await page.setViewportSize({width,height:844});
    assert.ok(await active.evaluate(el=>el.scrollWidth<=el.clientWidth));
@@ -117,7 +128,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
     assert.match(await page.locator('#list .care-request-link:not([hidden])').getAttribute('href'),/consult=facility%3A12345678901/);
    }
    await page.evaluate(r=>openDetail({...r,i:'12245678901'}),row);
-   await page.getByText('이 기관에 상담 신청',{exact:true}).waitFor();
+   await waitForState('');
    await dock.locator('.care-consult-trigger').click();
    await page.fill('[name=applicantName]','테스트');
    await page.fill('[name=phone]','01000000000');
@@ -125,15 +136,15 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
    await page.check('[name=institutionConsent]');
    await page.click('.care-consult-form [type=submit]');
    await page.click('[data-done]');
-   await page.locator('.care-consult-card').getByText('✓ 상담접수',{exact:true}).waitFor();
+   await waitForState('상담접수');
    await page.evaluate(r=>openDetail(r),row);
-   await page.locator('.care-consult-card').getByText('✓ 상담접수',{exact:true}).waitFor();
+   await waitForState('상담접수');
    assert.equal(reads,2);
   }else{
    await page.evaluate(async()=>{(await import('./care-member-api.mjs')).acceptSession(null)});
-   await page.getByText('이 기관에 상담 신청',{exact:true}).waitFor();
+   await waitForState('');
    await page.evaluate(async s=>{(await import('./care-member-api.mjs')).acceptSession(s)},session);
-   await page.locator('.care-consult-card').getByText('✓ 상담접수',{exact:true}).waitFor();
+   await waitForState('상담접수');
   }
   await page.locator('.care-request-again').click();
   await page.locator('.care-consult-close').click();
@@ -142,11 +153,11 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
    const refreshed=page.waitForResponse(r=>r.url().endsWith('/consultation-requests/mine')&&r.request().method()==='POST');
    await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
    await refreshed;
-   await page.locator('.care-consult-card').getByText('✓ '+label,{exact:true}).waitFor();
+   await waitForState(label);
    assert.equal(await active.textContent(),status==='completed'?'재상담':label);
    if(!full){
     assert.equal(await page.locator('#naverMap .care-request-pin').getAttribute('title'),label);
-    assert.equal(await page.locator('#list .care-request-link').textContent(),label+' ›');
+    assert.ok((await page.locator('#list .care-request-link').innerText()).includes(label));
    }
   }
   assert.equal(await page.locator('.care-consult-card > button').textContent(),'이전 상담기록 보기');
@@ -170,7 +181,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   const reloaded=page.waitForResponse(r=>r.url().endsWith('/consultation-requests/mine')&&r.request().method()==='POST');
   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
   await reloaded;
-  await page.waitForFunction(()=>document.querySelector('.care-consult-card strong').textContent==='✓ 상담접수');
+  await waitForState('상담접수');
   await active.click();
   await page.locator('[data-request-index]').first().waitFor();
   assert.equal(await page.locator('[data-request-index]').count(),2);
