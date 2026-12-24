@@ -30,7 +30,7 @@
      input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();apply();close()}};
      field.append(input,voice);content.append(field,status);
     }
-    const province=$('#province').cloneNode(true),city=$('#city').cloneNode(true);province.removeAttribute('id');city.removeAttribute('id');province.value=$('#province').value;city.value=$('#city').value;
+    const province=$('#province').cloneNode(true),city=$('#city').cloneNode(true);province.removeAttribute('id');city.removeAttribute('id');city.disabled=false;province.value=$('#province').value;city.value=$('#city').value;
     province.onchange=()=>{const original=$('#province'),old=original.value,oldCity=$('#city').value;try{original.value=province.value;updateCities();city.innerHTML=$('#city').innerHTML}finally{original.value=old;updateCities();$('#city').value=oldCity}};
     const regions=document.createElement('div');regions.className='care-sheet-regions';regions.append(province,city);
     const locate=document.createElement('button');locate.type='button';locate.textContent='내 위치로 찾기';locate.onclick=()=>{if(input){$('#q').value=input.value;$('#q').dispatchEvent(new Event('input',{bubbles:true}))}close();(document.body.dataset.careMode==='list'?$('[data-list-locate]'):$('#locateBtn'))?.click()};content.append(regions,locate);
@@ -52,7 +52,7 @@
    const selectedType=$('.care-type-value')?.textContent.trim();
    const grades=[...document.querySelectorAll('[data-filter="grade"].active:not([data-value="all"])')];
    const input=$('#vacancyOnly');
-   const values={sort:$('#sort').selectedOptions[0]?.textContent||'',type:selectedType&&selectedType!=='유형 선택'?selectedType:'',vacancy:input.checked?'켜짐':'',search:$('#q').value.trim()?'1':'',region:$('#city').value||$('#province').value||'',grade:grades.length?String(grades.length):'',filter:Number($('.care-mobile-filter-toggle').dataset.filterCount)>0?$('.care-mobile-filter-toggle').dataset.filterCount:''};
+   const values={sort:$('#sort').selectedOptions[0]?.textContent||'',type:selectedType&&selectedType!=='유형 선택'?selectedType:'',vacancy:input.checked?'켜짐':'',search:$('#q').value.trim()?'1':'',region:$('#city').value||($('#province').value?$('#province').selectedOptions[0]?.text:''),grade:grades.length?String(grades.length):'',filter:Number($('.care-mobile-filter-toggle').dataset.filterCount)>0?$('.care-mobile-filter-toggle').dataset.filterCount:''};
    for(const button of bar.querySelectorAll('[data-sheet]')){
     const key=button.dataset.sheet,badge=button.querySelector('b');const expanded=key==='type'?!!$('#careTypePanel')?.open:key==='filter'?document.body.classList.contains('care-mobile-filters-open'):dialog.open&&opener===button;
     badge.textContent=key==='vacancy'?'':values[key];badge.hidden=key==='vacancy'||!values[key];button.classList.toggle('has-condition',!!values[key]);button.classList.toggle('is-open',expanded);

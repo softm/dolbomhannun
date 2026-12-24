@@ -52,11 +52,24 @@
   if(root.CareAdvancedSearch){const state=advanced||root.CareAdvancedSearch.readState?.(url.searchParams,type);if(state)root.CareAdvancedSearch.writeState(url.searchParams,root.CareAdvancedSearch.sanitize(state,type));}
   return url;
  }
- function mount({type,getMap,snapshot=()=>({}),resize=()=>{}}){
+ function mount({type,getMap,snapshot=()=>({}),resize=()=>{},listTypes}){
+  const choices=listTypes ? ['all',...menuOrder.filter(id=>listTypes.includes(id))] : menuOrder;
+  const labelFor=id=>id==='all'?'모든 급여':menuLabel(id);
+  const linkFor=id=>{
+   if(!listTypes)return destination(location.href,id).href;
+   const url=new URL(location.href);
+   if(id==='all')url.searchParams.delete('type');else url.searchParams.set('type',id);
+   if(id!==type)for(const k of ['features','facility','vacancy'])url.searchParams.delete(k);
+   return url.href;
+  };
   let storage;try{storage=root.localStorage;}catch{}
   document.body.classList.add('care-type-enabled');document.body.classList.toggle('care-type-neutral',!type);
   /** SOFTM-TYPE-MENU-TEXT START 날짜:20260911 : 기존 텍스트형 상단 메뉴로 유형을 바로 선택하고 유형 안내는 별도 유지 */
   function selectType(id){
+   if(listTypes){
+    if(id===type)close();else location.assign(linkFor(id));
+    return;
+   }
    save(storage,id);
    if(id===type){if(panel.open)close();return;}
    if(panel.open&&opener?.matches('[data-mobile-focus="type"]')){
@@ -68,19 +81,19 @@
   }
   const header=document.querySelector('.care-type-header')||document.createElement('div');header.className='care-type-header';header.replaceChildren(); // SOFTM-CATEGORY-TOP 날짜:20260915 : 초기 정적 메뉴를 같은 DOM에서 활성화해 로딩 중 상단 메뉴가 사라지지 않도록 유지
   const menu=document.createElement('nav');menu.className='care-type-menu';menu.setAttribute('aria-label','돌봄기관 유형');
-  for(const id of menuOrder){
-   const [,,official,description]=categories.find(row=>row[0]===id);
+  for(const id of choices){
+   const [,,official,description]=categories.find(row=>row[0]===id)||['all','','모든 급여','장기우수기관 전체'];
    const button=document.createElement('button');button.type='button';button.className='care-type-menu-item';button.dataset.typeMenu=id;
-   button.textContent=menuLabel(id);
+   button.textContent=labelFor(id);
    button.title=official+' · '+description;
    if(id===type)button.setAttribute('aria-current','true');
    button.onclick=()=>selectType(id);menu.append(button);
   }
   /** SOFTM-TYPE-SELECTOR START 날짜:20261121 : 현재 기관 유형과 변경 가능한 조작부를 한 버튼에서 읽을 수 있도록 표시 */
   const toggle=document.createElement('button');toggle.type='button';toggle.className='care-type-toggle';
-  const value=document.createElement('span');value.className='care-type-value';value.textContent=type?menuLabel(type):'유형 선택';
+  const value=document.createElement('span');value.className='care-type-value';value.textContent=type?labelFor(type):'유형 선택';
   toggle.append(value);toggle.insertAdjacentHTML('beforeend','<svg class="care-type-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
-  toggle.setAttribute('aria-label',type?`현재 ${menuLabel(type)} · 기관 유형 변경`:'기관 유형 선택');toggle.title=toggle.getAttribute('aria-label');
+  toggle.setAttribute('aria-label',type?`현재 ${labelFor(type)} · 기관 유형 변경`:'기관 유형 선택');toggle.title=toggle.getAttribute('aria-label');
   toggle.setAttribute('aria-controls','careTypePanel');toggle.setAttribute('aria-expanded','false');header.append(menu,toggle);document.body.append(header);
   /** SOFTM-TYPE-SELECTOR END */
   /** SOFTM-CATEGORY-BACK START 날짜:20260911 : 이전 동작을 유지한 채 카테고리 스크롤 밖으로 옮겨 모바일에서도 상단에서 복귀 */
@@ -126,11 +139,11 @@
    panel.addEventListener('close',()=>parent.insertBefore(brand,next),{once:true});
   }
   const list=panel.querySelector('.care-type-scroll');
-  for(const id of menuOrder){
+  for(const id of choices){
    const button=document.createElement('a');
-   button.href=destination(location.href,id).href;
+   button.href=linkFor(id);
    button.dataset.type=id;
-   button.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${typeIcons[iconForType[id]]}</svg><span>${menuLabel(id)}</span>`;
+   button.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${typeIcons[iconForType[id]||'type']}</svg><span>${labelFor(id)}</span>`;
    if(id===type)button.setAttribute('aria-current','true');
    button.onclick=event=>{
     if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
@@ -148,7 +161,7 @@
    previousSaved=document.body.dataset.careWorkspace==='saved';
    if(previousSaved)document.getElementById('careSearchTab')?.click();
    if(document.body.classList.contains('care-mobile-filters-open'))document.querySelector('.care-filter-panel-close')?.click();
-   for(const link of list.querySelectorAll('[data-type]'))link.href=destination(location.href,link.dataset.type).href;
+   for(const link of list.querySelectorAll('[data-type]'))link.href=linkFor(link.dataset.type);
    document.body.classList.add('care-type-open');
    toggle.setAttribute('aria-expanded','true');
    panel.showModal();

@@ -4,7 +4,8 @@
     const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
     /** SOFTM-MAP-START START 날짜:20261129 : 첫 진입은 지도로 열고 명시적으로 공유·선택한 목록만 복원 */
     const resolveMode = value => new URL(value).searchParams.get('mode') === 'list' ? 'list' : 'map';
-    let mode = root.location ? resolveMode(root.location.href) : 'map', options = {}, mounted = false, transition = 0;
+    const listOnly = root.document?.body?.hasAttribute?.('data-list-only');
+    let mode = listOnly ? 'list' : root.location ? resolveMode(root.location.href) : 'map', options = {}, mounted = false, transition = 0;
     /** SOFTM-MAP-START END */
     const isList = () => mode === 'list';
     if (root.document) root.document.body.dataset.careMode = mode;
@@ -51,6 +52,7 @@
     async function setMode(value) {
         const next = value === 'list' ? 'list' : 'map';
         if (next === mode || !mounted) return;
+        if (listOnly) return options.change?.(next);
         const previous = mode;
         const revision = ++transition, current = () => revision === transition;
         options.beforeChange?.(next, previous);
@@ -81,6 +83,7 @@
         });
         // SOFTM-FIRST-TYPE END
         root.document.body.append(toggle);
+        if (listOnly) { sync(); return; }
         const list = root.document.getElementById('list'), summary = root.document.createElement('details');
         summary.id = 'careListSummary'; summary.setAttribute('aria-label', '검색 결과 분석'); summary.hidden = true; list?.before(summary);
         const shortScreen = root.matchMedia?.('(max-height:740px)'); // SOFTM-LIST-LOCATION 날짜:20260930 : 위치 안내가 추가된 낮은 화면에서도 기관 목록을 먼저 볼 수 있도록 요약을 접음
