@@ -13,7 +13,7 @@
             marker.classList.toggle('care-marker-is-saved',saved);
             if (badge) badge.hidden = !saved;
             const request = marker.querySelector('.care-request-pin');
-            if (request) request.hidden = !root.CareHasConsultation?.(marker.dataset.markerId);
+            if (request) root.CarePaintConsultation?.(request);
         }
     }
     /** SOFTM-SAVED-MARKER END */

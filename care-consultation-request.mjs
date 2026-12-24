@@ -1,7 +1,7 @@
 import {mountQuestions,makeAttempt} from './care-consultation-options.mjs';
 import {consultationApi as api} from './care-consultation-api.mjs';
 import {refreshSession,currentSession} from './care-member-api.mjs';
-import {rememberGuestReceipt,ownRequestKeys} from './care-request-history.mjs?v=20261225-status';
+import {rememberGuestReceipt,ownRequestStates} from './care-request-history.mjs?v=20261225-reapply';
 import {ensureRecord} from './care-workspace.mjs';
 import {prefillConsultation,submitConsultation,CONSULTATION_CONSENT} from './care-consultation-request-model.mjs';
 const bubble='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8H5l-3 2v-9a9 9 0 0 1 18-1Z"/><path d="M7 11h.01M11 11h.01M15 11h.01"/></svg>';
@@ -20,13 +20,17 @@ async function sendMail(payload){
  const result=await response.json();if(response.ok&&result.success===true)return true;
  return result.success===false&&response.status<500?false:null;
 }
-export function openConsultation(row,type,placement){
+export function openConsultation(row,type,placement,reapply=false){
  if(activeDialog?.open){activeDialog.focus();return;}
  const previous=document.activeElement,dialog=document.createElement('dialog');activeDialog=dialog;dialog.className='care-consult-dialog';dialog.setAttribute('aria-labelledby','careConsultTitle');
  const field=(name,label,attrs='')=>`<label class="care-consult-field">${label}<input name="${name}" ${attrs}></label>`;
  dialog.innerHTML=`<header class="care-consult-head"><div><small>돌봄 상담</small><h2 id="careConsultTitle">궁금한 점을 남겨 주세요</h2><p>운영자와 선택한 기관의 승인된 담당자가 확인해요.</p></div><button class="care-consult-close" type="button" aria-label="상담창 닫기">×</button></header><div class="care-consult-context"><small>함께 알아볼 기관</small><strong>${esc(row.n)}</strong></div><form class="care-consult-form"><fieldset><legend>어떤 점이 궁금하세요? <small>(선택)</small></legend><div class="care-consult-topics">${['이용 가능 여부','비용','송영','방문 상담'].map(topic=>`<label><input type="checkbox" name="topics" value="${topic}"><span>${topic}</span></label>`).join('')}</div></fieldset><div class="care-consult-fields">${field('applicantName','신청인 이름 · 필수','required maxlength="80" autocomplete="name" placeholder="이름"')}${field('phone','연락처 · 필수','required type="tel" maxlength="30" autocomplete="tel" placeholder="010-0000-0000" pattern="0[0-9 -]{8,14}"')}</div><details class="care-consult-optional" open><summary>상담에 도움이 되는 정보 <small>선택</small></summary><div class="care-consult-fields">${field('guardianName','보호자 이름','maxlength="80" autocomplete="off" placeholder="보호자 이름"')}${field('region','희망 지역','maxlength="100" autocomplete="off" placeholder="예: 부천시 소사구"')}</div>${field('elderInfo','어르신과의 관계·연령','maxlength="120" autocomplete="off" placeholder="예: 어머니, 82세 · 실명·진료정보 제외"')}</details><label class="care-consult-field"><span>남기실 말씀 <small>(선택)</small></span><textarea name="message" maxlength="2000" rows="2" placeholder="편한 연락 시간이나 궁금한 점을 알려 주세요."></textarea></label><input type="text" name="website" tabindex="-1" autocomplete="off" hidden><label class="care-consult-consent"><input type="checkbox" name="consent" required><span>상담 접수를 위한 개인정보 수집·이용 및 메일 전송에 동의합니다. <a href="privacy.html#consultation" target="_blank" rel="noopener">내용 보기</a></span></label><label class="care-consult-consent"><input type="checkbox" name="institutionConsent" required><span>선택한 기관에 신청인·보호자 이름, 연락처와 입력한 상담 내용을 제공하는 데 동의합니다. 보유기간은 접수일로부터 90일입니다. <a href="privacy.html#consultation" target="_blank" rel="noopener">내용 보기</a></span></label><p class="care-consult-status" role="status" aria-live="polite"></p><button class="care-consult-submit" type="submit">상담 요청 보내기</button></form><section class="care-consult-success" hidden aria-live="polite"><span aria-hidden="true">✓</span><h3 tabindex="-1">상담 요청을 접수했어요</h3><p data-result></p><code data-receipt></code><button type="button" class="care-consult-submit" data-retry-mail hidden>메일 알림 다시 보내기</button><a class="care-consult-submit" href="${recordUrl(type,row.i)}">상담기록 보기</a><button type="button" class="care-consult-submit" data-done>확인</button></section>`;
  const scrollRoot=document.documentElement,previousOverflow=scrollRoot.style.overflow;document.body.append(dialog);dialog.showModal();scrollRoot.style.overflow='hidden';
  const form=dialog.querySelector('form'),status=form.querySelector('[role=status]'),submit=form.querySelector('[type=submit]'),close=dialog.querySelector('.care-consult-close');let busy=false,snapshot=null,snapshotOwner=null,generation=0;const touched=new Set(),autofilled=new Map();
+ if(reapply){
+  dialog.querySelector('#careConsultTitle').textContent='새 상담을 신청합니다';
+  submit.textContent='재상담 신청하기';
+ }
  mountQuestions(form,type);
  let attempt;
  if(placement&&globalThis.crypto?.randomUUID){
@@ -81,40 +85,48 @@ export function mountDetailConsultation(badges,phone,row,type){
  card.firstElementChild.append(retry);
  displayStatus=()=>{
   if(!card.isConnected)return;
-  const sent=submitted.has(key);
-  card.classList.toggle('has-request',sent);
-  card.querySelector('strong').textContent=sent?'✓ 상담 신청됨':title;
-  card.querySelector('div span').textContent=sent?'접수 내용을 확인하세요.':hint;
-  retry.hidden=!sent;
+  const state=submitted.get(key)||'',done=state==='상담완료';
+  card.classList.toggle('has-request',!!state);
+  card.dataset.consultState=state;
+  card.querySelector('strong').textContent=state?'✓ '+state:title;
+  card.querySelector('div span').textContent=done?'새 상담을 신청할 수 있어요.':state?'신청 내역을 확인하세요.':hint;
+  retry.hidden=!state||done;
   for(const button of [request,action]){
-   const label=sent?(button===request?'상담기록 보기':'상담중'):(button===request?'이 기관에 상담 신청':'상담');
+   const isCard=button===request;
+   const history=state&&(isCard||!done);
+   const label=isCard?(done?'이전 상담기록 보기':state==='상담접수'?'신청 내용 확인':state?'상담기록 보기':'이 기관에 상담 신청')
+    :(done?'재상담':state||'상담');
+   button.dataset.consultState=state;
    button.querySelector('span').textContent=label;
-   button.setAttribute('aria-label',row.n+' '+(sent&&button===action?'상담중 · 상담기록 보기':label));
-   if(sent)button.removeAttribute('aria-haspopup');
+   button.setAttribute('aria-label',row.n+' '+label+(history&&!isCard?' · 상담기록 보기':''));
+   if(history)button.removeAttribute('aria-haspopup');
    else button.setAttribute('aria-haspopup','dialog');
-   button.onclick=()=>{if(sent)location.href=recordUrl(type,row.i);else openConsultation(row,type,surface+(button===request?'-card':'-dock'));};
+   button.onclick=()=>{
+    if(history)location.href=recordUrl(type,row.i);
+    else openConsultation(row,type,surface+(isCard?'-card':'-dock'),done);
+   };
   }
  };
  displayStatus();
  void syncStatus();
 }
 
-// Hold only institution keys in this page, scoped to the active session.
-let submitted=new Set(),displayStatus,revision=0,loadedAt=0,pending;
+// Hold only institution keys and status labels in this page, scoped to the active session.
+let submitted=new Map(),displayStatus,revision=0,loadedAt=0,pending;
 const statusOwner=()=>currentSession()?.user?.id??null;
 let account=statusOwner();
 function markSubmitted(type,id){
  revision++;pending=null;loadedAt=0;
- submitted.add(type+':'+id);
+ submitted.set(type+':'+id,'상담접수');
  displayStatus?.();
  paintIndicators();
 }
-function syncStatus(){
- if(pending||Date.now()-loadedAt<60000)return pending;
+function syncStatus(force=false){
+ if(pending||(!force&&Date.now()-loadedAt<60000))return pending;
  const ticket=revision;
- pending=ownRequestKeys().then(keys=>{
+ pending=ownRequestStates().then(states=>{
   if(ticket!==revision)return;
-  submitted=keys;
+  submitted=states;
   loadedAt=Date.now();
   displayStatus?.();
   paintIndicators();
@@ -132,16 +144,33 @@ addEventListener('care:session',()=>{if(account!==statusOwner())resetStatus();})
 addEventListener('storage',event=>{if(!account&&(!event.key||event.key==='careConsultationReceipts:v1'))resetStatus();});
 addEventListener('pageshow',event=>{if(event.persisted)resetStatus();});
 
+// Reconcile changes made in the institution inbox without reloading the page.
+function refreshVisible(){
+ if(!document.hidden&&(indicatorType||displayStatus)&&!activeDialog?.open)void syncStatus(true);
+}
+document.addEventListener('visibilitychange',refreshVisible);
+setInterval(()=>{if(submitted.size)refreshVisible();},60000);
+
 let indicatorType;
+export function paintIndicator(node){
+ const state=submitted.get(indicatorType+':'+node.dataset.consultIndicator)||'';
+ node.hidden=!state;
+ if(node.dataset.consultState===state)return;
+ node.dataset.consultState=state;
+ const pin=node.classList.contains('care-request-pin');
+ node.textContent=pin?(state==='상담완료'?'✓':state==='상담중'?'…':'접'):state+' ›';
+ node.title=pin?state:state+' · 상담기록 보기';
+ node.setAttribute('aria-label',node.title);
+}
 function paintIndicators(){
  if(!indicatorType)return;
  for(const node of document.querySelectorAll('[data-consult-indicator]')){
-  node.hidden=!submitted.has(indicatorType+':'+node.dataset.consultIndicator);
+  paintIndicator(node);
  }
 }
 export function bindIndicators(type){
  indicatorType=type;
  paintIndicators();
  void syncStatus();
- return id=>submitted.has(type+':'+id);
+ return id=>submitted.get(type+':'+id)||'';
 }
