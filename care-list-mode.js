@@ -42,7 +42,7 @@
     }
 
     function sync() {
-        root.document.body.dataset.careMode = mode;
+        root.document.body.dataset.careMode = listOnly ? 'list' : mode;
         root.document.querySelectorAll('[data-care-mode-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.careModeChoice === mode)));
         const summary = root.document.getElementById('careListSummary');
         if (summary) summary.hidden = !isList();
@@ -52,7 +52,11 @@
     async function setMode(value) {
         const next = value === 'list' ? 'list' : 'map';
         if (next === mode || !mounted) return;
-        if (listOnly) return options.change?.(next);
+        if (listOnly) {
+            // Embedded maps keep the responsive list shell and its search tools.
+            if (options.embeddedMap) { mode = next; sync(); }
+            return options.change?.(next);
+        }
         const previous = mode;
         const revision = ++transition, current = () => revision === transition;
         options.beforeChange?.(next, previous);
