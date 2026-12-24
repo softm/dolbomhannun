@@ -13,8 +13,8 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  const rows=Array.from({length:28},(_,i)=>({...common,i:String(14100000000+i),n:'요양원'+i,es:95+i/10}));
  const shared={...rows[0],n:'방문센터',ey:2023,regularAYears:[2019,2023],nhisAYears:[2010,2013,2016,2019,2023]};
  const ordinary={...common,i:'14100000099',n:'일반기관',regularAYears:[]};
- const data={daycare:[ordinary],facility:rows,'home-care':[shared],'home-bath':[],'home-nursing':[],'short-stay':[],'welfare-equipment':[]};
- const manifest=Object.fromEntries(Object.entries(data).map(([k,v])=>[k,{file:k+'.json',count:v.length,source:'nhis',label:k}]));
+ const data={dementia:[],'nursing-hospital':[],daycare:[ordinary],facility:rows,'home-care':[shared],'home-bath':[],'home-nursing':[],'short-stay':[],'welfare-equipment':[]};
+ const manifest=Object.fromEntries(Object.entries(data).map(([k,v])=>[k,{file:k+'.json',count:v.length,evaluationCount:v.length,sourceDate:'2026-09-30',source:'nhis',label:k}]));
  for(const width of [320,390,768,1024,1366]){
   const page=await browser.newPage({viewport:{width,height:850},serviceWorkers:'block',permissions:['clipboard-read','clipboard-write']});
   const errors=[];
@@ -110,6 +110,22 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   await page.locator(mobile?'[data-sheet="filter"]':'.care-mobile-filter-toggle').click();
   await page.locator('#resetFilters').click();
   assert.equal(await list.count(),24);
+  if(!mobile){
+   for(const mode of ['map','list']){
+    await page.goto(origin+'/index.html?type=facility&mode='+mode+'&p=경기도');
+    const control=page.locator('#excellentOnly');
+    await control.waitFor();
+    for(const checked of [false,true]){
+     if(checked)await control.click();
+     assert.equal(await control.isChecked(),checked);
+     const track=await control.boundingBox();
+     const vacancy=await page.locator('.vacancy-switch-track').first().boundingBox();
+     assert.ok(track.width>track.height*1.5,mode+' switch must remain oblong');
+     assert.equal(track.width,vacancy.width);
+     assert.equal(track.height,vacancy.height);
+    }
+   }
+  }
   assert.deepEqual(errors,[]);
   console.log('PASS',width);
   await page.close();
