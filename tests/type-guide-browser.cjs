@@ -5,7 +5,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname,'..');
 const origin = 'http://localhost:8787';
 (async()=>{
-    const browser = await chromium.launch(process.env.CHROME ? {channel:'chrome'} : {});
+    const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : process.env.CHROME ? {channel:'chrome'} : {});
     try {
         await Promise.all([390,1440].map(async width=>{
             const page = await browser.newPage({viewport:{width,height:900},serviceWorkers:'block'});
