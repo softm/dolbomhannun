@@ -815,7 +815,7 @@ function showAllMarkerLocations(){
 /** SOFTM-MARKER-INSIGHTS START 날짜:20260930 : 가까이 확대할 때 공개 평가·유형별 현황을 읽도록 같은 기관 데이터로 단계별 이름표를 구성 */
 let hasConsultation=()=>false;
 const showPersonalStatus=!params.has('share')&&!params.has('listView')&&!params.has('shared');
-if(showPersonalStatus)void import('./care-consultation-request.mjs?v=20261225-funnel').then(m=>{globalThis.CareHasConsultation=hasConsultation=m.bindIndicators(TYPE);});
+if(showPersonalStatus)void import('./care-consultation-request.mjs?v=20261225-active').then(m=>{globalThis.CareHasConsultation=hasConsultation=m.bindIndicators(TYPE);});
 function consultationIndicator(c,marker){
  if(!showPersonalStatus)return '';
  const attrs=`data-consult-indicator="${esc(c.i)}" ${hasConsultation(c.i)?'':'hidden'}`;
@@ -1568,7 +1568,7 @@ function renderDetailActionDock(c){
  title.insertAdjacentHTML('beforeend',`<a class="care-title-route" data-institution-event="directions_click" href="${esc(route.href)}" data-web-fallback="${esc(route.web)}" ${route.href.startsWith('https:')?'target="_blank" rel="noopener"':''}><svg class="care-dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 3-6 18-4-8-8-4 18-6Z M11 13 21 3"/></svg><span>길찾기</span></a>`);
  const badges=$('detailBadges'),type=TYPE,phone=$('detailPhone');
  if(badges.nextElementSibling?.matches('.care-consult-card'))badges.nextElementSibling.remove();
- void import('./care-consultation-request.mjs?v=20261225-funnel').then(({mountDetailConsultation})=>{
+ void import('./care-consultation-request.mjs?v=20261225-active').then(({mountDetailConsultation})=>{
   // 기관 전환 시 이전 도크의 비동기 작업은 폐기한다.
   if(phone.parentElement===dock)mountDetailConsultation(badges,phone,c,type);
  });
