@@ -136,6 +136,10 @@ async function checkSwitches(page,host){
    const menu=page.locator('.care-mobile-focus-menu');
    if(await menu.isVisible())await menu.click();
    await checkSwitches(page,'#careMobileFocusTools');
+   await page.evaluate(()=>toast('남은자리 조건을 해제했습니다.'));
+   const notification=await page.locator('#toast').boundingBox();
+   const row=await page.locator('#careMobileFocusTools .care-mobile-switches').boundingBox();
+   assert.ok(notification.y>row.y+row.height,'notification obscures switches');
    const conflicts=await page.evaluate(()=>{
     const areas=[...document.querySelectorAll('#careMobileFocusTools button,.care-mobile-focus-side button,.map-controls,.care-mode-toggle')];
     return areas.filter(b=>b.closest('.care-mobile-switches')).some(b=>areas.some(other=>{

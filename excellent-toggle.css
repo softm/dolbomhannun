@@ -75,3 +75,10 @@ body.care-mobile-map-menu-collapsed #careMobileFocusTools .excellent-proxy,body[
 @media(min-width:441px) and (max-width:1000px){
  body.care-compact-ready.care-mobile-focus-active:not(.care-mobile-map-menu-collapsed) #careMobileFocusTools [data-mobile-focus=type]{flex-basis:174px}
 }
+@media(max-width:1000px){
+ /* A vacancy notification must leave both switches available for the next tap. */
+ body.care-compact-ready[data-care-workspace=search]:has(.care-mobile-switches) #toast{
+  top:calc(174px + env(safe-area-inset-top));pointer-events:none;
+  box-sizing:border-box;width:min(460px,100% - 136px);font-size:13px;padding:8px 10px;
+ }
+}
