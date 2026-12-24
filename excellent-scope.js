@@ -4,6 +4,38 @@
   const historyModes=['fiveA','streak2','streak3'];
   const fields=['q','owner','facility','features','address','addressMode','vacancy','scores','conf'];
   const eligible=row=>Boolean(root.CareFiveA.count(row)||root.CareFiveA.streak(row));
+  function enabled(params,entry){
+    return params.has('onlyExcellent')?params.get('onlyExcellent')==='1':entry;
+  }
+  function suspendHistory(grades){
+    const paused=historyModes.filter(mode=>grades.delete(mode));
+    return paused;
+  }
+  function mountToggle(host,checked,change){
+    const control=document.createElement('label');
+    control.className='excellent-switch';
+    control.innerHTML='<input id="excellentOnly" type="checkbox" role="switch"><span aria-hidden="true">★</span>장기우수기관만';
+    const input=control.querySelector('input');
+    input.checked=checked;
+    input.autocomplete='off';
+    host.append(control);
+    input.onchange=()=>change(input.checked);
+    return input;
+  }
+  function mirror(host,before=null){
+    const source=document.getElementById('excellentOnly');
+    if(!host||!source||host.querySelector('.excellent-proxy'))return;
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='excellent-proxy';
+    button.setAttribute('role','switch');
+    button.innerHTML='<span aria-hidden="true">★</span>장기우수기관만';
+    const sync=()=>button.setAttribute('aria-checked',String(source.checked));
+    button.onclick=e=>{e.stopPropagation();source.click()};
+    source.addEventListener('change',sync);
+    sync();
+    host.insertBefore(button,before);
+  }
   function toMap(list,province){
     const out=new URLSearchParams({mode:'map',excellent:'1',type:list.get('type')||'all'});
     for(const key of fields)if(list.get(key))out.set(key,list.get(key));
@@ -11,6 +43,11 @@
     if(list.get('city'))out.set('c',list.get('city'));
     const grades=new Set((list.get('grades')||'').split(',').filter(Boolean));
     if(historyModes.includes(list.get('mode')))grades.add(list.get('mode'));
+    if(!enabled(list,true)){
+      out.set('onlyExcellent','0');
+      const paused=suspendHistory(grades);
+      if(paused.length)out.set('awardHistory',paused.join(','));
+    }
     if(grades.size)out.set('grades',[...grades].join(','));
     out.set('sort',list.get('sort')==='score'?'rating':list.get('sort')||'name');
     out.set('excellentView',list.get('listView')||'cards');
@@ -23,6 +60,10 @@
     if(map.get('p'))out.set('p',map.get('p'));
     if(map.get('c'))out.set('city',map.get('c'));
     const grades=new Set((map.get('grades')||'').split(',').filter(Boolean));
+    if(!enabled(map,true)){
+      out.set('onlyExcellent','0');
+      for(const v of (map.get('awardHistory')||'').split(','))if(historyModes.includes(v))grades.add(v);
+    }
     const mode=historyModes.find(v=>grades.has(v));
     if(mode){out.set('mode',mode);grades.delete(mode)}
     if(grades.size)out.set('grades',[...grades].join(','));
@@ -30,10 +71,10 @@
     out.set('listView',map.get('excellentView')||'cards');
     return out;
   }
-  async function load(type){
+  async function load(type,only=true){
     const categories=types.includes(type)?[type]:types;
     const groups=await Promise.all(categories.map(async service=>
-      (await root.CareData.category(service)).filter(eligible).map(row=>({...row,excellentType:service}))));
+      (await root.CareData.category(service)).filter(row=>!only||eligible(row)).map(row=>({...row,excellentType:service}))));
     return groups.flat();
   }
   // One marker per institution. Keep every service until all predicates have run.
@@ -68,5 +109,5 @@
     return {ids:()=>[...order],has:id=>order.includes(id),toggle,replace,clear:()=>replace([]),
       move(id,index){if(order.includes(id)&&index>=0&&index<order.length)order.splice(index,0,order.splice(order.indexOf(id),1)[0])}};
   }
-  root.ExcellentScope={types,historyModes,eligible,toMap,toList,load,unique,scopedBasket};
+  root.ExcellentScope={enabled,suspendHistory,mountToggle,mirror,types,historyModes,eligible,toMap,toList,load,unique,scopedBasket};
 })(globalThis);

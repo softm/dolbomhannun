@@ -40,3 +40,15 @@ test('clearing visible excellent institutions preserves other saved institutions
   basket.toggle('2');
   assert.deepEqual([...ids],['1','2']);
 });
+test('entry defaults and off state survive both transitions without dropping other search filters',()=>{
+  assert.equal(scope.enabled(new URLSearchParams(),true),true);
+  assert.equal(scope.enabled(new URLSearchParams(),false),false);
+  assert.equal(scope.enabled(new URLSearchParams('onlyExcellent=1'),false),true);
+  const list=new URLSearchParams('onlyExcellent=0&mode=fiveA&grades=A,B,streak2&vacancy=1&sort=score&listView=rows');
+  const map=scope.toMap(list,'경기도');
+  assert.equal(scope.enabled(map,true),false);
+  assert.equal(map.get('grades'),'A,B');
+  assert.equal(map.get('awardHistory'),'fiveA,streak2');
+  const back=scope.toList(map);
+  for(const [key,value] of list)assert.equal(back.get(key),value);
+});

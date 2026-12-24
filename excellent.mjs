@@ -9,6 +9,7 @@ normal.id='normalList';
 saved.id='savedLink';
 match.classList.add('care-match-start');
 const params = new URLSearchParams(location.search);
+let onlyExcellent=ExcellentScope.enabled(params,true);
 const extra=new Set((params.get('grades')||'').split(',').filter(v=>ExcellentScope.historyModes.includes(v)));
 const scores=new Set((params.get('scores')||'').split(',').filter(Boolean));
 const confidence=new Set((params.get('conf')||'').split(',').filter(Boolean));
@@ -240,6 +241,7 @@ function syncUrl(){
   const url=new URL(location.href);
   url.search='';
   for(const key of ['region','city','type','q'])if($(key).value.trim())url.searchParams.set(key,$(key).value.trim());
+  if(!onlyExcellent)url.searchParams.set('onlyExcellent','0');
   if(mode!=='all')url.searchParams.set('mode',mode);
   if($('sort').value!=='name')url.searchParams.set('sort',$('sort').value);
   url.searchParams.set('listView',CareListView.getView());
@@ -262,6 +264,9 @@ function syncUrl(){
   $('normalList').href='./?'+browse+'&mode=list&listView='+CareListView.getView();
 }
 function search() {
+  document.querySelector('.award-title h1').textContent=onlyExcellent?'장기우수기관 찾기':'기관찾기';
+  document.querySelector('.chips').hidden=!onlyExcellent;
+  document.querySelector('.award-title a').hidden=!onlyExcellent;
   for(const b of modes)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
   syncFilters();
   if(!ready)return;
@@ -269,8 +274,8 @@ function search() {
   window.scrollTo(0,0);
   $('copied').textContent='';
   const p=province(),c=$('city').value,t=$('type').value,q=$('q').value.trim().toLowerCase().split(/\s+/);
-  const filters=new Set([...extra,...(mode==='all'?[]:[mode])]);
-  result=rows.filter(r=>(!p||r.p===p)&&(!c||r.c===c)&&(!t||r.type===t)&&
+  const filters=new Set(onlyExcellent?[...extra,...(mode==='all'?[]:[mode])]:[]);
+  result=rows.filter(r=>(!onlyExcellent||ExcellentScope.eligible(r))&&(!p||r.p===p)&&(!c||r.c===c)&&(!t||r.type===t)&&
     (!grades.size||grades.has(r.g||(r.d>='2023-06-10'?'new':'unknown')))&&
     (!scores.size||scores.has(!Number.isFinite(r.es)?'unknown':r.es>=90?'high':r.es>=80?'mid':r.es>=70?'low':'lowest'))&&
     (!confidence.size||confidence.has(r.g?'high':r.d>='2023-06-10'?'medium':'low'))&&(!advanced||advanced.matches(r))&&
@@ -280,7 +285,7 @@ function search() {
   result.sort((a,b)=>order(b)-order(a));
   const total=new Set(result.map(r=>r.i)).size;
   $('count').textContent=[c||p||'전국',total.toLocaleString('ko-KR')+'개 기관','급여 '+result.length.toLocaleString('ko-KR')+'건'].join(' · ');
-  $('hint').textContent=total?'기관명을 누르면 상세정보가 열립니다. 같은 기관도 급여에 따라 평가가 다를 수 있습니다.':'일치하는 이력이 없습니다. 지역이나 평가 조건을 바꿔 보세요.';
+  $('hint').textContent=total?'기관명을 누르면 상세정보가 열립니다. 같은 기관도 급여에 따라 평가가 다를 수 있습니다.':'일치하는 기관이 없습니다. 지역이나 평가 조건을 바꿔 보세요.';
   limit=24;
   display();
   $('applyFilters').textContent=total.toLocaleString('ko-KR')+'곳 결과 보기';
@@ -323,6 +328,10 @@ CareListLocation.mount({
 $('vacancyTools').hidden=!['','facility','daycare','short-stay'].includes($('type').value);
 $('vacancyOnly').checked=!$('vacancyTools').hidden&&params.get('vacancy')==='1';
 $('vacancyOnly').onchange=e=>setVacancy(e.target.checked);
+ExcellentScope.mountToggle(document.querySelector('.award-title'),onlyExcellent,checked=>{
+  onlyExcellent=checked;
+  search();
+});
 $('region').onchange=()=>{cities();search()};
 $('city').onchange=$('type').onchange=$('q').oninput=search;
 $('filters').onsubmit=e=>{e.preventDefault();search()};
@@ -346,7 +355,7 @@ search();
 try {
   await CareData.manifest();
   const batches=await Promise.allSettled(types.map(async({value:type})=>
-    (await CareData.category(type)).filter(ExcellentScope.eligible)
+    (await CareData.category(type))
       .map(r=>({...r,type,search:[r.n,r.i,r.a,r.p,r.c].join(' ').toLowerCase()}))));
   const missing=types.filter((_,i)=>batches[i].status==='rejected');
   if(missing.length===types.length)throw Error();

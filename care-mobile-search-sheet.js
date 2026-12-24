@@ -7,6 +7,7 @@
   const bar=document.createElement('nav');bar.className='care-compact-search';bar.setAttribute('aria-label','기관 검색 조건');
   bar.innerHTML=[['type','돌봄유형'],['vacancy','남은자리'],['search','검색'],['region','지역'],['grade','평가'],['sort','정렬'],['filter','필터']].map(([key,label])=>`<button type="button" data-sheet="${key}" ${key==='vacancy'?'aria-pressed="false"':'aria-haspopup="dialog" aria-expanded="false"'}><span>${label}</span><b class="care-condition-badge" hidden></b></button>`).join('');
   $('.care-type-header').after(bar);
+  window.ExcellentScope?.mirror(bar,bar.querySelector('[data-sheet="vacancy"]'));
   const dialog=document.createElement('dialog');dialog.className='care-search-sheet';dialog.innerHTML='<header><h2 id="careSearchSheetTitle"></h2><button aria-label="닫기" type="button">×</button></header><div class="care-search-sheet-body"></div><footer><button type="button">적용</button></footer>';dialog.setAttribute('aria-labelledby','careSearchSheetTitle');document.body.append(dialog);
   let apply=()=>{},opener,voiceSession;
   const close=()=>{voiceSession?.cancel();voiceSession=null;dialog.close()};dialog.querySelector('header button').onclick=close;dialog.addEventListener('click',e=>{if(e.target===dialog)close()});dialog.addEventListener('close',()=>{voiceSession?.cancel();voiceSession=null;syncState();opener?.focus()});dialog.querySelector('footer button').onclick=()=>{apply();close()};
