@@ -32,7 +32,9 @@ export function filterLabels(filters, type) {
     const labels = [];
     if (filters.q) labels.push(`검색어: ${filters.q}`);
     if (filters.grades?.includes('fiveA')) labels.push('누적 A 5회 이상 (2009~2023년)');
-    const currentGrades = filters.grades?.filter(value => value !== 'fiveA');
+    if (filters.grades?.includes('streak3')) labels.push('최근 3회 연속 A');
+    else if (filters.grades?.includes('streak2')) labels.push('최근 2회 이상 연속 A');
+    const currentGrades = filters.grades?.filter(value => !['fiveA','streak2','streak3'].includes(value));
     if (currentGrades?.length) labels.push(`기관 평가: ${currentGrades.map(value => gradeLabels[value] || value).join(' 또는 ')}`);
     if (filters.scores?.length) labels.push(`공단 점수: ${filters.scores.map(value => scoreLabels[value] || value).join(' 또는 ')}`);
     if (filters.confidences?.length) labels.push(`평가 공개: ${filters.confidences.map(value => confidenceLabels[value] || value).join(' 또는 ')}`);

@@ -51,3 +51,21 @@ test('PDF report includes historical years and official extract date only for NH
   assert.doesNotMatch(reportHtml(row,null,{source:'hira'}),/15127484/);
  } finally {delete globalThis.CareFiveA;}
 });
+
+test('recent streak intersects the cumulative filter and keeps gold priority',()=>{
+ const recent={...row,ey:2025,regularAYears:[2018,2021,2025]};
+ const two={...recent,nhisAYears:null,regularAYears:[2021,2025]};
+ assert.match(history.badge(recent),/장기우수/);
+ assert.match(history.detail(recent),/최근 3회 연속 A/);
+ assert.match(history.badge(two),/최근 2회 연속 A/);
+ assert.ok(history.matches(recent,new Set(['fiveA','streak2','A']),'A'));
+ assert.ok(!history.matches(two,new Set(['fiveA','streak2']),'A'));
+ assert.ok(!history.matches(two,new Set(['streak3']),'A'));
+ assert.equal(history.streak({...recent,g:'B'}),0);
+ assert.equal(history.streak({...two,regularAYears:[2018,2025]}),0);
+ for(const render of [compare.render,compare.renderFull]){
+  const html=render({rows:[recent,two],type:'facility',source:'nhis'});
+  assert.match(html,/최근 3회 연속 A/);
+  assert.match(html,/최근 2회 연속 A/);
+ }
+});

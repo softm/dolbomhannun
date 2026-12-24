@@ -68,6 +68,7 @@
             const distance = numeric(row._distance);
             return distance === null ? { value: '미확인', note: '기준 위치 필요', tone: 'unknown' } : { value: `${distance.toFixed(1)}km`, note: '실제 이동시간 별도 확인', tone: 'confirmed' };
         }
+        if (metric.key === 'streak') return {value:root.CareFiveA.streakLabel(row)||'—',note:root.CareFiveA.streak(row)?row.regularAYears.join(', '):'연속 이력 미확인',tone:'neutral'};
         if (metric.key === 'fiveA') return { value: root.CareFiveA.label(row) || '—', note: root.CareFiveA.count(row) ? '공단 2009~2023년' : '이력 미확인', tone: 'neutral' };
         if (metric.key === 'evaluation') return evaluation(row, type, source);
         // SOFTM-COMPARE-DETAIL 날짜:20261210 : 공단 원점수와 확인된 특성만 비교에 사용
@@ -109,6 +110,9 @@
         if (source === 'nhis' && !options.single && rows.some(row => root.CareFiveA?.count(row))) {
             metrics.splice(1, 0, {key:'fiveA', label:'누적 A등급', help:'해당 급여 · 5회 이상'});
         }
+        if (source === 'nhis' && !options.single && rows.some(row => root.CareFiveA?.streak(row))) {
+            metrics.splice(1,0,{key:'streak',label:'연속 A등급',help:'최근 정기평가 기준'});
+        }
         const domains=[...new Set(rows.flatMap(row=>(root.CareDecisionSummary?.evaluationDomainItems(row.ev||{})||[]).map(item=>item.label)))];
         if(options.single!==true)domains.forEach(label=>metrics.push({key:`domain:${label}`,label,help:'공단 영역별 평가'}));
         if(options.single!==true&&!omittedMetrics.has('traits')&&rows.some(row=>root.CareFacilityBadges?.characteristics(row,type)?.length))metrics.push({key:'traits',label:'특성',help:'공개자료 기준'});
@@ -132,7 +136,7 @@
             return values[rows.indexOf(row)]===(metric.key==='distance'?Math.min(...values):Math.max(...values));
         };
         const metricRow = metric => `<div class="care-compare-matrix care-compare-metric-row" data-compare-metric="${escape(metric.key)}" style="--care-compare-count:${count}" role="row"><div class="care-compare-label" role="rowheader"><strong>${escape(metric.label)}</strong><span>${escape(metric.help)}</span></div>${rows.map((row, index) => { const value = metricValue(row, metric, { type, source }); return `<div class="care-compare-value${isBest(row,metric)?' is-best':''}" ${metric.key === 'cost' ? `data-cost-index="${index}"` : ''} data-tone="${value.tone}" role="cell"><strong ${metric.key==='evaluation'?`class="care-compare-grade" data-grade="${/^[A-E]$/.test(row.g||row.ev?.grade)?row.g||row.ev.grade:'U'}"`:''}>${escape(value.value)}</strong><span>${escape(value.note)}</span></div>`; }).join('')}</div>`;
-        const primaryKeys = new Set(['distance', 'evaluation', 'fiveA', 'capacity', 'staffRatio', 'nursing', 'caregiver', 'designated']);
+        const primaryKeys = new Set(['distance', 'evaluation', 'streak', 'fiveA', 'capacity', 'staffRatio', 'nursing', 'caregiver', 'designated']);
         const primaryRows = rows.length >= minimumRows ? metrics.filter(metric => primaryKeys.has(metric.key)).map(metricRow).join('') : '';
         const followupRows = rows.length >= minimumRows ? metrics.filter(metric => !primaryKeys.has(metric.key)).map(metricRow).join('') : '';
         const body = `${primaryRows}${serviceRows}${followupRows}`;
@@ -146,7 +150,9 @@
         const rows=options.rows||[], type=options.type||'daycare';
         const columns=[['name','기관명'],['type','기관유형'],['region','지역'],['grade','기관 평가'],['score','공단 총점'],['year','평가연도'],['confidence','공개 평가 확인'],['capacity','정원'],['social','사회복지사'],['nursing','간호인력'],['rehab','재활인력'],['caregiver','요양보호사'],['distance','기준지 거리'],['date','지정·개설일'],['address','주소'],['id','기관기호']].filter(([key])=>!(type==='welfare-equipment'&&['capacity','social','nursing','rehab','caregiver'].includes(key))&&!(type==='nursing-hospital'&&['grade','score','year','confidence'].includes(key)));
         if (type !== 'nursing-hospital' && rows.some(row => root.CareFiveA?.count(row))) columns.splice(4, 0, ['fiveA','누적 A (2009~2023)']);
+        if (type !== 'nursing-hospital' && rows.some(row => root.CareFiveA?.streak(row))) columns.splice(4,0,['streak','정기평가 연속 A']);
         const value=(row,key)=>{
+            if(key==='streak') return root.CareFiveA.streakLabel(row)||'—';
             if (key === 'fiveA') return root.CareFiveA.label(row) || '—';
             const grade=row.g||row.ev?.grade,year=row.ey||row.ev?.year,score=numeric(row.es??row.ev?.score);
             const staff=['social','nursing','rehab','caregiver'];if(staff.includes(key)&&row.staffMissing)return '일부 미확인';
@@ -315,7 +321,7 @@
             const report=document.createElement('button');report.type='button';report.dataset.compareReport='';report.textContent='보고서';workspace.prepend(report);
             mountToolbar(workspace, host, options, report);
             report.onclick=async()=>{
-                if(!root.CareRouteReport)await import('./care-route-report.js?v=20261225-five-a1');
+                if(!root.CareRouteReport)await import('./care-route-report.js?v=20261225-streak2');
                 root.CareRouteReport.open(null,options.rows,{title:'돌봄한눈 비교 보고서',capture:workspace.querySelector('.care-compare-main')});
             };
         }
