@@ -12,6 +12,8 @@
             const saved=!!root.CareMapExperience?.contains(marker.dataset.markerId);
             marker.classList.toggle('care-marker-is-saved',saved);
             if (badge) badge.hidden = !saved;
+            const request = marker.querySelector('.care-request-pin');
+            if (request) request.hidden = !root.CareHasConsultation?.(marker.dataset.markerId);
         }
     }
     /** SOFTM-SAVED-MARKER END */

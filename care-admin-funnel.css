@@ -1,0 +1,15 @@
+#mypageFunnel{min-width:0;background:white;padding:clamp(10px,2vw,24px);border-radius:18px;color:#163f36}
+#mypageFunnel form{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+#mypageFunnel label{display:grid;gap:5px;font-size:14px;flex:1;min-width:115px}
+#mypageFunnel select,#mypageFunnel button{min-height:44px;border:1px solid #c4dcd4;border-radius:9px;padding:6px 10px;font:inherit;min-width:0;width:100%}
+#mypageFunnel button{background:#10644f;color:white;width:auto}
+#mypageFunnel p{line-height:1.6;font-size:14px;color:#49605c}
+.funnel-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:8px}
+.funnel-stats div{padding:14px;background:#eff7f4;border-radius:12px;font-size:14px}
+.funnel-stats strong{display:block;margin-top:8px;font-size:24px}
+.funnel-table{max-width:100%;overflow:auto}
+.funnel-table table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
+.funnel-table caption{text-align:left;font-weight:700;padding:20px 0 10px}
+.funnel-table th,.funnel-table td{text-align:right;padding:12px 9px;border-bottom:1px solid #e1ebe8}
+.funnel-table :first-child:is(th,td){text-align:left}
+.funnel-table th{background:#e5f1ed}

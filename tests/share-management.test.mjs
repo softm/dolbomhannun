@@ -17,7 +17,7 @@ test('My Page invokes the one-click delivery helper without awaiting a link look
  assert.match(mypage,/activityApi\('\/api\/activity\/shares'\)/);
  assert.doesNotMatch(mypage,/\/reissue|sessionStorage|localStorage|ready\.get|links\.has/);
  assert.match(mypage,/care-share-delivery\.mjs\?v=20261223-share-status1/);
- assert.match(mypageHtml,/care-mypage\.mjs\?v=20261225-status/);
+ assert.match(mypageHtml,/care-mypage\.mjs\?v=20261225-funnel/);
  assert.match(mypage,/data-kind/);
  assert.match(mypage,/다시 보기/);
  assert.match(mypage,/data-summary/);
@@ -160,7 +160,7 @@ test('owner switch clears hidden share rows and rejects a stale in-flight list r
   activityApi:()=>new Promise((resolve,reject)=>requests.push({resolve,reject})),
   addEventListener:(name,fn)=>listeners[name]=fn,
   paint:()=>painted.push(context.readItems().map(x=>x.id)),syncNavigation:()=>{},
-  host:{replaceChildren:()=>clears++},recordPanel:{querySelector:()=>({replaceChildren(){}})},
+  funnelPanel:{replaceChildren(){}},host:{replaceChildren:()=>clears++},recordPanel:{querySelector:()=>({replaceChildren(){}})},
   loadRecords:()=>{},status:()=>{}
  };
  runInNewContext("let loadRevision=0,shareOwner='A',items=[{id:'old'}],requestItems=[],recordTicket=0,selectedTab='records';"+mypage.slice(start,end)+";globalThis.readItems=()=>items;globalThis.loadShares=load;",context);

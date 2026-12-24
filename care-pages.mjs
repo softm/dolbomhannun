@@ -1,5 +1,5 @@
 import {privateConsultationComparison} from './care-consultation-comparison.mjs';
-import {mountConsultationButton,mountDetailConsultation} from './care-consultation-request.mjs?v=20261225-status';
+import {mountConsultationButton,mountDetailConsultation} from './care-consultation-request.mjs?v=20261225-funnel';
 import {facilityDetailHtml,bindProgramSelect,bindStaffCharts,sortDetailPhotos,registerUnifiedDetailPhotos,combineDetailPhotos,mountPhotoCategories,detailSection as sharedDetailSection} from './care-detail-content.mjs';
 import {mountEvaluation} from './care-evaluation-history.mjs';
 import './care-photo-pagination.mjs';

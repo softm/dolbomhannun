@@ -14,6 +14,10 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   const page=await browser.newPage({serviceWorkers:'block'});
   page.setDefaultTimeout(3500);
   const errors=[];
+  const openings=[];
+  page.on('request',req=>{
+   if(req.method()==='POST'&&req.url().endsWith('/consultation-requests/open'))openings.push(req.postDataJSON());
+  });
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',route=>{
    const url=new URL(route.request().url());
@@ -43,9 +47,23 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
     await button.click();
     await page.locator('dialog.care-consult-dialog[open]').waitFor();
     assert.match(await page.locator('dialog.care-consult-dialog').innerText(),/테스트 요양원/);
+    const q=page.locator('.care-question-options input').first(),msg=page.locator('[name=message]');
+    await msg.fill('기존 문의');
+    await q.check();
+    assert.equal(await msg.inputValue(),'기존 문의\n입소 대기가 얼마나 되나요?');
+    await q.uncheck();assert.equal(await msg.inputValue(),'기존 문의');
+    await msg.fill('가'.repeat(2000));await q.click();assert.equal(await q.isChecked(),false);
+    assert.equal((await msg.inputValue()).length,2000);
     await page.locator('.care-consult-close').click();
    }
   }
+  assert.equal(openings.length,6);
+  assert.equal(new Set(openings.map(x=>x.id)).size,6);
+  assert.ok(openings.every((e,i)=>e.placement===(full?'full':'popup')+(i%2?'-card':'-dock')&&e.province==='경기'));
+  if(!full)await page.evaluate(row=>{
+   document.querySelector('#list').innerHTML=careResultCardHtml(row,0);
+   document.querySelector('#naverMap').insertAdjacentHTML('beforeend',consultationIndicator(row,true));
+  },row);
   // No live credentials or production requests. Simulate both owner paths.
   const receipt={requestId:'12345678-1234-1234-1234-123456789012',receiptToken:'A'.repeat(43),expiresAt:Date.now()+60000};
   const item={id:receipt.requestId,institutionId:row.i,institutionType:'facility',institutionName:row.n,createdAt:1700000000};
@@ -57,7 +75,10 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
    const reply=data=>route.fulfill({headers,json:{data}});
    if(req.method()==='OPTIONS')return reply(null);
    if(url.pathname==='/api/auth/session')return reply(session);
-   if(url.pathname==='/api/consultation-requests')return reply({id:req.postDataJSON().requestId});
+   if(url.pathname==='/api/consultation-requests'){
+    assert.deepEqual(req.postDataJSON().attempt,openings.at(-1));
+    return reply({id:req.postDataJSON().requestId});
+   }
    if(url.pathname==='/api/consultation-requests/notification')return reply({sendAllowed:false,notificationStatus:'failed'});
    if(url.pathname==='/api/consultation-requests/mine'){
     reads++;
@@ -81,6 +102,11 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   await page.getByText('✓ 상담 신청됨',{exact:true}).waitFor();
   assert.equal(reads,1);
   if(!full){
+   assert.equal(await page.locator('#naverMap .care-request-pin:not([hidden])').count(),1);
+   for(const view of ['cards','rows','compact']){
+    await page.evaluate(v=>document.body.dataset.careListView=v,view);
+    assert.match(await page.locator('#list .care-request-link:not([hidden])').getAttribute('href'),/consult=facility%3A12345678901/);
+   }
    await page.evaluate(r=>openDetail({...r,i:'12245678901'}),row);
    await page.getByText('이 기관에 상담 신청',{exact:true}).waitFor();
    await dock.locator('.care-consult-trigger').click();
@@ -109,5 +135,46 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   assert.deepEqual(errors,[]);
   await page.close();
  }
+ const adminPage=await browser.newPage({serviceWorkers:'block',viewport:{width:360,height:800}});
+ adminPage.setDefaultTimeout(5000);
+ const query=[];
+ await adminPage.route('**/*',route=>{
+  const url=new URL(route.request().url());
+  if(url.origin===origin)return route.continue();
+  const reply=data=>route.fulfill({headers:{'access-control-allow-origin':origin,'access-control-allow-credentials':'true'},json:{data}});
+  if(url.pathname==='/api/auth/session')return reply({user:{id:'tester',kind:'personal'},isAdmin:true});
+  if(url.pathname==='/api/admin/consultation-funnel'){
+   query.push(url.search);
+   return reply({provinces:['경기'],types:['facility'],end:1700000000,rows:[{placement:'popup-card',opened:10,submitted:4,completed:1}]});
+  }
+  return route.abort();
+ });
+ await adminPage.goto(origin+'/care-mypage.html?tab=funnel');
+ await adminPage.locator('.funnel-stats').waitFor();
+ assert.deepEqual(await adminPage.locator('.funnel-stats strong').allTextContents(),['10','4','1','40.0%','25.0%']);
+ await adminPage.selectOption('#mypageFunnel [name=type]','facility');
+ await adminPage.locator('.funnel-stats').waitFor();
+ assert.match(query.at(-1),/type=facility/);
+ await adminPage.evaluate(async()=>{(await import('./care-member-api.mjs')).acceptSession(null)});
+ assert.equal(await adminPage.locator('.funnel-stats').count(),0);
+ assert.equal(await adminPage.locator('#mypageFunnelTab').isVisible(),false);
+ const checks=await adminPage.evaluate(async()=>{
+  const {mountQuestions,makeAttempt}=await import('./care-consultation-options.mjs');
+  const {LABELS}=await import('./care-workspace.mjs');
+  return Object.keys(LABELS).map(type=>{
+   const f=document.createElement('form');
+   f.innerHTML='<label><textarea name="message" maxlength="2000"></textarea></label>';
+   document.body.append(f);mountQuestions(f,type);
+   const box=f.querySelector('input');box.click();
+   const first=f.elements.message.value;
+   f.elements.message.value+=' 수정';
+   f.elements.message.dispatchEvent(new Event('input'));
+   const attempt=makeAttempt({a:'충청남도 서산시',n:'example'},type,'full-card');
+   f.remove();return [first,f.elements.message.value,attempt.province];
+  });
+ });
+ assert.equal(checks.length,9);
+ assert.ok(checks.every(([first,value,region])=>first&&value===first+' 수정'&&region==='충남'));
+ await adminPage.close();
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1}).finally(()=>server.close());

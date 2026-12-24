@@ -17,7 +17,7 @@ class Handler(SimpleHTTPRequestHandler):
     def consultation_gateway(self, method):
         target = urlsplit(self.path)
         paths = {
-            'POST': ('/api/consultation-requests', '/api/consultation-requests/notification',
+            'POST': ('/api/consultation-requests', '/api/consultation-requests/open', '/api/consultation-requests/notification',
                      '/api/consultation-requests/mine', '/api/consultation-requests/mine/detail'),
             'PATCH': ('/api/consultation-requests/mine/update',),
         }

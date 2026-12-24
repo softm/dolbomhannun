@@ -1,3 +1,4 @@
+import {mountQuestions,makeAttempt} from './care-consultation-options.mjs';
 import {consultationApi as api} from './care-consultation-api.mjs';
 import {refreshSession,currentSession} from './care-member-api.mjs';
 import {rememberGuestReceipt,ownRequestKeys} from './care-request-history.mjs?v=20261225-status';
@@ -19,13 +20,19 @@ async function sendMail(payload){
  const result=await response.json();if(response.ok&&result.success===true)return true;
  return result.success===false&&response.status<500?false:null;
 }
-export function openConsultation(row,type){
+export function openConsultation(row,type,placement){
  if(activeDialog?.open){activeDialog.focus();return;}
  const previous=document.activeElement,dialog=document.createElement('dialog');activeDialog=dialog;dialog.className='care-consult-dialog';dialog.setAttribute('aria-labelledby','careConsultTitle');
  const field=(name,label,attrs='')=>`<label class="care-consult-field">${label}<input name="${name}" ${attrs}></label>`;
  dialog.innerHTML=`<header class="care-consult-head"><div><small>돌봄 상담</small><h2 id="careConsultTitle">궁금한 점을 남겨 주세요</h2><p>운영자와 선택한 기관의 승인된 담당자가 확인해요.</p></div><button class="care-consult-close" type="button" aria-label="상담창 닫기">×</button></header><div class="care-consult-context"><small>함께 알아볼 기관</small><strong>${esc(row.n)}</strong></div><form class="care-consult-form"><fieldset><legend>어떤 점이 궁금하세요? <small>(선택)</small></legend><div class="care-consult-topics">${['이용 가능 여부','비용','송영','방문 상담'].map(topic=>`<label><input type="checkbox" name="topics" value="${topic}"><span>${topic}</span></label>`).join('')}</div></fieldset><div class="care-consult-fields">${field('applicantName','신청인 이름 · 필수','required maxlength="80" autocomplete="name" placeholder="이름"')}${field('phone','연락처 · 필수','required type="tel" maxlength="30" autocomplete="tel" placeholder="010-0000-0000" pattern="0[0-9 -]{8,14}"')}</div><details class="care-consult-optional" open><summary>상담에 도움이 되는 정보 <small>선택</small></summary><div class="care-consult-fields">${field('guardianName','보호자 이름','maxlength="80" autocomplete="off" placeholder="보호자 이름"')}${field('region','희망 지역','maxlength="100" autocomplete="off" placeholder="예: 부천시 소사구"')}</div>${field('elderInfo','어르신과의 관계·연령','maxlength="120" autocomplete="off" placeholder="예: 어머니, 82세 · 실명·진료정보 제외"')}</details><label class="care-consult-field"><span>남기실 말씀 <small>(선택)</small></span><textarea name="message" maxlength="2000" rows="2" placeholder="편한 연락 시간이나 궁금한 점을 알려 주세요."></textarea></label><input type="text" name="website" tabindex="-1" autocomplete="off" hidden><label class="care-consult-consent"><input type="checkbox" name="consent" required><span>상담 접수를 위한 개인정보 수집·이용 및 메일 전송에 동의합니다. <a href="privacy.html#consultation" target="_blank" rel="noopener">내용 보기</a></span></label><label class="care-consult-consent"><input type="checkbox" name="institutionConsent" required><span>선택한 기관에 신청인·보호자 이름, 연락처와 입력한 상담 내용을 제공하는 데 동의합니다. 보유기간은 접수일로부터 90일입니다. <a href="privacy.html#consultation" target="_blank" rel="noopener">내용 보기</a></span></label><p class="care-consult-status" role="status" aria-live="polite"></p><button class="care-consult-submit" type="submit">상담 요청 보내기</button></form><section class="care-consult-success" hidden aria-live="polite"><span aria-hidden="true">✓</span><h3 tabindex="-1">상담 요청을 접수했어요</h3><p data-result></p><code data-receipt></code><button type="button" class="care-consult-submit" data-retry-mail hidden>메일 알림 다시 보내기</button><a class="care-consult-submit" href="${recordUrl(type,row.i)}">상담기록 보기</a><button type="button" class="care-consult-submit" data-done>확인</button></section>`;
  const scrollRoot=document.documentElement,previousOverflow=scrollRoot.style.overflow;document.body.append(dialog);dialog.showModal();scrollRoot.style.overflow='hidden';
  const form=dialog.querySelector('form'),status=form.querySelector('[role=status]'),submit=form.querySelector('[type=submit]'),close=dialog.querySelector('.care-consult-close');let busy=false,snapshot=null,snapshotOwner=null,generation=0;const touched=new Set(),autofilled=new Map();
+ mountQuestions(form,type);
+ let attempt;
+ if(placement&&globalThis.crypto?.randomUUID){
+  attempt=makeAttempt(row,type,placement);
+  void api('/api/consultation-requests/open',{method:'POST',body:attempt}).catch(()=>{});
+ }
  form.addEventListener('input',event=>touched.add(event.target.name));
  const finish=()=>{if(!busy)dialog.close();};close.onclick=finish;dialog.querySelector('[data-done]').onclick=finish;dialog.querySelector('[data-retry-mail]').onclick=()=>form.requestSubmit();dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
  dialog.addEventListener('close',()=>{scrollRoot.style.overflow=previousOverflow;generation++;removeEventListener('care:session',onSession);dialog.remove();if(activeDialog===dialog)activeDialog=null;if(previous?.isConnected)previous.focus();});
@@ -36,7 +43,7 @@ export function openConsultation(row,type){
  void(async()=>{try{const session=await refreshSession();if(!dialog.open||snapshot)return;accountId=session?.user?.id;fill(prefillConsultation(session?.user));if(session?.user?.kind==='personal'&&session.user.onboarding==='complete'){const ticket=++generation;const data=await api('/api/me/care-recipient');if(dialog.open&&!snapshot&&ticket===generation&&currentSession()?.user?.id===session.user.id)fill(prefillConsultation(session.user,data.guardian));}}catch{/* Manual entry remains available when profile lookup fails. */}})();
  form.onsubmit=async event=>{
   event.preventDefault();if(busy)return;if(!snapshot&&!form.reportValidity())return;
-  if(!snapshot){snapshotOwner=currentSession()?.user?.id||null;const values=new FormData(form),token=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');snapshot={...Object.fromEntries(values),requestId:crypto.randomUUID(),receiptToken:token,institutionId:String(row.i),institutionName:row.n,institutionType:type,topics:values.getAll('topics'),consent:values.has('consent'),institutionConsent:values.has('institutionConsent'),consentVersion:CONSULTATION_CONSENT};}
+  if(!snapshot){snapshotOwner=currentSession()?.user?.id||null;const values=new FormData(form),token=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');snapshot={...Object.fromEntries(values),attempt,requestId:crypto.randomUUID(),receiptToken:token,institutionId:String(row.i),institutionName:row.n,institutionType:type,topics:values.getAll('topics'),consent:values.has('consent'),institutionConsent:values.has('institutionConsent'),consentVersion:CONSULTATION_CONSENT};}
   busy=true;generation++;dialog.querySelector('[data-retry-mail]').disabled=true;close.disabled=true;submit.disabled=true;form.querySelectorAll('input,textarea').forEach(x=>x.disabled=true);status.dataset.error='false';status.textContent='상담 내용을 안전하게 접수하고 있어요.';
   try{if(snapshotOwner!==(currentSession()?.user?.id||null)){snapshot=null;form.querySelectorAll('input,textarea').forEach(x=>x.disabled=false);throw Error('로그인 상태가 바뀌었습니다. 신청 내용을 확인하고 다시 보내 주세요.');}rememberGuestReceipt(snapshot);const result=await submitConsultation(snapshot,{api,sendMail,onSaved:()=>{try{if(snapshotOwner===(currentSession()?.user?.id||null)){markSubmitted(type,row.i);ensureRecord(type,row);}}catch{/* Server receipt remains available in My Page. */}status.textContent='접수 완료 · 메일 알림을 보내고 있어요.';}});form.hidden=true;const success=dialog.querySelector('.care-consult-success');success.hidden=false;success.querySelector('[data-result]').textContent=result.notificationStatus==='reported_sent'?'선택한 기관에 상담 요청을 접수했고 운영자에게 메일 알림을 보냈어요. 남겨 주신 연락처로 안내드리겠습니다.':result.notificationStatus==='failed'?'상담 내용은 저장됐지만 메일 알림을 보내지 못했어요. 아래에서 알림만 다시 보낼 수 있습니다.':'상담 내용은 저장됐어요. 메일 알림의 완료 여부는 확인되지 않았습니다. 중복 접수는 하지 않으셔도 됩니다.';success.querySelector('[data-retry-mail]').hidden=result.notificationStatus!=='failed';success.querySelector('[data-receipt]').textContent=`접수번호 ${result.id}`;success.querySelector('h3').focus();}
   catch(error){status.dataset.error='true';status.textContent=`${error.message} 입력 내용은 이 창에 유지됩니다.`;submit.textContent='접수 상태 다시 확인';if(error.status&&error.status<500&&error.status!==409){snapshot=null;form.querySelectorAll('input,textarea').forEach(x=>x.disabled=false);submit.textContent='상담 요청 보내기';}}
@@ -69,7 +76,8 @@ export function mountDetailConsultation(badges,phone,row,type){
  retry.type='button';
  retry.className='care-request-again';
  retry.textContent='새 상담 신청';
- retry.onclick=()=>openConsultation(row,type);
+ const surface=phone.id==='detailPhone'?'popup':'full';
+ retry.onclick=()=>openConsultation(row,type,surface+'-card');
  card.firstElementChild.append(retry);
  displayStatus=()=>{
   if(!card.isConnected)return;
@@ -84,7 +92,7 @@ export function mountDetailConsultation(badges,phone,row,type){
    button.setAttribute('aria-label',row.n+' '+(sent?'상담 신청됨 · 상담기록 보기':label));
    if(sent)button.removeAttribute('aria-haspopup');
    else button.setAttribute('aria-haspopup','dialog');
-   button.onclick=()=>{if(sent)location.href=recordUrl(type,row.i);else openConsultation(row,type);};
+   button.onclick=()=>{if(sent)location.href=recordUrl(type,row.i);else openConsultation(row,type,surface+(button===request?'-card':'-dock'));};
   }
  };
  displayStatus();
@@ -99,6 +107,7 @@ function markSubmitted(type,id){
  revision++;pending=null;loadedAt=0;
  submitted.add(type+':'+id);
  displayStatus?.();
+ paintIndicators();
 }
 function syncStatus(){
  if(pending||Date.now()-loadedAt<60000)return pending;
@@ -108,6 +117,7 @@ function syncStatus(){
   submitted=keys;
   loadedAt=Date.now();
   displayStatus?.();
+  paintIndicators();
  }).catch(()=>{/* Leave the normal application form available offline. */})
  .finally(()=>{if(ticket===revision)pending=null;});
  return pending;
@@ -115,8 +125,23 @@ function syncStatus(){
 function resetStatus(){
  revision++;account=statusOwner();submitted.clear();loadedAt=0;pending=null;
  displayStatus?.();
- if(displayStatus)void syncStatus();
+ paintIndicators();
+ if(displayStatus||indicatorType)void syncStatus();
 }
 addEventListener('care:session',()=>{if(account!==statusOwner())resetStatus();});
 addEventListener('storage',event=>{if(!account&&(!event.key||event.key==='careConsultationReceipts:v1'))resetStatus();});
 addEventListener('pageshow',event=>{if(event.persisted)resetStatus();});
+
+let indicatorType;
+function paintIndicators(){
+ if(!indicatorType)return;
+ for(const node of document.querySelectorAll('[data-consult-indicator]')){
+  node.hidden=!submitted.has(indicatorType+':'+node.dataset.consultIndicator);
+ }
+}
+export function bindIndicators(type){
+ indicatorType=type;
+ paintIndicators();
+ void syncStatus();
+ return id=>submitted.has(type+':'+id);
+}
