@@ -37,16 +37,23 @@ async function loadRecords(){
   const retry=document.createElement('button');retry.type='button';retry.className='secondary';retry.textContent='다시 불러오기';retry.onclick=()=>void loadRecords();notice.append(retry);
  }
 }
+const funnelTab=document.getElementById('mypageFunnelTab'),funnelPanel=document.getElementById('mypageFunnel');
 const institutionsTab=document.getElementById('mypageInstitutionsTab'),reviewTab=document.getElementById('mypageReviewTab'),institutionsPanel=document.getElementById('mypageInstitutions'),reviewPanel=document.getElementById('mypageReview');
 const isAdmin=()=>currentSession()?.isAdmin===true;
 const defaultTab=()=>isAdmin()?'institutions':institutionMember()?'inbox':'records';
-const allowed=tab=>isAdmin()?['institutions','review'].includes(tab):institutionMember()?tab==='inbox':['records','share'].includes(tab);
+const allowed=tab=>isAdmin()?['institutions','review','funnel'].includes(tab):institutionMember()?tab==='inbox':['records','share'].includes(tab);
 async function selectTab(tab,registrationId=''){
  if(!allowed(tab))tab=defaultTab();
- selectedTab=tab;host.hidden=tab!=='share';inbox.hidden=tab!=='inbox';recordPanel.hidden=tab!=='records';institutionsPanel.hidden=tab!=='institutions';reviewPanel.hidden=tab!=='review';
- for(const [button,key] of [[shareTab,'share'],[inboxTab,'inbox'],[recordsTab,'records'],[institutionsTab,'institutions'],[reviewTab,'review']]){button.setAttribute('aria-selected',String(tab===key));button.tabIndex=tab===key?0:-1;}
+ selectedTab=tab;host.hidden=tab!=='share';inbox.hidden=tab!=='inbox';recordPanel.hidden=tab!=='records';institutionsPanel.hidden=tab!=='institutions';reviewPanel.hidden=tab!=='review';funnelPanel.hidden=tab!=='funnel';
+ for(const [button,key] of [[shareTab,'share'],[inboxTab,'inbox'],[recordsTab,'records'],[institutionsTab,'institutions'],[reviewTab,'review'],[funnelTab,'funnel']]){button.setAttribute('aria-selected',String(tab===key));button.tabIndex=tab===key?0:-1;}
  const url=new URL(location.href);url.searchParams.set('tab',tab);if(tab==='review'&&registrationId)url.searchParams.set('registration',registrationId);else url.searchParams.delete('registration');history.replaceState(null,'',url);
  if(tab==='inbox'){try{inboxModule??=await import('./institution-inbox.mjs?v=20261223-multi1');if(selectedTab==='inbox'&&institutionMember())await inboxModule.openInbox(currentSession());}catch(error){status(error.message,true);}}
+ if(tab==='funnel'){
+  try{
+   const {mountFunnel}=await import('./care-admin-funnel.mjs');
+   if(selectedTab==='funnel'&&isAdmin())mountFunnel(funnelPanel);
+  }catch{funnelPanel.textContent='통계 화면을 불러오지 못했습니다.';}
+ }
  if(tab==='records')await loadRecords();
  if(tab==='share')await load().catch(error=>status(error.message,true));
  if(tab==='institutions'){try{const mod=await import('./care-admin-institutions.mjs?v=20261220-admin-detail-link1');if(selectedTab===tab&&isAdmin())await mod.mountAdminInstitutions(institutionsPanel);}catch(error){status(error.message,true);}}
@@ -55,10 +62,11 @@ async function selectTab(tab,registrationId=''){
 function syncNavigation(){
  navigation.hidden=false;
 
- inboxTab.hidden=isAdmin()||!institutionMember();recordsTab.hidden=isAdmin()||institutionMember();shareTab.hidden=isAdmin()||institutionMember();institutionsTab.hidden=reviewTab.hidden=!isAdmin();
- if(!isAdmin()){institutionsPanel.replaceChildren();reviewPanel.replaceChildren();}
+ inboxTab.hidden=isAdmin()||!institutionMember();recordsTab.hidden=isAdmin()||institutionMember();shareTab.hidden=isAdmin()||institutionMember();funnelTab.hidden=institutionsTab.hidden=reviewTab.hidden=!isAdmin();
+ if(!isAdmin()){funnelPanel.replaceChildren();institutionsPanel.replaceChildren();reviewPanel.replaceChildren();}
  if(selectedTab&&!allowed(selectedTab))void selectTab(defaultTab());
 }
+funnelTab.onclick=()=>void selectTab('funnel');
 shareTab.onclick=()=>void selectTab('share');inboxTab.onclick=()=>void selectTab('inbox');recordsTab.onclick=()=>void selectTab('records');institutionsTab.onclick=()=>void selectTab('institutions');reviewTab.onclick=()=>void selectTab('review');
 navigation.addEventListener('keydown',event=>{const buttons=[...navigation.querySelectorAll('button:not([hidden])')],index=buttons.indexOf(event.target);if(index<0)return;const next=event.key==='ArrowRight'?(index+1)%buttons.length:event.key==='ArrowLeft'?(index+buttons.length-1)%buttons.length:event.key==='Home'?0:event.key==='End'?buttons.length-1:-1;if(next<0)return;event.preventDefault();buttons[next].focus();buttons[next].click();});
 addEventListener('care:records-loaded',paintRecords);
@@ -168,6 +176,7 @@ async function load(){
 globalThis.addEventListener?.('care:session',event=>{
  const nextOwner=event.detail?.user?.id||null;
  if(shareOwner===nextOwner){syncNavigation();return;}
+ funnelPanel.replaceChildren();
  shareOwner=nextOwner;loadRevision++;items=[];host.replaceChildren();requestItems=[];recordTicket++;recordPanel.querySelector('#mypageRecordList').replaceChildren();
  syncNavigation();
  if(selectedTab==='records')void loadRecords();

@@ -270,7 +270,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <link rel="stylesheet" href="care-list-summary.css?v=20261223-metric-popup1">
 <link rel="stylesheet" href="care-cost-composition.css?v=20261213-cost-composition1">
 <link rel="stylesheet" href="care-list-card-compact.css?v=20261213-card-compact1">
-<link rel="stylesheet" href="care-consultation-request.css?v=20261225-status">
+<link rel="stylesheet" href="care-consultation-request.css?v=20261225-funnel">
 <style>
 .stitch-brand .home-brand { margin:0; font:inherit; white-space:nowrap }
 .care-focus-types .home-brand { margin:0 0 2px; font-size:14px; color:#006b57 }
@@ -396,7 +396,7 @@ if (directMatchType) {
 <script src="care-basket-share.js?v=20261211-header-actions1"></script> <!-- SOFTM-SHARE-URL 날짜:20260915 : 안내 문구가 섞인 기존 공유 링크 복원을 즉시 적용 -->
 <script src="stitch-controls.js?v=20261219-detail-tray1"></script> <!-- SOFTM-PHONE-ONE-TAP 날짜:20261205 : 전화 링크에는 번호만 표시하고 동작 안내는 접근성 이름으로 유지 -->
 <script src="map-marker-placement.js?v=20260930-1"></script> <!-- SOFTM-MARKER-PLACEMENT 날짜:20260930 : 이름표가 위쪽 충돌만으로 숨지 않도록 주변 배치 계산을 먼저 연결 -->
-<script src="map-marker-labels.js?v=20261121-saved1"></script> <!-- SOFTM-SAVED-MARKER 날짜:20261121 : 마커 생성·선택·복원 시 담기 배지 동기화 -->
+<script src="map-marker-labels.js?v=20261225-funnel"></script> <!-- SOFTM-SAVED-MARKER 날짜:20261121 : 마커 생성·선택·복원 시 담기 배지 동기화 -->
 <script src="care-route-report.js?v=20261225-streak2"></script>
 <script src="map-experience.js?v=20261224-guide1"></script> <!-- SOFTM-BASKET-REMOVE 날짜:20261206 : 비교함에서 제거한 기관이 계정 저장본 병합 후 다시 나타나지 않도록 삭제 상태 보존 -->
 <!-- SOFTM-MAP-EXPERIENCE END -->
@@ -813,13 +813,22 @@ function showAllMarkerLocations(){
 }
 /** SOFTM-REGION-SPACING END */
 /** SOFTM-MARKER-INSIGHTS START 날짜:20260930 : 가까이 확대할 때 공개 평가·유형별 현황을 읽도록 같은 기관 데이터로 단계별 이름표를 구성 */
+let hasConsultation=()=>false;
+const showPersonalStatus=!params.has('share')&&!params.has('listView')&&!params.has('shared');
+if(showPersonalStatus)void import('./care-consultation-request.mjs?v=20261225-funnel').then(m=>{globalThis.CareHasConsultation=hasConsultation=m.bindIndicators(TYPE);});
+function consultationIndicator(c,marker){
+ if(!showPersonalStatus)return '';
+ const attrs=`data-consult-indicator="${esc(c.i)}" ${hasConsultation(c.i)?'':'hidden'}`;
+ if(marker)return `<span ${attrs} class="care-request-pin" role="img" title="상담 신청됨" aria-label="상담 신청됨">✓</span>`;
+ return `<a ${attrs} class="care-request-link" href="care-mypage.html?tab=records#consult=${encodeURIComponent(TYPE+':'+c.i)}" aria-label="${esc(c.n)} 상담 신청됨 · 상담기록 보기" title="상담기록 보기">✓ 상담 신청됨 ›</a>`;
+}
 function markerIcon(c,rank,route=false,blink=false){
  const grade=c.g||'U',main=Number.isFinite(c.es)?c.es.toFixed(1):(isNew(c)?'신설':'—');
  const lines=CareDecisionSummary.markerLines(c,TYPE);
  const name=`<span class="care-marker-title">${CareFiveA.badge(c,true)}${esc(c.n)}</span><span class="care-marker-fact care-marker-overview">${esc(lines[0])}</span><span class="care-marker-fact care-marker-detail">${esc(lines[1])}</span>`;
  /** SOFTM-SAVED-MARKER START 날짜:20261121 : 점수를 가리지 않는 수평 북마크 배지를 핀 옆에 두고 현재 비교함과 배율로 표시 */
  const savedBadge='<span class="care-marker-saved" role="img" aria-label="담은 기관" title="담은 기관" hidden><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7 3a2 2 0 0 0-2 2v16l7-4 7 4V5a2 2 0 0 0-2-2H7Z"/></svg></span>';
- return{content:`<div class="care-named-marker" data-marker-id="${esc(c.i)}"><div class="marker-name">${name}</div><div class="map-marker grade-${grade} ${route?'route':''} ${blink?'marker-blink':''}"><span>${esc(main)}</span></div>${savedBadge}</div>`,anchor:new window.naver.maps.Point(16,29)}
+ return{content:`<div class="care-named-marker" data-marker-id="${esc(c.i)}"><div class="marker-name">${name}</div><div class="map-marker grade-${grade} ${route?'route':''} ${blink?'marker-blink':''}"><span>${esc(main)}</span></div>${savedBadge}${consultationIndicator(c,true)}</div>`,anchor:new window.naver.maps.Point(16,29)}
  /** SOFTM-SAVED-MARKER END */
 }
 /** SOFTM-MARKER-INSIGHTS END */
@@ -892,7 +901,7 @@ function careListDetailLabel(){if(CareListMode.isList())return '전체 상세';r
 /** SOFTM-COMPETITIVE-EVIDENCE END */
 function careResultCardHtml(c,i,saved=false){return `<article class="row" data-id="${esc(c.i)}" role="button" tabindex="0" aria-label="${esc(c.n)} ${CareListMode.isList()?'전체 상세 보기':'상세 보기'}">
   <!-- SOFTM-STITCH-CARD START 날짜:20260915 : 평가·주소·기관 현황을 분리하고 주요 행동을 직접 제공해 탐색 단계를 줄임 -->
-  <div class="care-result-heading"><span class="care-result-rank">${i+1}</span><h3>${CareFiveA.badge(c)}${esc(c.n)}</h3></div>
+  <div class="care-result-heading"><span class="care-result-rank">${i+1}</span><h3>${CareFiveA.badge(c)}${esc(c.n)}</h3>${consultationIndicator(c,false)}</div>
   <!-- SOFTM-LIST-MODE START 날짜:20261129 : 요양병원은 심평원 출처를 유지하고 공단 등급·총점은 요약과 같은 값으로 표시 -->
   <p class="care-result-evaluation"><b class="row-score">${CareListMode.isList()&&CONFIG.source==='hira'?'심평원 의료기관':esc(gradeText(c))+' · '+(globalThis.CareDecisionSummary?.evaluationScore?.(c) ?? '총점 미공개')}</b></p>
   <p class="stitch-card-address">${esc(c.a||'주소 확인 필요')}${!CareListMode.isList()&&Number.isFinite(c._distance)?` · ${c._distance.toFixed(1)}km`:''}</p>
@@ -1559,7 +1568,7 @@ function renderDetailActionDock(c){
  title.insertAdjacentHTML('beforeend',`<a class="care-title-route" data-institution-event="directions_click" href="${esc(route.href)}" data-web-fallback="${esc(route.web)}" ${route.href.startsWith('https:')?'target="_blank" rel="noopener"':''}><svg class="care-dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 3-6 18-4-8-8-4 18-6Z M11 13 21 3"/></svg><span>길찾기</span></a>`);
  const badges=$('detailBadges'),type=TYPE,phone=$('detailPhone');
  if(badges.nextElementSibling?.matches('.care-consult-card'))badges.nextElementSibling.remove();
- void import('./care-consultation-request.mjs?v=20261225-status').then(({mountDetailConsultation})=>{
+ void import('./care-consultation-request.mjs?v=20261225-funnel').then(({mountDetailConsultation})=>{
   // 기관 전환 시 이전 도크의 비동기 작업은 폐기한다.
   if(phone.parentElement===dock)mountDetailConsultation(badges,phone,c,type);
  });
