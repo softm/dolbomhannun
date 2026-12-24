@@ -50,7 +50,27 @@
     };
     const count = row => years(row).length;
     const label = row => count(row) ? '누적 A ' + count(row) + '회' : '';
+    const cycles = new Set(['2021,2025','2019,2023','2020,2024','2018,2021,2025','2016,2019,2023','2017,2020,2024']);
+    function streak(row) {
+        const rounds = row?.regularAYears;
+        return row?.g === 'A' && Array.isArray(rounds) && rounds.every(Number.isInteger) &&
+            row.ey === rounds[rounds.length - 1] && cycles.has(rounds.join(',')) ? rounds.length : 0;
+    }
+    const streakLabel = row => streak(row) ? '최근 ' + streak(row) + '회 연속 A' : '';
+    function streakBadge(row, compact) {
+        const n = streak(row);
+        if (!n) return '';
+        const style = n === 3 ? 'color:#214889;background:#e7efff;border:1px solid #96b2e4' :
+            'color:#095543;background:#e2f6ef;border:1px solid #84c7b2';
+        const title = streakLabel(row) + ' · 정기평가 ' + row.regularAYears.join(', ');
+        return '<span class="nhis-streak" title="' + title + '" aria-label="' + title +
+            '" style="display:inline-block;vertical-align:middle;font-weight:700;font-size:12px;line-height:18px;padding:1px 5px;border-radius:7px;white-space:nowrap;' +
+            style + '">' + (compact ? n + '연속' : streakLabel(row)) + '</span> ';
+    }
     function badge(row, compact = false, detail = false) {
+        return count(row) ? cumulativeBadge(row, compact, detail) : streakBadge(row, compact);
+    }
+    function cumulativeBadge(row, compact = false, detail = false) {
         if (!count(row)) return '';
         const gold = row.g === 'A';
         if (!gold && (compact || (!detail && row.g !== 'B'))) return '';
@@ -62,6 +82,13 @@
             (compact ? '★' : (gold ? '★ ' : '') + text) + '</span> ';
     }
     function detail(row) {
+        const recent = streak(row) ? '<aside style="margin:10px 0;line-height:1.6;break-inside:avoid">' +
+            streakBadge(row, false) + '<div>정기평가 회차 · ' + row.regularAYears.join(', ') + '</div>' +
+            '<small>동일 급여에서 확인된 최근 회차 기준입니다. 수시평가는 횟수에서 제외합니다.<br>' +
+            '<a href="https://www.data.go.kr/data/15104801/fileData.do" target="_blank" rel="noopener noreferrer">국민건강보험공단 평가 결과</a></small></aside>' : '';
+        return cumulativeDetail(row) + recent;
+    }
+    function cumulativeDetail(row) {
         if (!count(row)) return '';
         return '<aside style="margin:10px 0;padding:12px;border:1px solid #d8dee5;border-radius:10px;line-height:1.6;break-inside:avoid">' +
             badge(row, false, true) + '<div>A등급 평가연도 · ' + years(row).join(', ') + '</div>' +
@@ -71,7 +98,9 @@
     function matches(row, filters, grade) {
         const historic = filters.has('fiveA');
         if (historic && !count(row)) return false;
-        return filters.size === Number(historic) || filters.has(grade);
+        const two = filters.has('streak2'), three = filters.has('streak3');
+        if ((two || three) && streak(row) < (three ? 3 : 2)) return false;
+        return filters.size === Number(historic) + Number(two) + Number(three) || filters.has(grade);
     }
-    root.CareFiveA = Object.freeze({count, label, badge, detail, matches});
+    root.CareFiveA = Object.freeze({count, label, badge, cumulativeBadge, detail, matches, streak, streakBadge, streakLabel});
 })(globalThis);

@@ -29,6 +29,6 @@ export async function prepareDetailReport(row,options){
  return node;
 }
 export async function openDetailReport(row,options){
- await import('./care-route-report.js?v=20261225-five-a1');
+ await import('./care-route-report.js?v=20261225-streak2');
  globalThis.CareRouteReport.open(null,[row],{...options,title:'기관 상세 보고서',description:'조회한 기관 공개자료를 보고서로 저장합니다.',prepareCapture:()=>prepareDetailReport(row,options)});
 }
