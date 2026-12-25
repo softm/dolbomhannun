@@ -1202,7 +1202,7 @@ async function loadMarkers(candidates,{fit=false,regionText='',query=beginCareQu
   const ranked=await MapViewportSearch.resolve(placed,c=>c,{current:query.current,onResult(c){
    /** SOFTM-MARKER-DIFF START 날짜:20260917 : 순번이 동일한 마커 DOM은 교체하지 않아 대규모 조건 변경의 재배치를 줄임 */
    const marker=markers.get(c.i),icon=markerIcon(c,ranks.get(c.i)||1);
-   if(marker&&mobileActiveMarker===marker){mobileActiveIcon={...icon};icon.content='<div class="'+(CareMapExperience.contains(c.i)?'care-mobile-score-active':'care-mobile-active-marker')+'">'+icon.content+'</div>'}
+   if(marker&&mobileActiveMarker===marker){mobileActiveIcon={...icon};icon.content='<div class="'+activeMarkerClass(c.i)+'">'+icon.content+'</div>'}
    if(marker&&marker.getIcon()?.content!==icon?.content)marker.setIcon(icon);
    /** SOFTM-MARKER-DIFF END */
   }});
@@ -2015,6 +2015,16 @@ function careBasketAdapter(){
 /** SOFTM-BASKET-MAP END */
 /** SOFTM-MOBILE-MAP START 날짜:20260909 : 스크롤 선택은 상세창 없이 마커만 강조하고 내부 이동 재조회를 차단 */
 let mobileActiveMarker=null,mobileActiveIcon=null;
+function activeMarkerClass(id){
+ // 담은기관 지도도 확대 스타일과 라벨 배치가 인식하는 선택 클래스를 사용한다.
+ return CareMapExperience.isBasketMap()||!CareMapExperience.contains(id)?'care-mobile-active-marker':'care-mobile-score-active';
+}
+function openSavedInstitution(id){
+ const row=DATA.find(item=>String(item.i)===String(id));
+ if(!row)return;
+ if(!CareListMode.isList())return focusCenter(row.i);
+ location.assign('care-facility.html?'+new URLSearchParams({type:serviceOf(row),id:String(row.i),section:'top'}));
+}
 function focusMobileRow(id,follow=false,allowDetail=false){
  if(CareListMode.isList()||!mapReady||(activeDetail&&!allowDetail))return; // SOFTM-LIST-MODE 날짜:20260930 : 목록 스크롤의 지도 따라가기 차단 // SOFTM-SAVED-SCROLL 날짜:20260910 : 담은 기관에서도 현재 목록 마커를 강조
  const marker=markers.get(id);
@@ -2023,7 +2033,7 @@ function focusMobileRow(id,follow=false,allowDetail=false){
  mobileActiveMarker=marker;mobileActiveIcon=null;
  if(!marker||!marker.getMap())return;
  mobileActiveIcon=marker.getIcon();
- marker.setIcon({...mobileActiveIcon,content:'<div class="'+(CareMapExperience.contains(id)?'care-mobile-score-active':'care-mobile-active-marker')+'">'+mobileActiveIcon.content+'</div>'});marker.setZIndex(4500);
+ marker.setIcon({...mobileActiveIcon,content:'<div class="'+activeMarkerClass(id)+'">'+mobileActiveIcon.content+'</div>'});marker.setZIndex(4500);
  if(follow&&!map.getBounds().hasLatLng(marker.getPosition())){preserveCareSelectionResults();clearTimeout(refreshTimer);skipIdleUntil=Date.now()+1400;map.panTo(marker.getPosition())} // SOFTM-VIEWPORT-RESEARCH 날짜:20260909 : 강조만 바뀔 때 사용자의 확대·축소 재검색을 막지 않음
 }
 /** SOFTM-MOBILE-MAP END */
@@ -2274,7 +2284,7 @@ async function boot(){
  }
  CareResultSort.mount({select:$('sort'),center:()=>mapReady?{lat:map.getCenter().lat(),lng:map.getCenter().lng()}:null,coord:cachedCoord,apply:applySort});CareMapExperience.init({type:TYPE,
  scopedBasket:excellentEntry?(storage,create,rows)=>ExcellentScope.scopedBasket(storage,create,rows,TYPE==='all'?ExcellentScope.types:[TYPE]):null,
- source:CONFIG.source,sourceDate:CONFIG.sourceDate,match:careMatchAdapter(),rows:()=>DATA,savedSummary:careListEvidenceHtml,savedCard:(row,index)=>careResultCardHtml(row,index,true),compare:compareSelected,basketMap:careBasketAdapter(),mobileFocus:focusMobileRow,scrollDetail:updateDetailFromScroll,detail:focusCenter,savedDetail:id=>{const row=DATA.find(item=>String(item.i)===String(id));if(row)location.assign('care-facility.html?'+new URLSearchParams({type:serviceOf(row),id:String(row.i),section:'top'}));},closeDetail,resumeSearch:resumeInitialCareSearch,resizeMap:()=>{if(!mapReady)return;const center=map.getCenter();clearTimeout(refreshTimer);skipIdleUntil=Math.max(skipIdleUntil,Date.now()+1200);window.naver.maps.Event.trigger(map,"resize");map.setCenter(center)}});StitchControls.mount({phone:async id=>{const row=DATA.find(item=>item.i===id);return row?basicField((await fetchOfficialTab(row,11)).fields,['전화']):''}});initCareListMode();applyFilters();initCareRegionEntry();if(CareListMode.isList()){if(loginView?.list)await restoreLoginList(loginView);else if(defaultCurrentLocationEntry()){if(params.get('workspace')==='saved'){deferredInitialListSearch=true;await refreshCareList();}else await startInitialListSearch();}else await refreshCareList();if(params.get('start')==='current'){const url=new URL(location.href);url.searchParams.delete('start');history.replaceState(history.state,'',url);}if(initialPhotoEntry&&!params.has('detail'))focusCenter(initialPhotoEntry.i);}else showInitialPhotoPreview();initCareAds();initExpandedCareAds();if(!CareListMode.isList())loadNaver();mountCategoryPicker();restoreLinkedDetail()} // SOFTM-VACANCY-CARD 날짜:20261206 : 지원 유형은 첫 카드 렌더 전에 공석 인덱스를 준비 // SOFTM-LOCATION-BEFORE-TYPE 날짜:20261126 : 위치 버튼에서 시작한 첫 방문은 유형 선택 직후 실제 지역·거리순 목록으로 이어짐
+ source:CONFIG.source,sourceDate:CONFIG.sourceDate,match:careMatchAdapter(),rows:()=>DATA,savedSummary:careListEvidenceHtml,savedCard:(row,index)=>careResultCardHtml(row,index,true),compare:compareSelected,basketMap:careBasketAdapter(),mobileFocus:focusMobileRow,scrollDetail:updateDetailFromScroll,detail:focusCenter,savedDetail:openSavedInstitution,closeDetail,resumeSearch:resumeInitialCareSearch,resizeMap:()=>{if(!mapReady)return;const center=map.getCenter();clearTimeout(refreshTimer);skipIdleUntil=Math.max(skipIdleUntil,Date.now()+1200);window.naver.maps.Event.trigger(map,"resize");map.setCenter(center)}});StitchControls.mount({phone:async id=>{const row=DATA.find(item=>item.i===id);return row?basicField((await fetchOfficialTab(row,11)).fields,['전화']):''}});initCareListMode();applyFilters();initCareRegionEntry();if(CareListMode.isList()){if(loginView?.list)await restoreLoginList(loginView);else if(defaultCurrentLocationEntry()){if(params.get('workspace')==='saved'){deferredInitialListSearch=true;await refreshCareList();}else await startInitialListSearch();}else await refreshCareList();if(params.get('start')==='current'){const url=new URL(location.href);url.searchParams.delete('start');history.replaceState(history.state,'',url);}if(initialPhotoEntry&&!params.has('detail'))focusCenter(initialPhotoEntry.i);}else showInitialPhotoPreview();initCareAds();initExpandedCareAds();if(!CareListMode.isList())loadNaver();mountCategoryPicker();restoreLinkedDetail()} // SOFTM-VACANCY-CARD 날짜:20261206 : 지원 유형은 첫 카드 렌더 전에 공석 인덱스를 준비 // SOFTM-LOCATION-BEFORE-TYPE 날짜:20261126 : 위치 버튼에서 시작한 첫 방문은 유형 선택 직후 실제 지역·거리순 목록으로 이어짐
 /** SOFTM-MAP-EXPERIENCE END */
 boot().catch(error=>{hideLoading();$('list').innerHTML=`<div class="empty">${esc(error.message)}</div>`;setStatus('데이터 로드 실패',error.message)});
 </script>
