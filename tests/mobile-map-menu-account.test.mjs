@@ -53,7 +53,7 @@ test('one shared account slot replaces X on the mobile toolbar and restores its 
 test('updated map toolbar assets have versioned URLs and are present in generated PWA shell',()=>{
  const index=read('index.html'),shell=read('member-shell.js');
  for(const asset of ['care-mobile-focus.css','care-mobile-focus.js','care-map-focus.js']){
-  assert.ok(index.includes(asset+'?v='+(asset==='care-map-focus.js'?'20261219-mobile-account1':'20261221-mobile-share1')),asset);
+  assert.ok(index.includes(asset+'?v='+(asset==='care-map-focus.js'?'20261219-mobile-account1':'20261225-hannun0432')),asset);
   assert.ok(shell.includes('"'+asset+'"'),asset);
  }
 });

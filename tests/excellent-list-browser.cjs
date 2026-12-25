@@ -134,7 +134,36 @@ async function checkSwitches(page,host){
     initCareMapFocus();
    });
    const menu=page.locator('.care-mobile-focus-menu');
-   if(await menu.isVisible())await menu.click();
+   await menu.waitFor();
+   const badge=menu.locator('.hn-condition-indicator');
+   await badge.waitFor();
+   assert.match(await menu.getAttribute('aria-label'),/조회 조건 적용/);
+   // Exercise each input independently without requesting additional map data.
+   const states=await page.evaluate(()=>{
+    const filter=document.querySelector('.care-mobile-filter-toggle');
+    const q=document.querySelector('#q'),vacancy=document.querySelector('#vacancyOnly'),excellent=document.querySelector('#excellentOnly');
+    const count=filter.dataset.filterCount,original=excellent.checked;
+    const visible=()=>!!document.querySelector('.hn-condition-indicator').getClientRects().length;
+    const refresh=()=>{q.dispatchEvent(new Event('input'));return visible()};
+    const setCount=n=>{filter.dataset.filterCount=n;filter.dispatchEvent(new Event('care-filter-count'));return visible()};
+    excellent.checked=false;
+    const result=[setCount(0),setCount(1),setCount(0)];
+    vacancy.checked=true;result.push(refresh());
+    vacancy.checked=false;excellent.checked=true;result.push(refresh());
+    excellent.checked=false;q.value='테스트 검색어'.repeat(10);result.push(refresh());
+    const r=document.querySelector('.care-mobile-focus-query-status').getBoundingClientRect();
+    result.push(r.width>0&&r.right<=innerWidth&&['.care-mode-toggle','.map-controls','[data-mobile-focus=share]'].every(selector=>{
+     const b=document.querySelector(selector).getBoundingClientRect();
+     return r.right<=b.left||r.left>=b.right||r.bottom<=b.top||r.top>=b.bottom;
+    }));
+    q.value='';result.push(refresh());excellent.checked=original;setCount(count);
+    return result;
+   });
+   assert.deepEqual(states,[false,true,false,true,true,true,true,false]);
+   const hit=await badge.boundingBox();
+   await page.mouse.click(hit.x+hit.width/2,hit.y+hit.height/2);
+   await menu.waitFor({state:'hidden'});
+   assert.equal(await badge.isVisible(),false);
    await checkSwitches(page,'#careMobileFocusTools');
    await page.evaluate(()=>toast('남은자리 조건을 해제했습니다.'));
    const notification=await page.locator('#toast').boundingBox();
