@@ -1,5 +1,5 @@
 importScripts('member-shell.js'); // SOFTM-MEMBERS 날짜:20261120 : 빌드가 생성한 정적 화면 의존성만 선캐시
-const CACHE_NAME='hannun-pwa-shell-20261224-brand1-'+self.HOMECARE_MEMBER_REVISION; // SOFTM-GUIDED-PWA 날짜:20261120 : 맞춤 비교 화면과 안전한 탐색 캐시 정책을 이전 셸과 구분해 즉시 갱신
+const CACHE_NAME='hannun-pwa-shell-20261225-location1-'+self.HOMECARE_MEMBER_REVISION; // SOFTM-GUIDED-PWA 날짜:20261120 : 맞춤 비교 화면과 안전한 탐색 캐시 정책을 이전 셸과 구분해 즉시 갱신
 const ROOT='./';
 // 회원 화면의 첫 진입은 브라우저 HTTP 캐시보다 최신 배포본을 우선한다.
 const freshMemberAsset=url=>/\/(?:care-mypage|care-account|institution-inbox|care-analysis|care-shell|care-workspace(?:-sync)?|care-guest-records|care-pages|care-records|care-web-config)\.(?:html|mjs|js)$/.test(url.pathname);
