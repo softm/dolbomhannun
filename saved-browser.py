@@ -26,7 +26,7 @@ for(let n=0;n<10;n++){
  markers.set(id,{icon:{content:id},getIcon(){return this.icon},getMap(){return map},getPosition(){return id},setIcon(i){this.icon=i;el.innerHTML=i.content},setZIndex(z){el.style.zIndex=z}})
 }
 document.addEventListener('keydown',e=>console.log(e.key,e.target.outerHTML.slice(0,90)),true);const options={mobileFocus:focusMobileRow,savedDetail:openSavedInstitution}
-"""+source+click+'installSavedScroll();')
+"""+source+chr(10)+click+'installSavedScroll();')
   for y,key in [(0,'0'),(300,'4'),(900,'9'),(0,'0')]:
    page.locator('#bar').evaluate('(el,y)=>el.scrollTop=y',y)
    page.wait_for_function("id=>document.querySelector('.care-mobile-active-marker')?.textContent===id",arg=key,timeout=2500)
