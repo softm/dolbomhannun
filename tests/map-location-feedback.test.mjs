@@ -22,3 +22,23 @@ test('manual failure uses one toast or permission help, cancelled request stays 
   window.careMapLocationFeedback({name:'AbortError'},retry,t=>calls.push(t))
   assert.deepEqual(calls,['timeout','unavailable','settings','settings'])
 })
+const html=read('index.html')
+for(const initial of [true,false])for(const code of [1,2,3]) test(`location initial=${initial} code=${code}`,async()=>{
+ let messages=[],attempts=[],label='',button={setAttribute(){},removeAttribute(){}}
+ const noop=()=>{}
+ const ctx={navigator:{geolocation:{getCurrentPosition(ok,fail,opts){attempts.push(opts.timeout);fail({code})}}},
+ $:()=>button, mapReady:true,beginCareQuery:()=>({current:()=>true}),resetCurrentLocationRegion:noop,
+ CareRegionEntry:{automatic:noop,waiting:()=>false,read:()=>({province:'경기도',city:'광명시',mode:'viewport'}),restoreLabel:s=>label=s,label:()=>label,hide:noop},
+ showLoading:noop,hideLoading:noop,setStatus:noop,careViewportKey:noop,clearTimeout,refreshTimer:0,areaLocationRequest:0,DATA:[],updateCities:noop,updateAreaLocation:noop,refreshFromMap:noop,toast:t=>messages.push(t),map:{setCenter:noop,setZoom:noop},naver:{maps:{LatLng:class{}}}}
+ ctx.window=ctx
+ vm.createContext(ctx)
+ for(let p of ['care-location.js','care-location-state.js'])vm.runInContext(read(p),ctx)
+ ctx.CareLocation={...ctx.CareLocation,showNotice:()=>messages.push('settings')}
+ for(let fn of ['restoreCareRecentRegion','useCurrentLocation'])vm.runInContext(html.match(new RegExp('async function '+fn+'\\([\\s\\S]*?\\n}'))[0],ctx)
+ await ctx.useCurrentLocation(initial)
+ assert.deepEqual(attempts,code===1?[5000]:[5000,initial?7000:10000])
+ assert.equal(label,initial?'최근 탐색 지역 · 경기도 광명시':'')
+ assert.equal(messages.length,initial?0:1)
+ assert.equal(button.disabled,false)
+ if(!initial) assert.equal(messages[0],code===1?"settings":ctx.CareLocation.info({code}).title)
+})
