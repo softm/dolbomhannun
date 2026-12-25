@@ -1679,6 +1679,12 @@ window.addEventListener('popstate',event=>{
  }finally{restoringDetailHistory=false;}
 });
 /** SOFTM-MOBILE-DETAIL END */
+// 기관 전환 중에는 팝업이 잠시 숨겨져도 현재 크기를 유지한다.
+let detailSessionOpen=false;
+function applyDetailSize(sheet){
+ if(!detailSessionOpen)CareDetailLayout.setExpanded(sheet,true);
+ detailSessionOpen=true;
+}
 function openDetail(c,reveal=true){
  const wasHidden=$('detailSheet').hidden;
  const previousDetailId=activeDetail?.i;
@@ -1711,7 +1717,7 @@ function openDetail(c,reveal=true){
  /** SOFTM-INSTITUTION-CONTENT END */
  $('detailBasketAction').innerHTML=CareMapExperience.button(c)+`<button type="button" class="care-popup-saved" data-popup-saved>담은 기관 <span data-popup-saved-count>${CareMapExperience.rows().length}</span> →</button>`; // SOFTM-POPUP-SAVED 날짜:20260917 : 팝업 안에서 담은 목록으로 바로 이동 // SOFTM-INSTITUTION-SHARE 날짜:20260914 : 기관 단위 공유와 길안내를 오른쪽 행동 묶음으로 제공
  $('detailBody').innerHTML=popupFamilyHtml(c,basic);
- $('detailSheet').style.visibility=reveal?'':'hidden';$('detailSheet').hidden=false;CareDetailLayout.beginInstitution($('detailSheet'));CareDetailLayout.setExpanded($('detailSheet'),true);$('copyName').onclick=()=>copy(c.n,'목적지명을 복사했습니다.');$('copyAddress').onclick=()=>copy(c.a,'주소를 복사했습니다.');bindPopupFamilyTabs(c);mountInstitutionContent(c);renderDetailActionDock(c);void mountDetailPageEntry(c);if(CONFIG.source==='nhis')void loadBasicInfo(c);syncDetailHistory(c,wasHidden?'open':'replace');window.dispatchEvent(new Event('care:detail-opened')); // SOFTM-MOBILE-DETAIL 날짜:20261205 : 요약·전체·지도 복귀 순서를 브라우저 뒤로가기에 연결
+ $('detailSheet').style.visibility=reveal?'':'hidden';$('detailSheet').hidden=false;CareDetailLayout.beginInstitution($('detailSheet'));applyDetailSize($('detailSheet'));$('copyName').onclick=()=>copy(c.n,'목적지명을 복사했습니다.');$('copyAddress').onclick=()=>copy(c.a,'주소를 복사했습니다.');bindPopupFamilyTabs(c);mountInstitutionContent(c);renderDetailActionDock(c);void mountDetailPageEntry(c);if(CONFIG.source==='nhis')void loadBasicInfo(c);syncDetailHistory(c,wasHidden?'open':'replace');window.dispatchEvent(new Event('care:detail-opened')); // SOFTM-MOBILE-DETAIL 날짜:20261205 : 요약·전체·지도 복귀 순서를 브라우저 뒤로가기에 연결
 }
 /** SOFTM-DETAIL-MAP-PERSIST START 날짜:20260914 : 상세 종료 시 화면 단계와 포커스만 복원하고 지도 위치는 현재 상태로 유지 */
 function closeDetail(finishView=true,fromHistory=false){
@@ -1725,7 +1731,7 @@ function closeDetail(finishView=true,fromHistory=false){
  clearTimeout(detailMoveTimer);detailMoveTimer=null;
  clearTimeout(markerBlinkTimer);markerBlinkTimer=null;restoreBlinkedMarker();
  popupSectionToken++;popupSectionObserver?.disconnect();popupSectionResizeObserver?.disconnect();$('detailSheet').hidden=true;$('detailSheet').style.visibility='';activeDetail=null;syncDetailOverlayChrome(false); // SOFTM-MOBILE-DETAIL 날짜:20261205 : 상세를 닫을 때 진행 중인 섹션 요청과 관찰을 함께 정리
- if(finishView){CareDetailLayout.reset($('detailSheet'));CareMapExperience.finishDetail();} // SOFTM-POPUP-CONTEXT 날짜:20260924 : 이전·다음 전환에는 크기를 유지하고 실제 닫기에서만 기본 상태 복원
+ if(finishView){detailSessionOpen=false;CareDetailLayout.reset($('detailSheet'));CareMapExperience.finishDetail();} // SOFTM-POPUP-CONTEXT 날짜:20260924 : 이전·다음 전환에는 크기를 유지하고 실제 닫기에서만 기본 상태 복원
 }
 /** SOFTM-DETAIL-MAP-PERSIST END */
 function nearestRoute(rows,start){const left=[...rows],order=[],points=[];let current=start;while(left.length){let best=0,bestD=Infinity;left.forEach((c,i)=>{const p=cachedCoord(c),d=p?hav(current,p):Infinity;if(d<bestD){bestD=d;best=i}});const c=left.splice(best,1)[0];order.push(c);current=cachedCoord(c)}return order}
