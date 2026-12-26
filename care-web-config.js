@@ -41,3 +41,36 @@
  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',install,{once:true});
  else install();
 })(globalThis);
+
+// Only a tagged visit on the production site starts a 30-minute attribution window.
+(function(root){
+ if(root.location?.origin!=='https://dolbomhannun.kr'||root.top!==root.self||
+    root.navigator?.globalPrivacyControl||root.navigator?.doNotTrack==='1')return;
+ try{
+  const key='careSocialVisit:v1',code=new URLSearchParams(root.location.search).get('sns');
+  let visit;
+  try{visit=JSON.parse(root.sessionStorage.getItem(key))}catch{}
+  function active(){
+   return visit&&/^(fb|th|bs|ig|yt|tt|pi)(0[1-9]|1[0-4])$/.test(visit.code)&&
+    Date.now()>=visit.start&&Date.now()-visit.start<1800000;
+  }
+  if(code&&/^(fb|th|bs|ig|yt|tt|pi)(0[1-9]|1[0-4])$/.test(code)&&
+     ['/', '/index.html'].includes(root.location.pathname)){
+   if(!active()||visit.code!==code){
+    visit={id:root.crypto.randomUUID(),code,start:Date.now()};
+    root.sessionStorage.setItem(key,JSON.stringify(visit));
+   }
+   if(!visit.sent){
+    const pending=visit;
+    root.fetch('https://api.dolbomhannun.kr/api/social-visits',{
+     method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,
+     headers:{'Content-Type':'application/json'},body:JSON.stringify({id:visit.id,code})
+    }).then(response=>{
+     if(response.ok&&JSON.parse(root.sessionStorage.getItem(key))?.id===pending.id)
+      root.sessionStorage.setItem(key,JSON.stringify({...pending,sent:true}));
+    }).catch(()=>{});
+   }
+  }
+  root.careSocialVisit=()=>active()?visit.id:undefined;
+ }catch{} // Blocked storage or requests must never block search or consultations.
+})(globalThis);
