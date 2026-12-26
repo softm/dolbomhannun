@@ -514,7 +514,7 @@ function renderConsultation() {
         const completed = new Set(record.questions.filter(question => question.checked).map(question => question.id));
         return `<article class="analysis-consultation-card"><header><h3>${esc(row.n)}</h3><span>${items.filter(question => completed.has(questionId(question))).length} / ${items.length} 확인</span></header><div class="analysis-question-list">${items.map((question, index) => `<label><input type="checkbox" data-consult-check="${esc(row.i)}" value="${esc(questionId(question))}" ${completed.has(questionId(question)) ? 'checked' : ''}><span>${esc(question)}</span></label>`).join('')}</div><a href="care-record.html?key=${encodeURIComponent(record.key)}">답변·방문 기록 이어가기 →</a></article>`;
     }).join('');
-    host.innerHTML = `<header class="analysis-stage-heading"><div><h2 tabindex="-1">전화와 방문 전에 질문을 준비하세요</h2></div><button type="button" data-analysis-go="compare">비교표로 돌아가기</button></header><div class="analysis-consultation-layout"><div class="analysis-consultation-list">${cards || '<p class="analysis-empty">상담을 준비할 시설을 먼저 선택해 주세요.</p>'}</div><aside class="analysis-consultation-side"><section id="analysisGuardianContact"></section><section><h3>가족과 비교 공유</h3><p>공개 지표 비교와 선택한 상담 기록을 7일 읽기 전용 링크로 공유합니다. 주소·연락처·대상자 정보·예상비용은 제외됩니다.</p><button type="button" class="analysis-primary" data-analysis-family-share>가족 비교 공유 관리</button></section><section><h3>후보 링크 빠르게 보내기</h3><p>로그인 없이 공개 기관기호만 담긴 후보 링크를 보냅니다.</p><button type="button" data-analysis-share>공개 후보 링크 복사</button><p id="analysisShareStatus" role="status" aria-live="polite"></p></section><section><h3>방문용 확인표</h3><p>주소와 개인 조건 없이 현재 질문표만 인쇄합니다.</p><button type="button" data-analysis-print>질문표 인쇄</button></section><section><h3>지도에서 이어보기</h3><p>보관한 전체 후보의 위치·상세정보·경로를 확인합니다.</p><a class="analysis-action" href="${esc(mapBasketLink())}" rel="nofollow">담은 기관 지도 보기</a></section><section class="analysis-session-note"><strong>다른 기기에서도 이어보기</strong><p>로그인하면 담은 기관과 상담 기록을 다른 기기에서도 이어볼 수 있습니다.</p><a class="analysis-action" href="care-records.html">상담 기록 열기</a></section></aside></div>`;
+    host.innerHTML = `<header class="analysis-stage-heading"><div><h2 tabindex="-1">전화와 방문 전에 질문을 준비하세요</h2></div><button type="button" data-analysis-go="compare">비교표로 돌아가기</button></header><div class="analysis-consultation-layout"><div class="analysis-consultation-list">${cards || '<p class="analysis-empty">상담을 준비할 시설을 먼저 선택해 주세요.</p>'}</div><aside class="analysis-consultation-side"><section id="analysisGuardianContact"></section><section><h3>가족과 비교 공유</h3><p>공개 지표 비교와 선택한 상담 기록을 7일 읽기 전용 링크로 공유합니다. 주소·연락처·대상자 정보·예상비용은 제외됩니다.</p><button type="button" class="analysis-primary" data-analysis-family-share>가족 비교 공유 관리</button></section><section><h3>후보 링크 빠르게 보내기</h3><p>로그인 없이 공개 기관기호만 담긴 후보 링크를 보냅니다.</p><button type="button" data-analysis-share>공개 후보 공유</button><p id="analysisShareStatus" role="status" aria-live="polite"></p></section><section><h3>방문용 확인표</h3><p>주소와 개인 조건 없이 현재 질문표만 인쇄합니다.</p><button type="button" data-analysis-print>질문표 인쇄</button></section><section><h3>지도에서 이어보기</h3><p>보관한 전체 후보의 위치·상세정보·경로를 확인합니다.</p><a class="analysis-action" href="${esc(mapBasketLink())}" rel="nofollow">담은 기관 지도 보기</a></section><section class="analysis-session-note"><strong>다른 기기에서도 이어보기</strong><p>로그인하면 담은 기관과 상담 기록을 다른 기기에서도 이어볼 수 있습니다.</p><a class="analysis-action" href="care-records.html">상담 기록 열기</a></section></aside></div>`;
     void mountGuardianContact($('analysisGuardianContact')); // SOFTM-GUARDIAN 날짜:20261120 : 상담 회신을 받을 계정 소유자 표시
 
 }
@@ -530,13 +530,10 @@ async function shareComparison() {
     let url;
     try { url = CareBasketShare.createUrl(location.href, current.input.type, ids); }
     catch (error) { status.textContent = error.message; return; }
-    if (navigator.share) {
-        const result = await CareBasketShare.shareLink({ title: `돌봄한눈 · 비교 시설 ${ids.length}곳`, url });
-        if (result === 'cancelled') return;
-        if (result === 'shared') { status.textContent = '가족에게 공유했습니다.'; return; }
-    }
-    if (await CareBasketShare.copyLink(url)) { status.textContent = '비교 시설 공유 링크를 복사했습니다.'; return; }
-    status.replaceChildren(); const link = document.createElement('a'); link.href = url; link.textContent = '공유 링크 열기'; link.rel = 'nofollow'; status.append('자동 복사가 제한됐습니다. ', link);
+    try {
+        const {openLinkActions}=await import('./shared/link-actions.mjs');
+        openLinkActions(document,{title:`돌봄한눈 · 비교 시설 ${ids.length}곳`,url,onResult:(_,message)=>{status.textContent=message}});
+    } catch {prompt('공유 링크를 복사하세요.',url)}
 }
 function manageFamilyShare(){const rows=activeRows();if(!rows.length)return;for(const row of rows){const entry=current.report.nearby.find(item=>String(item.row.i)===String(row.i))||{row,conditions:[]};ensureRecord(current.input.type,row,questions(entry),{sourceDate:current.report.sourceDate});}location.href=`care-share.html?manage=1&type=${encodeURIComponent(current.input.type)}&ids=${encodeURIComponent(rows.map(row=>row.i).join(','))}`;}
 /** SOFTM-GUIDED-COMPARE END */
