@@ -1679,11 +1679,17 @@ window.addEventListener('popstate',event=>{
  }finally{restoringDetailHistory=false;}
 });
 /** SOFTM-MOBILE-DETAIL END */
-// 기관 전환 중에는 팝업이 잠시 숨겨져도 현재 크기를 유지한다.
-let detailSessionOpen=false;
+// 현재 지도에서 마지막으로 본 크기만 유지하고 기관별 스크롤은 초기화한다.
+let detailSessionOpen=false, lastDetailExpanded=true;
 function applyDetailSize(sheet){
- if(!detailSessionOpen)CareDetailLayout.setExpanded(sheet,true);
+ if(!detailSessionOpen)CareDetailLayout.setExpanded(sheet,lastDetailExpanded);
  detailSessionOpen=true;
+}
+function resetDetailForClose(sheet){
+ // 뒤로가기로 닫기 처리가 반복되어도 초기화된 크기를 다시 저장하지 않는다.
+ if(detailSessionOpen)lastDetailExpanded=CareDetailLayout.isExpanded(sheet);
+ detailSessionOpen=false;
+ CareDetailLayout.reset(sheet);
 }
 function openDetail(c,reveal=true){
  const wasHidden=$('detailSheet').hidden;
@@ -1731,7 +1737,7 @@ function closeDetail(finishView=true,fromHistory=false){
  clearTimeout(detailMoveTimer);detailMoveTimer=null;
  clearTimeout(markerBlinkTimer);markerBlinkTimer=null;restoreBlinkedMarker();
  popupSectionToken++;popupSectionObserver?.disconnect();popupSectionResizeObserver?.disconnect();$('detailSheet').hidden=true;$('detailSheet').style.visibility='';activeDetail=null;syncDetailOverlayChrome(false); // SOFTM-MOBILE-DETAIL 날짜:20261205 : 상세를 닫을 때 진행 중인 섹션 요청과 관찰을 함께 정리
- if(finishView){detailSessionOpen=false;CareDetailLayout.reset($('detailSheet'));CareMapExperience.finishDetail();} // SOFTM-POPUP-CONTEXT 날짜:20260924 : 이전·다음 전환에는 크기를 유지하고 실제 닫기에서만 기본 상태 복원
+ if(finishView){resetDetailForClose($('detailSheet'));CareMapExperience.finishDetail();}
 }
 /** SOFTM-DETAIL-MAP-PERSIST END */
 function nearestRoute(rows,start){const left=[...rows],order=[],points=[];let current=start;while(left.length){let best=0,bestD=Infinity;left.forEach((c,i)=>{const p=cachedCoord(c),d=p?hav(current,p):Infinity;if(d<bestD){bestD=d;best=i}});const c=left.splice(best,1)[0];order.push(c);current=cachedCoord(c)}return order}
