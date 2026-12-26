@@ -1,0 +1,18 @@
+name: Verify detail size build
+on:
+  push:
+    branches: [verify/detail-size-cdf64ec]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: cdf64eceb3c3b534300930d9e388fbfcfa9a7999
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm run build && npm run check
