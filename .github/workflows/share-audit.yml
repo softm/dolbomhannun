@@ -1,0 +1,15 @@
+name: Check web link actions
+on:
+  push:
+    branches: [verify/link-actions-de83044]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          git grep -nE 'navigator(\?|)\.share|clipboard(\?|)\.writeText|shareLink\(|shareText\(|공유하기|링크 복사|링크 공유|다시 공유|주소 복사' -- '*.mjs' '*.js' '*.html' ':!assets/*' ':!vendor/*' ':!region/*' | cut -c1-155 | head -250
