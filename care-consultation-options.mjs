@@ -52,5 +52,6 @@ const regions=['서울','부산','대구','인천','광주','대전','울산','�
 export function makeAttempt(row,type,placement){
  const area=String(row.a||'').trim().split(/\s/)[0];
  const province=({'충청북도':'충북','충청남도':'충남','경상북도':'경북','경상남도':'경남','전라북도':'전북','전라남도':'전남'})[area]||regions.find(r=>area.startsWith(r))||'기타';
- return {id:crypto.randomUUID(),type,placement,province};
+ const visitId=globalThis.careSocialVisit?.();
+ return {id:crypto.randomUUID(),type,placement,province,...(visitId?{visitId}:{})};
 }

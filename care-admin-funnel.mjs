@@ -43,9 +43,27 @@ export function mountFunnel(host){
     for(const v of [labels[r.placement],number(r.opened),number(r.submitted),number(r.completed),percent(r.submitted,r.opened),percent(r.completed,r.submitted)])tr.insertCell().textContent=v;
    }
    results.append(summary,scroll);
+   const social=document.createElement('section');
+   results.append(social);
+   try{
+    const report=await api('/api/admin/social-funnel?days='+form.elements.days.value);
+    if(current())socialTable(social,report.rows);
+   }catch{if(current())social.textContent='SNS 집계를 불러오지 못했습니다.';}
   }catch{if(current())status.textContent='통계를 불러오지 못했습니다. 조회 버튼으로 다시 시도해 주세요.';}
  }
  form.onsubmit=e=>{e.preventDefault();void load();};
  form.onchange=load;
  void load();
+}
+
+function socialTable(host,rows){
+ const names={fb:'페이스북',th:'스레드',bs:'블루스카이',ig:'인스타그램',yt:'유튜브',tt:'틱톡',pi:'핀터레스트'};
+ host.innerHTML='<h3>SNS 유입과 상담 전환</h3><p>선택 기간에 추적 링크로 시작된 방문 기준입니다. 같은 탭에서 같은 코드로 30분 안에 재방문하면 한 번으로 셉니다. 각 단계는 방문당 최대 한 번 집계합니다. 신청 전환율은 접수한 방문 ÷ 전체 유입입니다. 지역·유형 필터는 위 통계에만 적용됩니다.</p><div class="funnel-table"><table><thead><tr><th>채널</th><th>유입</th><th>창 열기</th><th>접수</th><th>완료</th><th>신청 전환율</th></tr></thead><tbody></tbody></table></div>';
+ const body=host.querySelector('tbody');
+ for(const [key,name] of Object.entries(names)){
+  const group=rows.filter(r=>r.code.startsWith(key));
+  const sum=field=>group.reduce((n,r)=>n+r[field],0);
+  const tr=body.insertRow();
+  for(const value of [name,sum('visits'),sum('opened'),sum('submitted'),sum('completed'),percent(sum('submitted'),sum('visits'))])tr.insertCell().textContent=value;
+ }
 }
