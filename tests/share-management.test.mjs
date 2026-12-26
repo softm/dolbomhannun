@@ -10,9 +10,9 @@ const deliverySource=readFileSync(new URL('../care-share-delivery.mjs',import.me
 const activity=readFileSync(new URL('../care-share-activity.mjs',import.meta.url),'utf8');
 
 test('My Page invokes the one-click delivery helper without awaiting a link lookup',()=>{
- const handler=mypage.slice(mypage.indexOf("host.querySelectorAll('[data-copy],[data-share]')"),mypage.indexOf("host.querySelectorAll('[data-kind]')"));
- assert.match(handler,/button\.onclick=\(\)=>/);
- assert.match(handler,/beginShareAction\(\{/);
+ const handler=mypage.slice(mypage.indexOf("host.querySelectorAll('[data-copy]')"),mypage.indexOf("host.querySelectorAll('[data-kind]')"));
+ assert.match(handler,/active\(r\)&&validatedShareUrl\(r,location\)/);
+ assert.match(handler,/bindLinkActions\(\{/);
  assert.doesNotMatch(handler,/\bawait\b/);
  assert.match(mypage,/activityApi\('\/api\/activity\/shares'\)/);
  assert.doesNotMatch(mypage,/\/reissue|sessionStorage|localStorage|ready\.get|links\.has/);
@@ -76,7 +76,7 @@ test('URL-unavailable list response keeps share metadata visible and disables li
  assert.match(mypage,/공유 링크 보안 설정을 확인해 주세요/);
  assert.match(mypage,/data-copy="\$\{esc\(r\.id\)\}" \$\{url\?'':'disabled'\}/);
  assert.match(mypage,/data-share="\$\{esc\(r\.id\)\}" \$\{url\?'':'disabled'\}/);
- assert.match(mypage,/beginShareAction\(\{/);
+ assert.match(mypage,/bindLinkActions\(\{/);
 });
 
 test('a null URL without explicit unavailable status gets a generic notice, not the security notice',()=>{

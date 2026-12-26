@@ -17,6 +17,7 @@ jobs:
       - run: |
           node scripts/sync-link-actions.mjs --check
           npm run build
-          echo "SHELL_B64=$(base64 -w0 member-shell.js)"
-          git diff --stat
+          git diff --exit-code member-shell.js
           npm run check
+      - run: python3 -m pip install playwright==1.56.0
+      - run: python3 share-check.py

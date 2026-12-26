@@ -109,12 +109,13 @@ async function checkSwitches(page,host){
   await query('');
   assert.equal(await save.getAttribute('aria-pressed'),'true');
   // Clipboard and Web Share remain explicit choices, including on desktop.
+  if(mobile)await page.evaluate(()=>Object.defineProperty(navigator,'userAgent',{configurable:true,value:'Android Mobile'}));
   await page.evaluate(()=>Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.lastShared=data.url}}));
   await page.locator('#copy').click();
   const menu=page.locator('dialog[data-link-actions]');
   await menu.waitFor();
   const primary=await menu.locator('[data-primary=true]').getAttribute('data-link-action');
-  assert.equal(primary,'copy'); // default Chromium desktop UA at every viewport
+  assert.equal(primary,mobile?'share':'copy');
   await menu.locator('[data-link-action=share]').click();
   assert.equal(await page.evaluate(()=>window.lastShared),page.url());
   await menu.locator('[data-link-action=copy]').click();

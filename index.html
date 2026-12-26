@@ -1773,6 +1773,10 @@ function syncExcellentUrl(){
  if(url.href!==location.href)history.replaceState(history.state,'',url);
 }
 function shareState(){
+ const data=buildShareState();
+ void import('./shared/link-actions.mjs').then(({openLinkActions})=>openLinkActions(document,data)).catch(()=>prompt('공유 링크를 복사하세요.',data.url));
+}
+function buildShareState(){
  const listMode=CareListMode.isList(),url=new URL(location.href);
  const shareToggle=url.searchParams.get('onlyExcellent'),historyFilter=url.searchParams.get('awardHistory');
  url.search=url.searchParams.get('excellent')==='1'?excellentParameters().toString():'';
@@ -1799,8 +1803,7 @@ function shareState(){
   url.searchParams.set('lng',center.lng().toFixed(5));
   url.searchParams.set('z',map.getZoom());
  }
- const data={title:`전국 ${CONFIG.label} ${listMode?'목록':'지도'}`,url:url.toString()};
- void import('./shared/link-actions.mjs').then(({openLinkActions})=>openLinkActions(document,data)).catch(()=>prompt('공유 링크를 복사하세요.',data.url));
+ return {title:`전국 ${CONFIG.label} ${listMode?'목록':'지도'}`,url:url.toString()};
 }
 /** SOFTM-LIST-SHARE END */
 function multiFilterSet(type){return type==='grade'?gradeFilters:type==='score'?scoreFilters:confidenceFilters}
