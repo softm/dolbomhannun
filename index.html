@@ -1800,8 +1800,7 @@ function shareState(){
   url.searchParams.set('z',map.getZoom());
  }
  const data={title:`전국 ${CONFIG.label} ${listMode?'목록':'지도'}`,url:url.toString()};
- if(navigator.share)navigator.share(data).catch(()=>{});
- else copy(url.toString(),'공유 링크를 복사했습니다.');
+ void import('./shared/link-actions.mjs').then(({openLinkActions})=>openLinkActions(document,data)).catch(()=>prompt('공유 링크를 복사하세요.',data.url));
 }
 /** SOFTM-LIST-SHARE END */
 function multiFilterSet(type){return type==='grade'?gradeFilters:type==='score'?scoreFilters:confidenceFilters}

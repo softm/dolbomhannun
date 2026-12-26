@@ -1,0 +1,22 @@
+name: Prepare link sharing assets
+on:
+  push:
+    branches: [verify/care-link-assets-046]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          node scripts/sync-link-actions.mjs --check
+          npm run build
+          echo "SHELL_B64=$(base64 -w0 member-shell.js)"
+          git diff --stat
+          npm run check

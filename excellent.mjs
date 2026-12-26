@@ -1,3 +1,4 @@
+import {openLinkActions} from './shared/link-actions.mjs';
 import './care-shell.mjs';
 import { basketIds, setBasket } from './care-workspace.mjs';
 import { institutionCover } from './institution-content.js';
@@ -348,8 +349,7 @@ for(const b of modes)b.onclick=()=>{mode=b.dataset.mode;search()};
 $('more').onclick=()=>{const start=limit;limit+=24;display(start)};
 $('copy').onclick=async()=>{
   syncUrl();
-  try {await navigator.clipboard.writeText(location.href);$('copied').textContent='링크를 복사했습니다.'}
-  catch {prompt('검색 주소를 복사하세요.',location.href)}
+  openLinkActions(document,{title:'돌봄한눈 · 장기우수기관 목록',url:location.href,onResult:(_,message)=>{$('copied').textContent=message}});
 };
 search();
 try {
