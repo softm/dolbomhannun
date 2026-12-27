@@ -1,0 +1,53 @@
+name: picker-preview-112
+on:
+  push:
+    branches: [verify/picker-preview-112]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          pip install -q playwright
+          export PREVIEW=1
+          python -u - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          import os
+          with sync_playwright() as pw:
+           b=pw.chromium.launch(channel='chrome',headless=True)
+           ctx=b.new_context(viewport={'width':382,'height':504},is_mobile=True,has_touch=True,user_agent='Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36 TwitterAndroid',service_workers='block')
+           p=ctx.new_page()
+           p.on('pageerror',lambda e:print('ERROR',str(e)[:140]))
+           p.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(ok,bad){setTimeout(()=>bad({code:1}),20)}}})""")
+           if os.getenv("PREVIEW"):
+            p.route('https://dolbomhannun.kr/?type=daycare&mode=map',lambda r:r.fulfill(path="index.html",content_type="text/html; charset=utf-8"))
+            p.route('**/care-region-entry.css*',lambda r:r.fulfill(path="care-region-entry.css",content_type="text/css"))
+           p.goto('https://dolbomhannun.kr/?type=daycare&mode=map',wait_until='domcontentloaded')
+           p.wait_for_selector('#careRegionNotice',timeout=60000)
+           print(p.evaluate("()=>[document.body.className,document.body.dataset.careMode,document.documentElement.className,document.querySelector('dialog[open]')?.className]"))
+           p.wait_for_selector('.care-region-entry[open]',timeout=7000)
+           p.wait_for_selector('.hc-nav')
+           for w,h in [(382,504),(382,756),(360,390),(320,320),(382,504)]:
+            p.set_viewport_size({'width':w,'height':h})
+            p.wait_for_timeout(400)
+            p.evaluate("""()=>{let e=document.querySelector('[data-region-province]');e.value='경기도';e.dispatchEvent(new Event('change'))}""")
+            info=p.evaluate("""()=>{let d=document.querySelector('.care-region-entry'),r=d.getBoundingClientRect(),n=document.querySelector('.hc-nav'),v=n.getBoundingClientRect(),a=n.querySelector('a').getBoundingClientRect();return [r.top,r.bottom,d.scrollHeight-d.clientHeight,d.scrollTop,innerHeight-v.bottom,innerHeight-a.bottom,...Array.from(d.querySelectorAll('select,button'),e=>{let b=e.getBoundingClientRect();return b.top>=r.top&&b.bottom<=r.bottom&&b.right<=r.right&&b.left>=r.left})]}""")
+            print(w,h,info)
+            assert info[0]>=0 and info[1]<=h and info[2:5]==[0,0,0] and 0<=info[5]<=6 and all(info[6:])
+           p.click('[data-region-close]')
+           p.wait_for_timeout(500)
+           assert not p.locator('.care-region-entry').is_visible()
+           p.click('#careRegionNotice [data-pick]')
+           p.select_option('[data-region-province]',label='경기도')
+           p.select_option('[data-region-city]',label='광명시')
+           p.click('[data-region-search]')
+           p.wait_for_function("()=>document.querySelector('#city').value==='광명시'")
+           print('PASS cancel, reopen, apply')
+           b.close()
+          PY
