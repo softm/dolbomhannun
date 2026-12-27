@@ -105,6 +105,70 @@ export async function resumeNativeSocial() {
  return finishSocial(code,pending.verifier,pending.returnTo,true);
 }
 export function safeReturn(value){try{const url=new URL(value||'care-account.html',location.href);if(url.pathname==='/'&&url.origin===location.origin&&nativeAndroidApp())return nativeSearchReturn(url.href,location.origin);return url.origin===location.origin&&/\/(?:index|care-[\w-]+|institution-[\w-]+)\.html$/.test(url.pathname)?url.pathname+url.search+(url.pathname.endsWith('/care-account.html')&&url.hash==='#careRecipient'?'#careRecipient':''):'care-account.html';}catch{return 'care-account.html';}} // SOFTM-RECIPIENT-RETURN 날짜:20261121 : 로그인 뒤 명시적인 대상자 입력 위치만 보존하며 외부 주소와 기타 해시는 계속 차단
+// Browser-managed downloads have no completion callback. Keep the local file
+// available for a real tap after async rendering, even in an unbranded WebView.
+function offerFile(blob,name,report){
+ const dialog=document.createElement('dialog');
+ dialog.className='care-file-actions';
+ dialog.setAttribute('aria-label','파일 저장');
+ dialog.style.cssText='box-sizing:border-box;width:min(420px,92vw);max-height:80vh;max-height:80dvh;overflow:auto;padding:18px;border:0;border-radius:18px;color:#153d37;background:white;margin:auto';
+ const add=(tag,text)=>{
+  const item=document.createElement(tag);
+  item.textContent=text;
+  dialog.append(item);
+  return item;
+ };
+ const action=(tag,text)=>{
+  const item=add(tag,text);
+  item.style.cssText='display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;min-height:44px;margin:8px 0;border:1px solid #176c58;border-radius:10px;background:white;color:#176c58;font:inherit;text-decoration:none';
+  return item;
+ };
+ add('strong',name).style.overflowWrap='anywhere';
+ const status=add('p','파일이 준비됐습니다. 저장 방법을 선택해 주세요.');
+ status.setAttribute('role','status');
+ const url=URL.createObjectURL(blob);
+ const save=action('a','기기에 다운로드');
+ save.href=url;
+ save.download=name;
+ save.onclick=()=>{status.textContent='다운로드를 요청했습니다. 기기의 다운로드 목록을 확인해 주세요.'};
+ try{
+  const file=new File([blob],name,{type:blob.type.split(';')[0]});
+  const payload={files:[file]};
+  if(typeof navigator.share==='function'&&navigator.canShare?.(payload)){
+   const share=action('button','파일 공유');
+   share.style.background='#176c58';
+   share.style.color='white';
+   share.onclick=async()=>{
+    share.disabled=true;
+    try{
+     await navigator.share(payload);
+     status.textContent='공유할 앱으로 파일을 전달했습니다.';
+    }catch(error){
+     status.textContent=error.name==='AbortError'?'공유를 취소했습니다.':'공유할 수 없습니다. 다른 저장 방법을 선택해 주세요.';
+    }finally{share.disabled=false}
+   };
+  }
+ }catch{/* Older browsers can still use the direct link. */}
+ if(report&&blob.type==='application/pdf'){
+  const open=action('a','PDF 열기');
+  open.href=url;open.target='_blank';open.rel='noopener noreferrer';
+ }
+ if(report&&blob.type==='image/png'){
+  add('p','아래 이미지를 길게 눌러 저장할 수도 있습니다.');
+  const img=add('img','');
+  img.alt='보고서 미리보기';img.src=url;
+  img.style.cssText='width:100%;height:auto;display:block;-webkit-touch-callout:default;user-select:auto';
+ }
+ add('p','저장되지 않으면 앱 메뉴에서 외부 브라우저로 열고 파일을 다시 만들어 주세요.');
+ action('button','닫기').onclick=()=>dialog.close();
+ dialog.addEventListener('close',()=>{
+  dialog.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+ },{once:true});
+ document.body.append(dialog);
+ try{dialog.showModal()}catch(error){dialog.remove();URL.revokeObjectURL(url);throw error}
+}
+
 export async function saveBlob(blob,name,options={}){
  const nativeSave=typeof globalThis.hannunSaveFile==='function'
   ? globalThis.hannunSaveFile
@@ -115,9 +179,18 @@ export async function saveBlob(blob,name,options={}){
   if(blob.size>25*1024*1024)throw new Error('25MB 이하 파일을 저장할 수 있습니다.');
   const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(new Error('파일을 읽지 못했습니다.'));reader.readAsDataURL(blob);});
   if(!nativeSave({name,type:blob.type.split(';')[0],base64:data,...(options.share===true?{share:true}:{})}))throw new Error('파일 저장을 취소했거나 완료하지 못했습니다.');
-  return;
+  return '앱에 파일을 전달했습니다.';
  }
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ const nav=globalThis.navigator;
+ const mobile=/Android|iPhone|iPad|iPod|Mobile|Twitter|KAKAOTALK|FBAN|FBAV|Instagram|NAVER\(inapp|\bwv\b/i.test(nav?.userAgent||'')||(/Macintosh/.test(nav?.userAgent||'')&&nav.maxTouchPoints>1);
+ if(mobile&&typeof globalThis.HTMLDialogElement?.prototype.showModal==='function'){
+  offerFile(blob,name,options.share===true);
+  return '파일 준비를 마쳤습니다. 다시 받으려면 형식을 선택해 주세요.';
+ }
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=name;document.body.append(a);
+ try{a.click()}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+ return '다운로드를 요청했습니다. 다운로드 목록을 확인해 주세요.';
 }
 export async function download(path,name){await saveBlob(await api(path,{blob:true}),name);}
 /** SOFTM-MEMBERS END */
