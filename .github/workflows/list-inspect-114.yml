@@ -1,0 +1,49 @@
+name: list-inspect-114
+on:
+  push:
+    branches: [verify/list-inspect-114]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          npm run build
+          head -2 member-shell.js
+          export PREVIEW=1
+          pip install -q playwright
+          python -u - <<'PY'
+          from playwright.sync_api import sync_playwright
+          import os
+          with sync_playwright() as pw:
+           b=pw.chromium.launch(channel='chrome',headless=True)
+           ctx=b.new_context(viewport={'width':382,'height':504},is_mobile=True,has_touch=True,user_agent='Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36 TwitterAndroid',service_workers='block')
+           p=ctx.new_page()
+           p.on('pageerror',lambda e:print('ERROR',str(e)[:140]))
+           p.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(ok,bad){setTimeout(()=>bad({code:1}),20)}}})""")
+           if os.getenv("PREVIEW"):
+            p.route('**/care-mobile-focus.css*',lambda r:r.fulfill(path="care-mobile-focus.css",content_type="text/css"))
+           p.goto('https://dolbomhannun.kr/?type=daycare&mode=map',wait_until='domcontentloaded')
+           p.wait_for_selector('.care-region-entry[open]',timeout=60000)
+           p.select_option('[data-region-province]',label='경기도')
+           p.select_option('[data-region-city]',label='광명시')
+           p.click('[data-region-search]')
+           p.wait_for_timeout(1800)
+           btn=p.locator('.care-region-research').first
+           print('CHECK map',p.evaluate("""()=>Array.from(document.querySelectorAll('.hc-nav,.care-mobile-focus,.care-mobile-focus-dock,.care-region-research,.care-mode-toggle button'),e=>[e.outerHTML.slice(0,110),getComputedStyle(e).bottom])"""))
+           print('CHECK files',p.evaluate("()=>performance.getEntriesByType('resource').map(x=>x.name.split('/').pop().split('?')[0]).filter(x=>x.includes('.mjs')).join(',')"))
+           p.locator('.care-mode-toggle button').filter(has_text='목록').first.click(timeout=4000)
+           p.wait_for_timeout(1400)
+           print('CHECK intro',p.evaluate("""()=>[...document.querySelectorAll('body *')].filter(e=>e.textContent.includes('기관명을 누르면')&&e.textContent.length<240).map(e=>e.outerHTML.slice(0,285))"""))
+           print('CHECK nav',p.evaluate("""()=>[document.body.className,document.querySelector('.hc-nav').outerHTML.slice(0,130),getComputedStyle(document.querySelector('.hc-nav')).cssText]"""))
+           p.locator('[data-sheet="filter"]').first.click(timeout=4000)
+           p.wait_for_timeout(700)
+           print('CHECK filter',p.evaluate("""()=>[...document.querySelectorAll('body *')].filter(e=>e.children.length<2&&e.textContent.length<55&&/검색 필터|결과 보기|조건 초기화|현재 기관 유형/.test(e.textContent)).map(e=>[e.outerHTML.slice(0,95),e.parentNode.outerHTML.slice(0,88),e.parentNode.parentNode.outerHTML.slice(0,130)])"""))
+           print('CHECK dialog',p.evaluate("""()=>[...document.querySelectorAll('dialog[open],.filters')].map(e=>e.outerHTML.slice(0,500))"""))
+           b.close()
+          PY
