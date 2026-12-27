@@ -1,0 +1,70 @@
+name: research-live-113
+on:
+  push:
+    branches: [verify/research-live-113]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - run: |
+          pip install -q playwright
+          python -u - <<'PY'
+          from playwright.sync_api import sync_playwright
+          import os
+          with sync_playwright() as pw:
+           b=pw.chromium.launch(channel='chrome',headless=True)
+           ctx=b.new_context(viewport={'width':382,'height':504},is_mobile=True,has_touch=True,user_agent='Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36 TwitterAndroid',service_workers='block')
+           p=ctx.new_page()
+           p.on('pageerror',lambda e:print('ERROR',str(e)[:140]))
+           p.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(ok,bad){setTimeout(()=>bad({code:1}),20)}}})""")
+           if os.getenv("PREVIEW"):
+            for file in ['index.html','excellent.html','excellent.mjs','excellent.css','care-mobile-insets.css']:
+             p.route('**/'+file+'*',(lambda f:lambda r:r.fulfill(path=f,content_type={'html':'text/html; charset=utf-8','css':'text/css','mjs':'text/javascript'}[f.split('.')[-1]]))(file))
+            p.route('https://dolbomhannun.kr/?type=daycare&mode=map',lambda r:r.fulfill(path='index.html',content_type='text/html; charset=utf-8'))
+            p.route('**/care-mobile-focus.css*',lambda r:r.fulfill(path="care-mobile-focus.css",content_type="text/css"))
+           p.goto('https://dolbomhannun.kr/?type=daycare&mode=map',wait_until='domcontentloaded')
+           p.wait_for_selector('.care-region-entry[open]',timeout=60000)
+           p.select_option('[data-region-province]',label='경기도')
+           p.select_option('[data-region-city]',label='광명시')
+           p.click('[data-region-search]')
+           p.wait_for_timeout(1800)
+           btn=p.locator('.care-region-research').first
+           for w,h in [(382,504),(382,756),(360,390),(320,320),(382,504)]:
+            p.set_viewport_size({'width':w,'height':h})
+            p.wait_for_timeout(550)
+            print('CHECK',w,h,btn.evaluate("""e=>{let r=e.getBoundingClientRect(),n=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [document.body.dataset.careWorkspace,document.body.dataset.careSheet,r.y,r.bottom,getComputedStyle(e).visibility,getComputedStyle(e).opacity,n?.outerHTML.slice(0,65),document.querySelector('.hc-nav').getBoundingClientRect().top]}"""))
+            p.evaluate("""()=>{const n=document.querySelector('#hcPrimaryNav').getBoundingClientRect(),d=document.querySelector('.care-mobile-focus-dock').getBoundingClientRect(),r=document.querySelector('.care-region-research').getBoundingClientRect();if(d.bottom>n.top||r.bottom>d.top)throw Error(JSON.stringify([n.top,d.bottom,r.bottom,d.top]))}""")
+            p.locator('[data-mobile-focus="list"]').first.click(trial=True,timeout=4000)
+            p.locator('.care-mobile-focus-dock [data-mobile-focus="saved"]').first.click(trial=True,timeout=4000)
+            btn.click(trial=True,timeout=3000)
+           print('CHECK before',p.evaluate('()=>typeof careRegionSearchScope!=="undefined"&&careRegionSearchScope?.label'))
+           assert p.evaluate('()=>!!careRegionSearchScope')
+           btn.click(timeout=4000)
+           p.wait_for_timeout(800)
+           assert p.evaluate('()=>!careRegionSearchScope')
+           print('CHECK after',p.evaluate('()=>typeof careRegionSearchScope!=="undefined"&&careRegionSearchScope?.label'))
+           print('PASS',p.evaluate("()=>[document.querySelector('#province').value,document.querySelector('#city').value]"))
+           p.goto('https://dolbomhannun.kr/excellent.html?onlyExcellent=0&p=경상북도&city=구미시',wait_until='domcontentloaded')
+           p.wait_for_selector('.care-compact-tools',timeout=40000)
+           p.wait_for_timeout(1800)
+           print('CHECK list',p.evaluate("""()=>[document.body.className,document.querySelector('#hint').textContent,document.querySelector('.award-title').offsetHeight,document.querySelector('#count').innerText]"""))
+           assert p.locator('#hint').inner_text()==''
+           assert p.locator('.award-title').bounding_box() is None or p.locator('.award-title').bounding_box()['height']==0
+           p.locator('[data-sheet="filter"]').first.click(timeout=5000)
+           p.wait_for_selector('#detailFilters[open]',timeout=5000)
+           for w,h,gap in [(382,676,56),(360,390,0),(320,320,0),(382,504,0)]:
+            p.set_viewport_size({'width':w,'height':h})
+            p.evaluate("g=>document.documentElement.style.setProperty('--care-browser-inset',g+'px')",gap)
+            p.wait_for_timeout(350)
+            v=p.evaluate("""()=>{let r=s=>document.querySelector(s).getBoundingClientRect(),n=r('.hc-nav'),d=r('#detailFilters'),a=r('#applyFilters'),b=r('.filter-body'),c=r('.advanced-reset'),s=r('#advancedSearch summary');return [innerHeight-n.bottom,innerHeight-a.bottom,d.top,b.height,b.width,document.querySelector('.filter-body').scrollWidth,c.bottom,s.bottom,r('.advanced-toolbar p').height]}""")
+            print('CHECK filter',w,h,v)
+            assert abs(v[0]-gap)<1 and v[1]>=gap and v[2]>=0 and v[3]>60 and v[5]<=v[4]+1 and v[-1]==0
+            p.click('#applyFilters',trial=True,timeout=3000)
+           p.click('#detailFilters [data-value="A"]')
+           p.click('#applyFilters')
+           print('PASS filter')
+           b.close()
+          PY
