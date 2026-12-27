@@ -286,7 +286,7 @@ function search() {
   result.sort((a,b)=>order(b)-order(a));
   const total=new Set(result.map(r=>r.i)).size;
   $('count').textContent=[c||p||'전국',total.toLocaleString('ko-KR')+'개 기관','급여 '+result.length.toLocaleString('ko-KR')+'건'].join(' · ');
-  $('hint').textContent=total?'기관명을 누르면 상세정보가 열립니다. 같은 기관도 급여에 따라 평가가 다를 수 있습니다.':'일치하는 기관이 없습니다. 지역이나 평가 조건을 바꿔 보세요.';
+  $('hint').textContent=total?'':'일치하는 기관이 없습니다. 지역이나 평가 조건을 바꿔 보세요.';
   limit=24;
   display();
   $('applyFilters').textContent=total.toLocaleString('ko-KR')+'곳 결과 보기';
