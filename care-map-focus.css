@@ -48,3 +48,13 @@ body.care-map-focus.care-focus-list.care-map-page[data-care-workspace][data-care
  body.care-map-focus.care-focus-list.care-map-page[data-care-workspace] .layout>.results { bottom:var(--care-tabs-height,58px)!important; max-height:calc(100dvh - var(--stitch-category-height,56px) - var(--care-tabs-height,58px) - 70px)!important; }
 }
 /** SOFTM-FOCUS-TABS END */
+
+/* softm/hannun-map-web v0.4.49 · b19fe4d88fd69ad1fbbc5f90716c22fd65f4dc9d · src/ui.css (host selectors) */
+#locateBtn svg{color:var(--hn-locate-color,#1565c0)}
+#zoomInBtn,#zoomOutBtn{color:var(--hn-zoom-color,#334e68)}
+#shareBtn svg,[data-mobile-focus="share"] svg,[data-focus="share"] svg{color:var(--hn-share-color,#b14413)}
+#splitMapType:not([aria-pressed=true]) svg,[data-mobile-focus="layers"]:not([aria-pressed=true]) svg,[data-focus="layers"]:not([aria-pressed=true]) svg{color:var(--hn-layers-color,#076e87)}
+@media(max-width:1000px){
+.care-mobile-focus-side > button{flex-shrink:0;min-width:44px;min-height:44px;box-sizing:border-box}
+body .care-mobile-focus-side{grid-template-columns:46px;gap:6px}
+}
