@@ -300,7 +300,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 body:not([data-care-mode="map"]) #careRegionNotice,body.care-detail-active #careRegionNotice,body[data-care-workspace="saved"] #careRegionNotice{display:none!important}
 @media(max-width:600px){#careRegionNotice span{width:100%;text-align:center}}
 </style>
-<link rel="stylesheet" href="care-mobile-insets.css?v=20261227-2">
+<link rel="stylesheet" href="care-mobile-insets.css?v=20261227-3">
 </head>
 <body class="stitch-desktop care-map-page care-region-pending" data-care-workspace="search" data-care-view="list">
 <script>
@@ -1265,7 +1265,7 @@ async function loadMarkers(candidates,{fit=false,regionText='',query=beginCareQu
  }finally{if(query.current()){hideLoading();if(careMatchPending){careMatchPending=false;careMatchError=true;CareMapExperience.refreshMatch()}}} // SOFTM-CARE-MATCH 날짜:20260910 : 조회 실패를 빈 결과 집계로 오인하지 않도록 구분
 }
 /** SOFTM-SEARCH-MAP-SCROLL START 날짜:20260907 : 빈 조회는 현재 위치 주변을 찾고 명시적 조회 완료 후 결과 지도로 이동 */
-async function searchByControls(explicit=false,fromUser=true){
+async function searchByControls(explicit=false,fromUser=true,fitList=false){
  if(!excellentEntry&&explicit===true&&fromUser&&$('q').value.trim()){
   $('province').value='';updateCities();$('city').value='';
   params.delete('p');params.delete('c');CareAdvancedSearch.updateFilterUrl({p:'',c:''});
@@ -1292,7 +1292,7 @@ async function searchByControls(explicit=false,fromUser=true){
   if(empty){clearRegionSearchScope();outcome=showDataPreview(filtered,'전국 데이터',query);if(explicit)toast('지도를 연결하는 중입니다. 연결되면 현재 지도에서 조회합니다.');}
   else if(hasRegion){
    const scope=activateRegionSearchScope(province,city);fitRegionSearchScope(scope);
-   outcome=await loadMarkers(filtered,{fit:false,fitVisible:Boolean(fromUser),regionText:`지역 조건 · ${scope.label}`,query});
+   outcome=await loadMarkers(filtered,{fit:false,fitVisible:Boolean(fromUser||excellentEntry||fitList),regionText:`지역 조건 · ${scope.label}`,query});
   }else{clearRegionSearchScope();outcome=await loadMarkers(filtered,{fit:true,regionText:'조회조건',query})}
  }
  if(explicit&&!outcome?.cancelled)CareMapExperience.focusSearchMap();
@@ -2256,7 +2256,7 @@ function initCareListMode(){
     /** SOFTM-MAP-ENTRY-LOCATION START 날짜:20260930 : 첫 지도 전환에서 기본 중심과 전국 목록에 멈추지 않도록 일반 진입은 현위치 주변을 조회 */
     if(mapReady){
      const hasSearch=$('q').value.trim()||$('province').value||$('city').value;
-     if(hasSearch)await searchByControls(false,false);
+     if(hasSearch)await searchByControls(false,false,true);
      else await useCurrentLocation(true);
     }
     /** SOFTM-MAP-ENTRY-LOCATION END */
@@ -2269,7 +2269,7 @@ function initCareListMode(){
     areaRows=saved.rows;careMatchRows=saved.matchRows;resultCount=saved.count;careUnresolvedCount=saved.unresolved;selected=saved.selected;careMatchScope=saved.scope;careMatchPending=false;
     if(CareResultSort.usesCenter(saved.sort)){$('sort').value=saved.sort;$('sort').dispatchEvent(new Event('change'));}
     $('routeNote').textContent=saved.note;await renderList();if(!transition.current())return;$('list').scrollTop=saved.scroll;$('list').scrollLeft=saved.scrollLeft||0;CareMapExperience.refreshMatch(); // SOFTM-MOBILE-CAROUSEL 날짜:20261004 : 지도 복원 후 읽던 가로 카드로 복귀
-   }else{skipIdleUntil=0;await searchByControls(false,false);}
+   }else{skipIdleUntil=0;await searchByControls(false,false,true);}
    }finally{if(transition.current())await CareMapExperience.resumeModeMap();}
   },error:error=>toast(error.message||'화면을 전환하지 못했습니다. 다시 시도해 주세요.')
  });
