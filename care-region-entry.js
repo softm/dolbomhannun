@@ -22,21 +22,32 @@
   if(!panel)return;
   const province=panel.querySelector('[data-region-province]'),city=panel.querySelector('[data-region-city]');
   province.innerHTML=adapter.province.innerHTML;province.value=adapter.province.value;
-  city.innerHTML=adapter.city.innerHTML;city.value=adapter.city.value;
-  province.options[0].textContent='시도를 선택해 주세요';city.options[0].textContent='시군구를 선택해 주세요';
-  city.disabled=!province.value;panel.querySelector('[data-region-search]').disabled=!province.value||!city.value;
+  province.options[0].textContent='시도를 선택해 주세요';
+  updateDistricts(adapter.city.value);
  }
- function show(){waiting=true;restored='';manual=false;root.document.body.classList.add('care-region-pending');if(panel){panel.hidden=false;sync()}adapter?.onWaiting();}
- function hide(){waiting=false;root.document.body.classList.remove('care-region-pending');if(panel)panel.hidden=true;}
+ function updateDistricts(value=''){
+  const p=panel.querySelector('[data-region-province]').value,city=panel.querySelector('[data-region-city]');
+  city.replaceChildren(new Option('시군구를 선택해 주세요',''));
+  if(p)for(const name of adapter.districts(p))city.add(new Option(name,name));
+  city.value=value;city.disabled=!p;
+  panel.querySelector('[data-region-search]').disabled=!p||!city.value;
+ }
+ function show(){if(!panel||panel.open)return;sync();panel.showModal()}
+ function hide(){root.document.body.classList.remove('care-region-pending');if(panel?.open)panel.close()}
  function mount(config){
-  adapter=config;panel=root.document.createElement('section');panel.className='care-region-entry';panel.hidden=true;
-  panel.setAttribute('aria-label','찾을 지역 선택');
-  panel.innerHTML='<div><h2>찾을 지역을 선택해 주세요</h2><p>현재 위치 없이도 원하는 지역의 기관을 찾을 수 있어요.</p><label>시도<select data-region-province aria-label="찾을 시도"></select></label><label>시군구<select data-region-city aria-label="찾을 시군구"></select></label><button type="button" data-region-search>이 지역 기관 찾기</button><p class="care-region-hint">기관명을 알고 있다면 검색창에 바로 입력해 주세요.</p><button type="button" class="care-region-retry" data-region-retry>현재 위치 다시 시도</button></div>';
-  config.host.append(panel);
-  panel.querySelector('[data-region-province]').onchange=e=>{config.cancel();config.province.value=e.target.value;config.updateCities();sync()};
-  panel.querySelector('[data-region-city]').onchange=e=>{config.cancel();config.city.value=e.target.value;sync()};
-  panel.querySelector('[data-region-search]').onclick=()=>config.search();
-  panel.querySelector('[data-region-retry]').onclick=()=>config.retry();
+  adapter=config;panel=root.document.createElement('dialog');panel.className='care-region-entry';
+  panel.setAttribute('aria-label','지역 선택');
+  panel.innerHTML='<div><h2>지역 선택</h2><label>시도<select data-region-province></select></label><label>시군구<select data-region-city></select></label><button type="button" data-region-search>이 지역 기관 찾기</button><button type="button" data-region-close>취소</button></div>';
+  root.document.body.append(panel);
+  const province=panel.querySelector('[data-region-province]'),city=panel.querySelector('[data-region-city]'),apply=panel.querySelector('[data-region-search]');
+  province.onchange=()=>updateDistricts();
+  city.onchange=()=>apply.disabled=!province.value||!city.value;
+  apply.onclick=()=>{
+   if(!province.value||!city.value)return;
+   config.cancel();config.province.value=province.value;config.updateCities();config.city.value=city.value;
+   hide();config.search();
+  };
+  panel.querySelector('[data-region-close]').onclick=hide;
  }
  root.CareRegionEntry={key,valid,read,save,mount,show,hide,sync,waiting:()=>waiting,markManual(mode='viewport'){manual=true;manualMode=mode;restored=''},manual:()=>manual,mode:()=>manualMode,
   automatic(){manual=false;restored=''},restoreLabel(label){restored=label;manual=false},label:()=>restored};
