@@ -58,3 +58,10 @@ body.care-map-focus.care-focus-list.care-map-page[data-care-workspace][data-care
 .care-mobile-focus-side > button{flex-shrink:0;min-width:44px;min-height:44px;box-sizing:border-box}
 body .care-mobile-focus-side{grid-template-columns:46px;gap:6px}
 }
+
+/* hannun-map-web 0.4.51 · compact navigation · ae0521b916c0b05d338ac2fd3d222d359b23f4e1 */
+#careNavigationMenu{overscroll-behavior:contain}
+#careNavigationMenu nav button{min-height:44px;grid-template-columns:36px minmax(0,1fr) 12px;overflow-wrap:anywhere}
+#careNavigationMenu [data-menu-target*="care-context-guide"]{margin-top:8px;border-top:1px solid #dce8e2;border-radius:0}
+@media(max-width:1000px){#careNavigationMenu nav button{padding:8px}#careNavigationMenu nav small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+
