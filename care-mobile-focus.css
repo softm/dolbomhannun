@@ -403,3 +403,11 @@ body.care-map-page.care-initial-location-loading #mapLoading small { display:blo
   bottom:calc(var(--care-focus-bottom) + 12px)!important;
  }
 }
+
+@media(max-width:1000px){
+ body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active[data-care-mode="map"] .care-mobile-focus:not([hidden]){
+  position:fixed;inset:0
+ }
+ body.care-map-page .filters .advanced-toolbar p,body.care-map-page .filters .advanced-summary-help{display:none}
+ body.care-map-page .filters .advanced-toolbar{justify-content:flex-end}
+}
