@@ -1,0 +1,31 @@
+name: gumi-fit-115
+on:
+  push:
+    branches: [verify/gumi-fit-115]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - run: |
+          pip install -q playwright
+          python -u - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as pw:
+           b=pw.chromium.launch(channel='chrome',headless=True)
+           p=b.new_page(viewport={'width':382,'height':624},is_mobile=True,has_touch=True,service_workers='block',user_agent='Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36 TwitterAndroid')
+           p.on('pageerror',lambda e:print('ERROR',str(e)[:140]))
+           p.goto('https://dolbomhannun.kr/excellent.html?region=gyeongbuk&city=구미시&sort=score',wait_until='domcontentloaded')
+           p.wait_for_selector('#list .row',timeout=60000)
+           print('CHECK list',p.locator('#count').inner_text())
+           p.click('[data-care-mode-choice=map]')
+           p.wait_for_url('**/*mode=map*')
+           print('CHECK url',p.url)
+           p.wait_for_function("()=>typeof map!=='undefined'&&mapReady&&areaRows.length>0",timeout=60000)
+           p.wait_for_timeout(2200)
+           print('CHECK map',p.evaluate("()=>[map.getZoom(),map.getCenter().toString(),MapViewportSearch.regionBounds($('province').value,$('city').value),map.getSize().toString(),areaRows.length]"))
+           print('CHECK coords',p.evaluate("()=>areaRows.map(r=>[r.n,cachedCoord(r)?.lat,cachedCoord(r)?.lng])"))
+           b.close()
+          PY
