@@ -1,0 +1,13 @@
+/* Normalize the bottom toolbar inset once for the map and the standalone list. */
+@media(max-width:1000px){
+ html{--care-browser-inset:min(56px,env(safe-area-inset-bottom,0px))}
+ html body.stitch-desktop.care-map-page.hc-integrated[data-care-mode]{
+  --care-mobile-tab-space:calc(62px + var(--care-browser-inset))
+ }
+ html body.stitch-desktop.care-map-page.hc-integrated[data-care-mode] #hcPrimaryNav{
+  box-sizing:border-box;bottom:var(--care-browser-inset);height:62px;padding:3px 6px
+ }
+ html body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active.hc-integrated[data-care-mode="map"][data-care-workspace="search"]:not(.care-mobile-map-immersive){
+  --care-focus-bottom:var(--care-mobile-tab-space)
+ }
+}

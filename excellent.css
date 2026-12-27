@@ -206,3 +206,32 @@ body.excellent .care-type-header{position:fixed;top:10px;left:213px;right:auto;z
 .excellent #vacancyOnly:checked{background:#007568}
 .excellent #vacancyOnly:checked:before{transform:translateX(18px)}
 @media(max-width:360px){.stitch-brand{font-size:14px}.care-mode-toggle [data-care-mode-choice]{min-width:51px;padding:1px;font-size:12px}}
+
+.excellent #hint:empty,.excellent #hcStatus:empty,.excellent #copied:empty{display:none}
+#detailFilters .advanced-toolbar p,#detailFilters .advanced-summary-help{display:none}
+#detailFilters .advanced-toolbar{justify-content:flex-end;margin-bottom:6px}
+#detailFilters .advanced-toolbar .advanced-reset{padding:4px 10px;min-height:40px;font-size:13px}
+#detailFilters #filterLines{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#detailFilters #filterLines h3{grid-column:1/-1;font-size:15px;margin-bottom:2px}
+#detailFilters #filterLines button{padding:4px 1px;margin:0;font-size:14px;min-height:44px;min-width:0}
+#detailFilters .filter-body{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#detailFilters :is(header,footer){flex:none;gap:6px}
+#detailFilters header h2{margin:0}
+#detailFilters #closeFilters{width:44px;height:44px;padding:0}
+@media(max-width:1000px){
+ body.excellent.care-compact-ready .award-title h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ body.excellent.care-compact-ready .award-title:has(a[hidden]){margin:0}
+ body.excellent.care-compact-ready .award-title:has(a[hidden]) #vacancyTools{display:none}
+ #detailFilters{position:fixed;inset:8px 0 calc(10px + var(--care-browser-inset,0px));margin:auto;width:min(520px,calc(100% - 20px));max-height:calc(100% - 18px - var(--care-browser-inset,0px));overflow:hidden}
+ #detailFilters header,#detailFilters footer{padding:6px 12px}
+ #detailFilters footer{border-top:1px solid var(--edge)}
+ #detailFilters footer button{font-size:14px;padding:6px 8px;min-height:44px}
+ #detailFilters #applyFilters{flex:1}
+ #detailFilters .filter-body{padding:10px 12px}
+ #detailFilters .advanced-search{margin:10px 0 0;position:relative}
+ #detailFilters .advanced-search>summary{box-sizing:border-box;padding:12px 120px 10px 10px;min-height:48px;font-size:14px}
+ #detailFilters .advanced-toolbar{position:absolute;right:5px;top:4px;margin:0}
+ #detailFilters .advanced-body{padding:6px 10px 10px}
+ #detailFilters .advanced-basic{gap:8px}
+ #detailFilters .advanced-basic :is(input,select){min-width:0;width:100%;box-sizing:border-box}
+}
