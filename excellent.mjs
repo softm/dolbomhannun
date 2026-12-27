@@ -181,18 +181,24 @@ function ensureCareNaverSdk(){
  return careNaverSdkPromise;
 }
 
-const gradeButtons=[...document.querySelectorAll('[data-filter="grade"]')];
+const historyButton=b=>ExcellentScope.historyModes.includes(b.dataset.value);
+const filterButtons=[...document.querySelectorAll('#filterLines [data-filter]')];
+const gradeButtons=filterButtons.filter(b=>b.dataset.filter==='grade'&&!historyButton(b));
 const grades=new Set((params.get('grades')||'').split(',').filter(g=>gradeButtons.some(b=>b.dataset.value===g)&&g!=='all'));
 const toggle=document.querySelector('.care-mobile-filter-toggle');
 let advanced, vacant;
 function syncFilters(){
-  for(const b of gradeButtons){
-    const active=b.dataset.value==='all'?!grades.size:grades.has(b.dataset.value);
+  for(const b of filterButtons){
+    const values=b.dataset.filter==='score'?scores:b.dataset.filter==='confidence'?confidence:grades;
+    const history=historyButton(b);
+    b.hidden=history&&!onlyExcellent;
+    const active=history?(extra.has(b.dataset.value)||mode===b.dataset.value):
+      b.dataset.value==='all'?!values.size&&(values!==grades||!onlyExcellent||(!extra.size&&mode==='all')):values.has(b.dataset.value);
     b.classList.toggle('active',active);
     b.setAttribute('aria-pressed',String(active));
   }
   const state=advanced?.state()||{};
-  const count=extra.size+scores.size+confidence.size+grades.size+[state.address,state.owner,state.facility,...(state.features||[])].filter(Boolean).length;
+  const count=(onlyExcellent?new Set([...extra,...(mode==="all"?[]:[mode])]).size:0)+scores.size+confidence.size+grades.size+[state.address,state.owner,state.facility,...(state.features||[])].filter(Boolean).length;
   toggle.dataset.filterCount=count;
   toggle.querySelector('b').textContent=count||'';
   $('applied').replaceChildren(...gradeButtons.filter(b=>grades.has(b.dataset.value)).map(b=>{
@@ -209,17 +215,27 @@ function syncFilters(){
     $('applied').append(chip);
   }
 }
-for(const b of gradeButtons)b.onclick=()=>{
+for(const b of filterButtons)b.onclick=()=>{
   const g=b.dataset.value;
-  if(g==='all')grades.clear();
-  else if(grades.has(g))grades.delete(g);
-  else grades.add(g);
+  const values=b.dataset.filter==='score'?scores:b.dataset.filter==='confidence'?confidence:historyButton(b)?extra:grades;
+  if(g==='all'){
+    values.clear();
+    if(values===grades){mode='all';extra.clear()}
+  }else if(historyButton(b)&&mode===g){mode='all';extra.delete(g)}
+  else if(values.has(g))values.delete(g);
+  else values.add(g);
   search();
 };
+const inputs=[$('filters').querySelector('.query'),$('filters').querySelector('.fields')];
+const anchors=inputs.map(el=>{const mark=document.createComment('search');el.before(mark);return mark});
+const dialog=$('detailFilters');
+dialog.addEventListener('close',()=>inputs.forEach((el,i)=>anchors[i].after(el)));
 toggle.onclick=()=>{
+  $('filterSearch').append(...inputs);
   const panel=$('advancedSearch').querySelector('details');
-  if(panel)panel.open=true;
-  $('detailFilters').showModal();
+  if(panel)panel.open=false;
+  dialog.showModal();
+  dialog.querySelector('.filter-body').scrollTop=0;
 };
 $('closeFilters').onclick=$('applyFilters').onclick=()=>$('detailFilters').close();
 $('resetFilters').onclick=()=>$('filters').reset();
@@ -268,7 +284,7 @@ function search() {
   document.querySelector('.award-title h1').textContent=onlyExcellent?'장기우수기관 찾기':'기관찾기';
   document.querySelector('.chips').hidden=!onlyExcellent;
   document.querySelector('.award-title a').hidden=!onlyExcellent;
-  for(const b of modes)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+  for(const b of modes)b.setAttribute('aria-pressed',String(b.dataset.mode==='all'?mode==='all'&&!extra.size:b.dataset.mode===mode||extra.has(b.dataset.mode)));
   syncFilters();
   if(!ready)return;
   syncUrl();
@@ -345,7 +361,7 @@ $('filters').onreset=e=>{
   for(const key of ['q','region'])$(key).value='';
   $('sort').value='name';mode='all';cities();search();
 };
-for(const b of modes)b.onclick=()=>{mode=b.dataset.mode;search()};
+for(const b of modes)b.onclick=()=>{extra.clear();mode=b.dataset.mode;search()};
 $('more').onclick=()=>{const start=limit;limit+=24;display(start)};
 $('copy').onclick=async()=>{
   syncUrl();

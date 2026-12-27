@@ -39,7 +39,7 @@
 <script defer src="viewport-regions.js"></script>
 <script defer src="naver-geocoder.js"></script>
 <script defer src="care-mobile-search-sheet.js?v=20261227-mobile4"></script>
-<script type="module" src="excellent.mjs?v=20261227-compact"></script>
+<script type="module" src="excellent.mjs?v=20261227-filter2"></script>
 <link rel="stylesheet" href="pretendard-fonts.css">
 <link rel="stylesheet" href="care-service.css">
 <link rel="stylesheet" href="care-decision-summary.css">
@@ -51,7 +51,7 @@
 <link rel="stylesheet" href="care-list-card-compact.css">
 <link rel="stylesheet" href="excellent.css?v=7">
 <link rel="stylesheet" href="excellent-toggle.css?v=20261225-mobile3">
-<link rel="stylesheet" href="care-mobile-insets.css?v=20261227-2">
+<link rel="stylesheet" href="care-mobile-insets.css?v=20261227-3">
 </head>
 <body class="stitch-desktop care-map-page excellent" data-care-mode="list" data-list-only data-care-workspace="search">
 <header class="stitch-app-header">
@@ -68,7 +68,7 @@
 </div>
 <main class="layout">
 <form id="filters" class="filters" role="search">
-  <div class="query"><input aria-label="통합 검색" id="q" type="search" placeholder="읍·면·동, 기관명, 주소, 기관기호 검색" maxlength="80"><button id="searchBtn">조회</button></div>
+  <div class="query"><input aria-label="통합 검색" id="q" type="search" placeholder="읍·면·동, 기관명, 주소, 기관기호 검색" maxlength="80"><button id="searchBtn" form="filters">조회</button></div>
   <div class="fields">
 <label hidden>급여 종류<select id="type"><option value="">모든 급여</option><option value="facility">요양원·공동생활가정</option><option value="daycare">주야간보호</option><option value="home-care">방문요양</option><option value="home-bath">방문목욕</option><option value="home-nursing">방문간호</option><option value="short-stay">단기보호</option><option value="welfare-equipment">복지용구</option></select></label>
 <label><select aria-label="시도" id="province"><option value="">전국 시·도</option><option value="seoul">서울특별시</option><option value="busan">부산광역시</option><option value="daegu">대구광역시</option><option value="incheon">인천광역시</option><option value="gwangju">광주광역시</option><option value="daejeon">대전광역시</option><option value="ulsan">울산광역시</option><option value="sejong">세종특별자치시</option><option value="gyeonggi">경기도</option><option value="gangwon">강원특별자치도</option><option value="chungbuk">충청북도</option><option value="chungnam">충청남도</option><option value="jeonbuk">전북특별자치도</option><option value="jeonnam">전라남도</option><option value="gyeongbuk">경상북도</option><option value="gyeongnam">경상남도</option><option value="jeju">제주특별자치도</option></select></label>
@@ -81,11 +81,10 @@
 <div id="applied"></div>
 </form>
 <dialog id="detailFilters" aria-labelledby="filterTitle">
-<header><h2 id="filterTitle">검색 필터</h2><button id="closeFilters" aria-label="필터 닫기">×</button></header>
+<header><h2 id="filterTitle">상세필터</h2><button id="closeFilters" aria-label="필터 닫기">×</button></header>
 <div class="filter-body">
-<div id="filterLines"><h3>기관 평가 · 복수 선택</h3>
-<button type="button" data-filter="grade" data-value="all">전체 평가</button><button type="button" data-filter="grade" data-value="A">A등급</button><button type="button" data-filter="grade" data-value="B">B등급</button><button type="button" data-filter="grade" data-value="C">C등급</button><button type="button" data-filter="grade" data-value="D">D등급</button><button type="button" data-filter="grade" data-value="E">E등급</button><button type="button" data-filter="grade" data-value="new">신설</button><button type="button" data-filter="grade" data-value="unknown">미확인</button>
-</div>
+<div id="filterSearch"></div>
+<div class="filter-lines" id="filterLines"><div class="filter-line"><strong>기관 평가 · 복수선택</strong><button type="button" class="seg active" data-filter="grade" data-value="all">전체 평가</button><button type="button" class="seg" data-filter="grade" data-value="fiveA" title="2009~2023년 누적 이력 · 선택한 등급과 함께 적용">누적 A 5회 이상</button><button type="button" class="seg" data-filter="grade" data-value="streak2">최근 2회 이상 연속 A</button><button type="button" class="seg" data-filter="grade" data-value="streak3">최근 3회 연속 A</button><button type="button" class="seg" data-filter="grade" data-value="A">A 최우수</button><button type="button" class="seg" data-filter="grade" data-value="B">B 우수</button><button type="button" class="seg" data-filter="grade" data-value="C">C 양호</button><button type="button" class="seg" data-filter="grade" data-value="D">D 보통</button><button type="button" class="seg" data-filter="grade" data-value="E">E 미흡</button><button type="button" class="seg" data-filter="grade" data-value="new">신설·미평가</button><button type="button" class="seg" data-filter="grade" data-value="unknown">등급 미확인</button></div><div class="filter-line score-line"><strong>공단 평가총점 · 복수선택</strong><button type="button" class="seg active" data-filter="score" data-value="all">전체점수</button><button type="button" class="seg" data-filter="score" data-value="high">90점 이상</button><button type="button" class="seg" data-filter="score" data-value="mid">80~89.99</button><button type="button" class="seg" data-filter="score" data-value="low">70~79.99</button><button type="button" class="seg" data-filter="score" data-value="lowest">70점 미만</button><button type="button" class="seg" data-filter="score" data-value="unknown">총점 미공개</button></div><div class="filter-line confidence-line"><strong>공개 평가 확인 · 복수선택</strong><button type="button" class="seg active" data-filter="confidence" data-value="all">전체</button><button type="button" class="seg" data-filter="confidence" data-value="high">평가 확인</button><button type="button" class="seg" data-filter="confidence" data-value="medium">신설·미평가</button><button type="button" class="seg" data-filter="confidence" data-value="low">평가 미확인</button></div></div>
 <div id="advancedSearch"></div>
 </div>
 <footer><button id="resetFilters">조건 초기화</button><button id="applyFilters">결과 보기</button></footer>
