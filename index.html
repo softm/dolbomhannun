@@ -289,7 +289,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <link rel="stylesheet" href="care-list-summary.css?v=20261223-metric-popup1">
 <link rel="stylesheet" href="care-cost-composition.css?v=20261213-cost-composition1">
 <link rel="stylesheet" href="care-list-card-compact.css?v=20261213-card-compact1">
-<link rel="stylesheet" href="care-consultation-request.css?v=20261225-reapply">
+<link rel="stylesheet" href="care-consultation-request.css?v=20261228-scroll">
 <style>
 .stitch-brand .home-brand { margin:0; font:inherit; white-space:nowrap }
 .care-focus-types .home-brand { margin:0 0 2px; font-size:14px; color:#006b57 }
@@ -915,7 +915,7 @@ function showAllMarkerLocations(){
 /** SOFTM-MARKER-INSIGHTS START 날짜:20260930 : 가까이 확대할 때 공개 평가·유형별 현황을 읽도록 같은 기관 데이터로 단계별 이름표를 구성 */
 let consultationState=()=>'';
 const showPersonalStatus=!params.has('share')&&!params.has('listView')&&!params.has('shared');
-if(showPersonalStatus)void import('./care-consultation-request.mjs?v=20261225-reapply').then(m=>{globalThis.CarePaintConsultation=m.paintIndicator;consultationState=m.bindIndicators(TYPE);});
+if(showPersonalStatus)void import('./care-consultation-request.mjs?v=20261228-scroll').then(m=>{globalThis.CarePaintConsultation=m.paintIndicator;consultationState=m.bindIndicators(TYPE);});
 function consultationIndicator(c,marker){
  if(!showPersonalStatus)return '';
  const state=consultationState(c.i,serviceOf(c));
@@ -1762,7 +1762,7 @@ function renderDetailActionDock(c){
  title.insertAdjacentHTML('beforeend',`<a class="care-title-route" data-institution-event="directions_click" href="${esc(route.href)}" data-web-fallback="${esc(route.web)}" ${route.href.startsWith('https:')?'target="_blank" rel="noopener"':''}><svg class="care-dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 3-6 18-4-8-8-4 18-6Z M11 13 21 3"/></svg><span>길찾기</span></a>`);
  const badges=$('detailBadges'),type=serviceOf(c),phone=$('detailPhone');
  if(badges.nextElementSibling?.matches('.care-consult-card'))badges.nextElementSibling.remove();
- void import('./care-consultation-request.mjs?v=20261225-reapply').then(({mountDetailConsultation})=>{
+ void import('./care-consultation-request.mjs?v=20261228-scroll').then(({mountDetailConsultation})=>{
   // 기관 전환 시 이전 도크의 비동기 작업은 폐기한다.
   if(phone.parentElement===dock)mountDetailConsultation(badges,phone,c,type);
  });
@@ -2459,6 +2459,48 @@ window.CarePhotoSearchScope=()=>{
 <a href="nursing-hospital-map.html">요양병원</a>
 </nav></details>
 </section>
+<style>
+@media(max-width:1000px){
+ body.hc-integrated.care-map-page[data-care-workspace="saved"] #careSavedPanel .care-saved-footer{
+  bottom:var(--saved-nav-offset,var(--care-mobile-tab-space,62px))!important;
+  box-sizing:border-box
+ }
+ body.hc-integrated.care-map-page.care-focus-saved[data-care-mode="map"][data-care-workspace="saved"] #careSavedPanel.care-saved-panel{
+  bottom:var(--saved-nav-offset,var(--care-mobile-tab-space,62px))!important
+ }
+}
+</style>
+<script>
+(()=>{
+ // The embedded browser can change its visible viewport without a window resize.
+ const viewport=window.visualViewport,body=document.body;
+ let frame=0,observed;
+ const observer=new ResizeObserver(schedule);
+ function schedule(){
+  if(frame)return;
+  frame=requestAnimationFrame(()=>{
+   frame=0;
+   if(body.dataset.careWorkspace!=='saved'||!matchMedia('(max-width:1000px)').matches){
+    body.style.removeProperty('--saved-nav-offset');
+    return;
+   }
+   const nav=document.getElementById('hcPrimaryNav');
+   if(!nav)return;
+   if(observed!==nav){observer.disconnect();observer.observe(nav);observed=nav}
+   const box=nav.getBoundingClientRect();
+   if(!box.height){body.style.removeProperty('--saved-nav-offset');return}
+   const visibleBottom=viewport&&viewport.scale===1?viewport.offsetTop+viewport.height:innerHeight;
+   const edge=Math.min(box.top,visibleBottom-box.height);
+   body.style.setProperty('--saved-nav-offset',Math.max(0,Math.ceil(document.documentElement.clientHeight-edge))+'px');
+  });
+ }
+ new MutationObserver(schedule).observe(body,{attributes:true,attributeFilter:['data-care-workspace','data-care-view','data-care-mode','class']});
+ for(const target of [window,viewport])target?.addEventListener('resize',schedule);
+ viewport?.addEventListener('scroll',schedule);
+ window.addEventListener('pageshow',schedule);
+ schedule();
+})();
+</script>
 </body>
 </html>
 <!-- SOFTM-REMAINING-SLOTS 날짜:20261206 : 공개자료의 남은자리 명칭과 최신 자산을 화면 전반에서 일치 -->
