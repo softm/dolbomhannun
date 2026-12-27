@@ -38,12 +38,20 @@
    --care-mobile-tab-space:calc(62px + env(safe-area-inset-bottom,0px))
   }
  }
- body.stitch-desktop.care-map-page.hc-integrated.care-mobile-focus-active[data-care-mode="map"][data-care-workspace="search"]:not(.care-focus-list):not(.care-mobile-map-immersive) .care-mobile-focus-dock{
-  position:fixed;bottom:calc(var(--care-mobile-tab-space) + 10px);max-width:calc(100% - 12px)
+ /* Center without a transform so focus transitions cannot shift the controls. */
+ html body.stitch-desktop.care-map-page.hc-integrated.care-mobile-focus-active[data-care-mode="map"][data-care-workspace="search"]:not(.care-mobile-map-immersive) .care-mobile-focus-dock,
+ html body.stitch-desktop.care-map-page.hc-integrated.care-mobile-focus-active[data-care-mode="map"][data-care-workspace="search"]:not(.care-mobile-map-immersive) .care-region-research{
+  position:fixed!important;top:auto!important;left:0!important;right:0!important;
+  margin:0 auto!important;transform:none!important;translate:none!important;
+  width:max-content!important;max-width:calc(100% - 16px)!important;box-sizing:border-box
  }
- body.stitch-desktop.care-map-page.hc-integrated.care-mobile-focus-active[data-care-mode="map"][data-care-workspace="search"]:not(.care-focus-list):not(.care-mobile-map-immersive) .care-region-research{
-  position:fixed!important;bottom:calc(var(--care-mobile-tab-space) + 82px)!important
+ html body.stitch-desktop.care-map-page.hc-integrated.care-mobile-focus-active[data-care-mode="map"][data-care-workspace="search"]:not(.care-mobile-map-immersive) .care-mobile-focus-dock{
+  bottom:calc(var(--care-mobile-tab-space) + 8px)!important
  }
+ html body.stitch-desktop.care-map-page.hc-integrated.care-mobile-focus-active[data-care-mode="map"][data-care-workspace="search"]:not(.care-mobile-map-immersive) .care-region-research{
+  bottom:calc(var(--care-mobile-tab-space) + 80px)!important
+ }
+ html body.stitch-desktop.care-map-page.hc-integrated.care-mobile-focus-active[data-care-mode="map"][data-care-workspace="search"]:not(.care-mobile-map-immersive) .care-mobile-focus-dock button{min-width:0;padding-inline:clamp(4px,2vw,10px)}
  body.care-map-page #filterLines .filter-line{
   display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important
  }
