@@ -3,6 +3,13 @@
 <head><script src="care-web-config.js?v=20261211-split1"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>
+/* X Android panels reserve their own browser toolbar. Keep system insets with the browser. */
+if (/Android/i.test(navigator.userAgent) && (/Twitter|; wv\)/i.test(navigator.userAgent)||/^https:\/\/(?:www\.)?(?:t\.co|x\.com|twitter\.com)\//i.test(document.referrer)) && !/AdMobNative\/1/i.test(navigator.userAgent)) {
+ document.documentElement.classList.add('care-embedded-android');
+ document.querySelector('meta[name="viewport"]').content='width=device-width,initial-scale=1,viewport-fit=auto';
+}
+</script>
 <meta name="theme-color" content="#163d68">
 <!-- SOFTM-PWA START 날짜:20261119 : 브라우저별 설치와 오프라인 앱 셸을 한눈서비스 공통 기준으로 제공 -->
 <meta name="application-name" content="돌봄한눈"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="돌봄한눈">
@@ -221,7 +228,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261122-brand1" sizes="180x180">
 <!-- SOFTM-BRAND-ICON END -->
 <!-- SOFTM-REGION-ENTRY 날짜:20260913 : 통합 지도에서 권한 없이도 지역 선택과 최근 탐색 복원을 제공 -->
-<link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-region-entry.css?v=20261227-region056"><script src="care-region-entry.js?v=20261227-region056"></script>
+<link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-region-entry.css?v=20261227-region056b"><script src="care-region-entry.js?v=20261227-region056"></script>
 <!-- SOFTM-MAP-FOCUS 날짜:20260914 : 지도 탭 전체 화면과 지도 위 도구를 통합 지도에 연결 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-map-focus.css?v=20261205-vacancy-filter1"><script src="care-map-focus.js?v=20261219-mobile-account1"></script> <!-- SOFTM-VACANCY-FILTER 날짜:20261205 : 모바일 전체목록에서도 남은자리 검색 스위치 노출 -->
 <!-- SOFTM-LOCATION-STATE START 날짜:20260914 : 권한 상태를 조회 알림에 덮어쓰이지 않는 독립 안내로 제공 -->
@@ -1365,6 +1372,7 @@ function saveCareRecentRegion(){
 }
 /** SOFTM-DEFAULT-MAP START 날짜:20260914 : 위치 미확인을 임의 현재 위치로 표현하지 않고 기본 중심과 주변 기관을 제공 */
 let careRecovery;
+let careAutoPickerShown=false;
 function careRegionNotice(label){
  let bar=document.getElementById('careRegionNotice');
  if(!bar){
@@ -1378,6 +1386,10 @@ function careRegionNotice(label){
  }
  bar.querySelector('span').textContent=label;
  bar.hidden=false;
+ if(!careAutoPickerShown&&document.body.dataset.careMode==='map'&&document.body.dataset.careWorkspace!=='saved'&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('care-detail-active')){
+  careAutoPickerShown=true;
+  CareRegionEntry.show();
+ }
 }
 function dismissRegionNotice(){
  const bar=document.getElementById('careRegionNotice');if(bar)bar.hidden=true;

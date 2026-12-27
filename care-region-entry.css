@@ -1,10 +1,37 @@
-dialog.care-region-entry{position:fixed;inset:0;margin:auto;width:min(410px,92vw);max-height:80vh;max-height:80dvh;background:#fff;border:none;border-radius:18px;padding:20px;box-sizing:border-box;overflow:auto;overscroll-behavior:contain}
+dialog.care-region-entry{
+ position:fixed;inset:0;margin:auto;box-sizing:border-box;
+ /* In-app browser panels can report a dvh smaller than the dialog's containing block. */
+ width:min(410px,calc(100% - 24px));height:fit-content;max-height:calc(100% - 20px);
+ background:#fff;border:none;border-radius:18px;padding:16px;overflow:auto;overscroll-behavior:contain
+}
 dialog.care-region-entry:not([open]){display:none}
 dialog.care-region-entry::backdrop{background:#102c3b70}
-.care-region-entry select{box-sizing:border-box}
-.care-region-entry [data-region-close]{background:#e4f5f1;color:#00534b;margin-top:8px}
-.care-region-entry h2{font-size:24px;line-height:1.4;margin:0 0 10px;color:#173f6b}
-.care-region-entry label{display:block;font-size:14px;font-weight:700;margin:12px 0;color:#173f6b}
-.care-region-entry select{display:block;width:100%;min-height:46px;margin-top:6px;border:1px solid #bdcde0;border-radius:10px;background:white;padding:8px 12px;font:inherit;color:#173f6b}
-.care-region-entry button{width:100%;min-height:46px;border:0;border-radius:10px;background:#173f6b;color:white;font:inherit;font-weight:700;cursor:pointer}
+.care-region-entry>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
+.care-region-entry h2,.care-region-entry label{grid-column:1/-1;margin:0;min-width:0;color:#173f6b}
+.care-region-entry h2{font-size:21px;line-height:1.3}
+.care-region-entry label{display:block;font-size:14px;line-height:1.4;font-weight:700}
+.care-region-entry select{display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:4px;border:1px solid #bdcde0;border-radius:10px;background:white;padding:6px 10px;font:inherit;font-size:16px;color:#173f6b}
+.care-region-entry button{min-width:0;min-height:44px;border:0;border-radius:10px;background:#173f6b;color:white;font:inherit;font-weight:700;cursor:pointer;word-break:keep-all}
 .care-region-entry button:disabled{opacity:.45;cursor:default}
+.care-region-entry [data-region-close]{background:#e4f5f1;color:#00534b}
+@media(max-height:360px){
+ dialog.care-region-entry{padding:10px 12px}
+ .care-region-entry>div{gap:6px}
+ .care-region-entry label{display:grid;grid-template-columns:4em minmax(0,1fr);align-items:center}
+ .care-region-entry select{margin:0}
+}
+
+@media(max-width:1000px){
+ html.care-embedded-android body.care-map-page .hc-nav{
+  box-sizing:border-box;bottom:0;height:62px;padding-bottom:3px
+ }
+ html.care-embedded-android body.stitch-desktop.hc-integrated.care-map-page[data-care-mode]{
+  --care-mobile-tab-space:62px
+ }
+ html.care-embedded-android body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active.care-mobile-map-menu-collapsed[data-care-mode="map"]{
+  --care-focus-bottom:64px
+ }
+ html.care-embedded-android body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active[data-care-mode="map"][data-care-workspace] .layout>.map-card.card{
+  inset:0!important;height:auto!important
+ }
+}
