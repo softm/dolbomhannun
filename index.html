@@ -300,7 +300,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 body:not([data-care-mode="map"]) #careRegionNotice,body.care-detail-active #careRegionNotice,body[data-care-workspace="saved"] #careRegionNotice{display:none!important}
 @media(max-width:600px){#careRegionNotice span{width:100%;text-align:center}}
 </style>
-<link rel="stylesheet" href="care-mobile-insets.css?v=20261227-3">
+<link rel="stylesheet" href="care-mobile-insets.css?v=20261228-research">
 </head>
 <body class="stitch-desktop care-map-page care-region-pending" data-care-workspace="search" data-care-view="list">
 <script>
@@ -1247,7 +1247,14 @@ async function loadMarkers(candidates,{fit=false,regionText='',query=beginCareQu
   /** SOFTM-QUERY-YIELD END */
   /** SOFTM-REGION-SPACING START 날짜:20260904 : 시군구 선택 시 도심을 읽기 쉽게 확대하면서 조회 목록과 모든 마커는 유지 */
   if((fit||fitVisible)&&placed.length&&fitRevision===careFitRevision){
-   try{await fitCareResults(fitPoints,query,fitRevision)}
+   try{
+    const rect=$('naverMap').getBoundingClientRect();
+    const button=document.querySelector('.care-region-research')?.getBoundingClientRect();
+    if(fitVisible&&fitPoints.length>1&&document.body.classList.contains('care-mobile-focus-active')&&button?.height&&button.top>rect.top+150&&button.top<rect.bottom){
+     skipIdleUntil=Date.now()+1500;
+     map.fitBounds(fitBounds,{top:78,right:36,bottom:Math.ceil(rect.bottom-button.top)+20,left:36},{maxZoom:16});
+    }else await fitCareResults(fitPoints,query,fitRevision)
+   }
    catch(error){
     if(fitRevision!==careFitRevision||!query.current())return {cancelled:true};
    skipIdleUntil=Date.now()+1500;
@@ -1320,7 +1327,7 @@ async function refreshFromMap(query,{force=false,fitVisible=false}={}){
  }catch(error){
   if(!query.current())return {cancelled:true};
   const bounds=map.getBounds(),candidates=applyFilters(true).filter(c=>{const point=cachedCoord(c);return point&&bounds.hasLatLng(new window.naver.maps.LatLng(point.lat,point.lng))});
-  const outcome=await loadMarkers(candidates,{fit:false,regionText:'현재 화면 · 기존 좌표',query,partial:true});
+  const outcome=await loadMarkers(candidates,{fit:false,fitVisible,regionText:'현재 화면 · 기존 좌표',query,partial:true});
   if(query.current())setStatus(`현재 화면 ${markers.size.toLocaleString()}곳 표시`,`${error.message} · 기존 좌표로 계속 표시합니다.`);
   return outcome;
  }
@@ -2013,7 +2020,7 @@ let careViewportResearch=null;
 function bindCareViewportResearch(){
  careViewportResearch=CareMapExperience.bindViewportResearch({map,events:window.naver.maps.Event,enabled:()=>!CareListMode.isList()&&mapReady&&!activeDetail&&!CareMapExperience.isBasketMap()&&!globalThis.CareRegionEntry?.waiting(),
  prepare:reason=>{if(careRegionSearchScope&&reason!=='manual')return;if(reason==='manual'){clearRegionSearchScope();CareRegionEntry.markManual('viewport')}closeDetail(false);CareMapExperience.cancelDetail();clearTimeout(refreshTimer);skipIdleUntil=0;beginCareQuery()},
- search:reason=>careRegionSearchScope&&reason!=='manual'?{cancelled:true}:refreshFromMap(),preserveResults:()=>careSelectionViewport}); // SOFTM-REGION-SCOPE 날짜:20261128 : 자동 확대·크기변경은 지역 결과를 보존하고 명시 재검색만 화면영역 조회로 전환
+ search:reason=>careRegionSearchScope&&reason!=='manual'?{cancelled:true}:refreshFromMap(undefined,{force:reason==='manual',fitVisible:reason==='manual'}),preserveResults:()=>careSelectionViewport}); // SOFTM-REGION-SCOPE 날짜:20261128 : 자동 확대·크기변경은 지역 결과를 보존하고 명시 재검색만 화면영역 조회로 전환
 }
 /** SOFTM-VIEWPORT-RESEARCH END */
 /** SOFTM-MAP-FOCUS START 날짜:20260914 : 기존 지도·목록·검색 상태를 재생성하지 않고 전체 지도 도구에서 재사용 */

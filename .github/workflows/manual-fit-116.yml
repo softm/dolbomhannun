@@ -1,0 +1,62 @@
+name: manual-fit-116
+on:
+  push:
+    branches: [verify/manual-fit-116]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          npm run build
+          head -2 member-shell.js
+          export PREVIEW=1
+          pip install -q playwright
+          python -u - <<'PY'
+          from playwright.sync_api import sync_playwright
+          import os
+          with sync_playwright() as pw:
+           b=pw.chromium.launch(channel='chrome',headless=True)
+           ctx=b.new_context(viewport={'width':382,'height':624},is_mobile=True,has_touch=True,service_workers='block',user_agent='Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36 TwitterAndroid')
+           p=ctx.new_page()
+           p.on('pageerror',lambda e:print('ERROR',str(e)[:140]))
+           if os.getenv('PREVIEW'):
+            for file in ['excellent.html','excellent.mjs','care-mobile-insets.css']:
+             p.route('**/'+file+'*',(lambda f:lambda r:r.fulfill(path=f,content_type={'html':'text/html; charset=utf-8','css':'text/css','mjs':'text/javascript'}[f.split('.')[-1]]))(file))
+            p.route('https://dolbomhannun.kr/?*',lambda r:r.fulfill(path='index.html',content_type='text/html; charset=utf-8'))
+           p.goto('https://dolbomhannun.kr/excellent.html?region=gyeongbuk&city=구미시&sort=score&onlyExcellent=0',wait_until='domcontentloaded')
+           p.wait_for_selector('#list .row',timeout=60000)
+           print('CHECK list',p.locator('#count').inner_text())
+           p.click('[data-care-mode-choice=map]')
+           p.wait_for_url('**/*mode=map*')
+           print('CHECK url',p.url)
+           p.wait_for_function("()=>typeof map!=='undefined'&&mapReady&&areaRows.length>0",timeout=60000)
+           p.wait_for_timeout(4000)
+           print('CHECK start',p.evaluate("()=>[map.getZoom(),map.getCenter().toString(),areaRows.length,document.body.className]"))
+           def check(w,h):
+            p.set_viewport_size({'width':w,'height':h})
+            p.wait_for_timeout(700)
+            nav,dock,btn=p.evaluate("""()=>['#hcPrimaryNav','.care-mobile-focus-dock','.care-region-research'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})""")
+            print('CHECK box',w,h,nav,dock,btn)
+            assert abs(nav[3]-h)<1 and dock[3]<nav[1] and btn[3]<dock[1] and btn[1]>0
+            for r in [dock,btn]:assert r[0]>=0 and r[2]<=w and abs(r[0]+r[2]-w)<2
+            for sel in ['.care-region-research','[data-mobile-focus=list]','[data-mobile-focus=saved]']:
+             p.locator(sel).first.click(trial=True,timeout=3000)
+           for w,h in [(382,624),(360,480),(320,390),(382,680)]:check(w,h)
+           p.evaluate("()=>{map.setCenter(new naver.maps.LatLng(36.12,128.34));map.setZoom(12)}")
+           p.wait_for_timeout(1800)
+           print('CHECK before',p.evaluate("()=>[map.getZoom(),map.getCenter().toString(),areaRows.length]"))
+           p.locator('.care-region-research').click(timeout=5000)
+           p.wait_for_timeout(6500)
+           data=p.evaluate("""()=>{let box=document.querySelector('#naverMap').getBoundingClientRect(),t=document.querySelector('.care-region-research').getBoundingClientRect().top;let pts=areaRows.map(c=>cachedCoord(c)).filter(Boolean).map(v=>map.getProjection().fromCoordToOffset(new naver.maps.LatLng(v.lat,v.lng)));return [map.getZoom(),map.getCenter().toString(),areaRows.length,pts.length,pts.filter(p=>p.x<0||p.x>box.width||p.y<0||p.y+box.top>=t).length,!!careRegionSearchScope]}""")
+           print('CHECK result',data)
+           check(382,680)
+           assert data[0]!=12 and data[3]>0 and not data[4] and not data[5]
+           print('PASS manual fit')
+           b.close()
+          PY
