@@ -1,5 +1,5 @@
 importScripts('member-shell.js'); // SOFTM-MEMBERS 날짜:20261120 : 빌드가 생성한 정적 화면 의존성만 선캐시
-const CACHE_NAME='hannun-pwa-shell-20261227-controls049-fit047-menu051-location055-region056b-research4-'+self.HOMECARE_MEMBER_REVISION; // SOFTM-GUIDED-PWA 날짜:20261120 : 맞춤 비교 화면과 안전한 탐색 캐시 정책을 이전 셸과 구분해 즉시 갱신
+const CACHE_NAME='hannun-pwa-shell-20261227-controls049-fit047-menu051-location055-region056b-research4-auto057-'+self.HOMECARE_MEMBER_REVISION; // SOFTM-GUIDED-PWA 날짜:20261120 : 맞춤 비교 화면과 안전한 탐색 캐시 정책을 이전 셸과 구분해 즉시 갱신
 const ROOT='./';
 // 회원 화면의 첫 진입은 브라우저 HTTP 캐시보다 최신 배포본을 우선한다.
 const freshMemberAsset=url=>/\/(?:care-mypage|care-account|institution-inbox|care-analysis|care-shell|care-workspace(?:-sync)?|care-guest-records|care-pages|care-records|care-web-config)\.(?:html|mjs|js)$/.test(url.pathname);
@@ -22,7 +22,7 @@ self.addEventListener('fetch',event=>{
  /** SOFTM-GUIDED-PWA START 날짜:20261119 : 한 번 방문한 맞춤 비교 단계의 화면 구조를 오프라인에서도 같은 주소로 복원 */
  if(request.mode==='navigate'){
   const pageKey=`${url.origin}${url.pathname}`;
-  event.respondWith(fetch(request,(freshMemberAsset(url)||matchEntry(url))?{cache:'reload'}:undefined).then(response=>{if(response.ok)caches.open(CACHE_NAME).then(cache=>cache.put(pageKey,response.clone()));return response;}).catch(()=>caches.match(pageKey).then(hit=>hit||caches.match(ROOT))));return; // SOFTM-NAV-CACHE-PRIVACY 날짜:20261120 : 주소·검색·좌표 쿼리를 캐시 키에 남기지 않고 같은 화면 셸만 경로별로 보관
+  event.respondWith(fetch(request,(freshMemberAsset(url)||matchEntry(url))?{cache:'reload'}:{cache:'no-cache'}).then(response=>{if(response.ok)caches.open(CACHE_NAME).then(cache=>cache.put(pageKey,response.clone()));return response;}).catch(()=>caches.match(pageKey).then(hit=>hit||caches.match(ROOT))));return; // SOFTM-NAV-CACHE-PRIVACY 날짜:20261120 : 주소·검색·좌표 쿼리를 캐시 키에 남기지 않고 같은 화면 셸만 경로별로 보관
  }
  /** SOFTM-GUIDED-PWA END */
  /** SOFTM-ASSET-VERSION START 날짜:20261121 : 새 CSS·모듈 버전을 이전 캐시로 바꾸지 않고 오프라인에서는 준비된 셸을 계속 사용 */
@@ -33,7 +33,7 @@ self.addEventListener('fetch',event=>{
    catch(error){const hit=await cache.match(request)||await cache.match(bareKey);if(hit)return hit;throw error;}
   }
   const cached=await cache.match(request,{ignoreSearch:!versioned});
-  const refresh=fetch(request).then(async response=>{if(response.ok)await cache.put(versioned?request:bareKey,response.clone()).catch(()=>{});return response;});
+  const refresh=fetch(request,{cache:'no-cache'}).then(async response=>{if(response.ok)await cache.put(versioned?request:bareKey,response.clone()).catch(()=>{});return response;});
   if(cached){event.waitUntil(refresh.catch(()=>{}));return cached;}
   return refresh.catch(async error=>{const fallback=await cache.match(bareKey);if(fallback)return fallback;throw error;});
  }));
