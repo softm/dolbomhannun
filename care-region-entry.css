@@ -20,3 +20,18 @@ dialog.care-region-entry::backdrop{background:#102c3b70}
  .care-region-entry label{display:grid;grid-template-columns:4em minmax(0,1fr);align-items:center}
  .care-region-entry select{margin:0}
 }
+
+@media(max-width:1000px){
+ html.care-embedded-android body.care-map-page .hc-nav{
+  box-sizing:border-box;bottom:0;height:62px;padding-bottom:3px
+ }
+ html.care-embedded-android body.stitch-desktop.hc-integrated.care-map-page[data-care-mode]{
+  --care-mobile-tab-space:62px
+ }
+ html.care-embedded-android body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active.care-mobile-map-menu-collapsed[data-care-mode="map"]{
+  --care-focus-bottom:64px
+ }
+ html.care-embedded-android body.stitch-desktop.care-map-page.care-map-focus.care-mobile-focus-active[data-care-mode="map"][data-care-workspace] .layout>.map-card.card{
+  inset:0!important;height:auto!important
+ }
+}
