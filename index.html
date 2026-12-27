@@ -994,6 +994,7 @@ function beginCareQuery(feedback){
 }
 function publishCareResult(query,outcome){
  if(!query.current())return {cancelled:true};
+ query.mapResult=null;
  resultCount=outcome.count;careUnresolvedCount=outcome.unresolved||0;updateStats();advancedSearch?.report(outcome);
  if(globalThis.CareRegionEntry?.manual()&&outcome.mapReady&&!outcome.partial)saveCareRecentRegion(); // SOFTM-REGION-ENTRY 날짜:20260913 : 완료한 직접 탐색만 최근 지역으로 보관
  careMatchPending=false;careMatchScope=outcome.scope==='조회조건'?[$('province').value,$('city').value].filter(Boolean).join(' '):outcome.scope;CareMapExperience.refreshMatch(); // SOFTM-CARE-MATCH 날짜:20260910 : 완료된 조회 범위를 실제 전체 후보와 함께 표시
@@ -1205,9 +1206,6 @@ async function loadMarkers(candidates,{fit=false,regionText='',query=beginCareQu
  if(!query.current()||CareListMode.isList())return {cancelled:true}; // SOFTM-LIST-MODE 날짜:20260930 : 모드 전환 이후 시작한 마커 요청을 무효화
  if(globalThis.CareRegionEntry?.waiting())return publishCareResult(query,{count:0,markerCount:0,mapReady:false,scope:'지역 선택 전'}); // SOFTM-REGION-ENTRY 날짜:20260913 : 지역 미선택 상태의 상세조건 변경은 전국 좌표 조회를 시작하지 않음
  if(!mapReady)return showDataPreview(candidates,regionText||'검색결과',query);
- /** SOFTM-MARKER-DIFF START 날짜:20260917 : 새 조건에 남는 마커는 전체 삭제와 재생성을 건너뜀 */
- await clearQueryMarkers(new Set(candidates.map(c=>c.i)),query.current);if(!query.current())return {cancelled:true};
- /** SOFTM-MARKER-DIFF END */
  $('naverMap').classList?.toggle('care-compact-markers',candidates.length>careMarkerDensityLimit()); // SOFTM-MARKER-DENSITY 날짜:20260930 : 넓거나 기관이 많은 지도에서 점수 대신 등급색 위치점을 사용하고 전체 결과는 보존
  $('naverMap').classList?.toggle('care-dense-map',candidates.length>500); // SOFTM-DENSE-PAINT 날짜:20260917 : 넓은 지도에서도 선택 대비를 유지하며 일반 마커 그림자만 생략
  const bounds=map.getBounds(),center={lat:map.getCenter().lat(),lng:map.getCenter().lng()},known=[],unknown=[];
@@ -1220,6 +1218,10 @@ async function loadMarkers(candidates,{fit=false,regionText='',query=beginCareQu
  sortRows(rankedCandidates);
  const initialRanks=new Map(rankedCandidates.map((c,i)=>[c.i,i+1]));
  /** SOFTM-MARKER-RANK END */
+ // 위치 표시가 끝나기 전에도 이번 조회의 후보만 목록에 전달한다.
+ query.mapResult={signature:careListSignature(),rows:fit?candidates:rankedCandidates,
+  scope:regionText||'현재 지도 화면',unresolved:0,options:{fit,regionText,partial,fitVisible}};
+ await clearQueryMarkers(new Set(candidates.map(c=>c.i)),query.current);if(!query.current())return {cancelled:true};
  /** SOFTM-SEARCH-CLEAR-LIST START 날짜:20261205 : 좌표 확인이 오래 걸려도 직전 검색 목록을 남기지 않고 현재 지도 후보를 먼저 표시 */
  areaRows=rankedCandidates.slice();careMatchRows=areaRows.slice();resultCount=areaRows.length;selected=new Set(areaRows.map(c=>c.i));
  await renderList(query);if(!query.current())return {cancelled:true};
@@ -1261,6 +1263,8 @@ async function loadMarkers(candidates,{fit=false,regionText='',query=beginCareQu
   /** SOFTM-VIEWPORT-RESOLVE END */
   placed.sort((a,b)=>(a._mapCenterDistance??Infinity)-(b._mapCenterDistance??Infinity));
   const results=fit?candidates:[...placed,...unresolvedRows];
+  query.mapResult.rows=results;
+  query.mapResult.unresolved=unresolvedRows.length;
   careMatchRows=results; // SOFTM-CARE-MATCH 날짜:20260910 : 마커·목록 제한과 무관하게 위치 미확인 포함 전체 후보를 유지
   resultCount=results.length;areaRows=fit?list:results;sortRows(areaRows);selected=new Set(areaRows.map(c=>c.i));
   const ranks=new Map(areaRows.map((c,i)=>[c.i,i+1]));
@@ -2265,6 +2269,14 @@ function initCareListMode(){
    careMapFocus?.leave();closeDetail();CareMapExperience.suspendModeMap();
    careListMapStarting=next==='map'&&!mapReady;
    if(next==='list')careListMapState=mapReady?{signature:careListSignature(),rows:areaRows.slice(),matchRows:careMatchRows.slice(),count:resultCount,unresolved:careUnresolvedCount,selected:new Set(selected),scroll:$('list').scrollTop,scrollLeft:$('list').scrollLeft,scope:careMatchScope,pending:careMatchPending,sort:$('sort').value,note:$('routeNote').textContent,center:map.getCenter(),zoom:map.getZoom()}:null; // SOFTM-MAP-LIST-SAME-RESULT 날짜:20261204 : 목록 전환 뒤 전국 재조회가 현재 지도 결과를 덮지 않도록 전체 결과 집합도 복사해 보존
+   if(next==='list'&&careListMapState&&careMatchPending&&activeCareQuery?.current()){
+    const result=activeCareQuery.mapResult;
+    if(result&&result.signature===careListMapState.signature){
+     const rows=result.rows.slice();
+     Object.assign(careListMapState,{rows,matchRows:rows,count:rows.length,scope:result.scope,
+      selected:new Set(rows.map(row=>row.i)),unresolved:result.unresolved,resumeMarkers:result.options});
+    }
+   }
    if(next==='list')clearMapOnlyCareAds(); // SOFTM-LIST-ANCHOR-ADS 날짜:20260930 : 원래 스크롤 저장 뒤 숨길 지면을 정리해 복귀 위치를 보존
    ++refreshToken;++careListVersion;advancedSearch?.cancel();clearTimeout(refreshTimer);careViewportResearch?.cancel();hideLoading();
   },
@@ -2283,7 +2295,7 @@ function initCareListMode(){
    }
    if(next==='list'){
     const saved=careListMapState;
-    if(saved&&!saved.pending&&saved.signature===careListSignature()){await restoreMapResultsInCareList(saved,transition);return;}
+    if(saved&&(!saved.pending||saved.resumeMarkers)&&saved.signature===careListSignature()){await restoreMapResultsInCareList(saved,transition);return;}
     await refreshCareList();return;
    }
    if(!mapReady){
@@ -2303,6 +2315,12 @@ function initCareListMode(){
    const saved=careListMapState;preserveCareSelectionResults();skipIdleUntil=Date.now()+1400;
    await new Promise(resolve=>requestAnimationFrame(resolve));if(!transition.current())return;
    naver.maps.Event.trigger(map,'resize');if(saved){map.setCenter(saved.center);map.setZoom(saved.zoom);}
+   if(saved?.resumeMarkers&&saved.signature===careListSignature()){
+    if(CareResultSort.usesCenter(saved.sort)){$('sort').value=saved.sort;$('sort').dispatchEvent(new Event('change'));}
+    const outcome=await loadMarkers(saved.rows,saved.resumeMarkers);
+    if(transition.current()&&!outcome?.cancelled){$('list').scrollTop=saved.scroll;$('list').scrollLeft=saved.scrollLeft||0;}
+    return;
+   }
    if(saved&&!saved.pending&&saved.signature===careListSignature()){
     areaRows=saved.rows;careMatchRows=saved.matchRows;resultCount=saved.count;careUnresolvedCount=saved.unresolved;selected=saved.selected;careMatchScope=saved.scope;careMatchPending=false;
     if(CareResultSort.usesCenter(saved.sort)){$('sort').value=saved.sort;$('sort').dispatchEvent(new Event('change'));}
