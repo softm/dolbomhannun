@@ -11,3 +11,22 @@
   --care-focus-bottom:var(--care-mobile-tab-space)
  }
 }
+
+@media(max-width:1000px){
+ dialog.care-search-sheet[open]{
+  inset:auto 0 var(--care-sheet-offset,var(--care-browser-inset,0px))!important;
+  max-height:var(--care-sheet-height,calc(100% - 12px - var(--care-browser-inset,0px)))!important;
+  padding:10px 14px!important
+ }
+ dialog.care-search-sheet::before{display:none}
+ dialog.care-search-sheet header{margin:0 0 6px;padding:0;min-height:40px}
+ dialog.care-search-sheet header button{width:44px;height:44px;padding:0}
+ dialog.care-search-sheet .care-search-sheet-body{
+  display:flex;flex-flow:column nowrap;gap:8px;min-height:0;overscroll-behavior:contain
+ }
+ dialog.care-search-sheet .care-search-sheet-body>*{flex:none;min-width:0}
+ dialog.care-search-sheet .care-sheet-query{min-height:46px}
+ dialog.care-search-sheet .care-sheet-query input{padding-inline:9px}
+ dialog.care-search-sheet footer{padding:6px 0 0;margin:6px 0 0}
+ dialog.care-search-sheet footer button{min-height:44px}
+}

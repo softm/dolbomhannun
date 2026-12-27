@@ -235,3 +235,14 @@ body.excellent .care-type-header{position:fixed;top:10px;left:213px;right:auto;z
  #detailFilters .advanced-basic{gap:8px}
  #detailFilters .advanced-basic :is(input,select){min-width:0;width:100%;box-sizing:border-box}
 }
+
+/* Keep the list in document flow. Each photo card owns its full content height. */
+@media(max-width:1000px){
+ body.excellent.stitch-desktop.care-map-page[data-care-mode="list"] .layout .results #list{
+  display:block!important;height:auto!important;max-height:none!important;overflow:visible!important
+ }
+ body.excellent.stitch-desktop.care-map-page[data-care-mode="list"] #list>.row.care-list-photo-card{
+  height:auto!important;min-height:max-content!important;max-height:none!important;grid-auto-rows:max-content!important;position:relative
+ }
+ body.excellent.stitch-desktop.care-map-page[data-care-mode="list"] #list>.row+.row{margin-top:10px!important}
+}

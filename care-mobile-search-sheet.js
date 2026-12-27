@@ -15,6 +15,18 @@
   }
   const dialog=document.createElement('dialog');dialog.className='care-search-sheet';dialog.innerHTML='<header><h2 id="careSearchSheetTitle"></h2><button aria-label="닫기" type="button">×</button></header><div class="care-search-sheet-body"></div><footer><button type="button">적용</button></footer>';dialog.setAttribute('aria-labelledby','careSearchSheetTitle');document.body.append(dialog);
   let apply=()=>{},opener,voiceSession;
+  function fitSheet(){
+   if(!dialog.open)return;
+   const viewport=window.visualViewport;
+   if(viewport&&viewport.scale!==1)return;
+   const layout=document.documentElement.clientHeight||innerHeight;
+   const covered=Math.max(0,layout-(viewport?.height??layout)-(viewport?.offsetTop??0));
+   dialog.style.setProperty('--care-sheet-offset','max('+Math.ceil(covered)+'px,var(--care-browser-inset,0px))');
+   dialog.style.setProperty('--care-sheet-height','calc('+Math.floor(layout-(viewport?.offsetTop??0))+'px - var(--care-sheet-offset) - 10px)');
+  }
+  window.addEventListener('resize',fitSheet);
+  window.visualViewport?.addEventListener('resize',fitSheet);
+  window.visualViewport?.addEventListener('scroll',fitSheet);
   const close=()=>{voiceSession?.cancel();voiceSession=null;dialog.close()};dialog.querySelector('header button').onclick=close;dialog.addEventListener('click',e=>{if(e.target===dialog)close()});dialog.addEventListener('close',()=>{voiceSession?.cancel();voiceSession=null;syncState();opener?.focus()});dialog.querySelector('footer button').onclick=()=>{apply();close()};
   function open(kind,trigger){
    opener=trigger;if(kind==='vacancy'){$('#vacancyOnly').click();syncState();return}if(kind==='type'){$('.care-type-toggle').click();syncState();return}const content=dialog.querySelector('.care-search-sheet-body');content.replaceChildren();apply=()=>{};
@@ -50,7 +62,7 @@
     for(const source of sources){const b=document.createElement('button');b.type='button';b.textContent=source.textContent;b.dataset.value=source.dataset.value;b.setAttribute('aria-pressed',String(chosen.has(b.dataset.value)));b.onclick=()=>{const v=b.dataset.value;if(v==='all'){chosen.clear();chosen.add('all')}else{chosen.delete('all');chosen.has(v)?chosen.delete(v):chosen.add(v);if(!chosen.size)chosen.add('all')}content.querySelectorAll('button').forEach(n=>n.setAttribute('aria-pressed',String(chosen.has(n.dataset.value))))};content.append(b)}
     apply=()=>{sources.find(b=>b.dataset.value==='all')?.click();for(const b of sources)if(b.dataset.value!=='all'&&chosen.has(b.dataset.value))b.click()};
    }else{$('.care-mobile-filter-toggle').click();syncState();return}
-   dialog.showModal();syncState();
+   dialog.showModal();fitSheet();content.scrollTop=0;syncState();
   }
   bar.onclick=e=>{const b=e.target.closest('[data-sheet]');if(b)open(b.dataset.sheet,b)};
   function syncState(){
