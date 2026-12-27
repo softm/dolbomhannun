@@ -248,6 +248,19 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <!-- SOFTM-VACANCY-FILTER START 날짜:20261205 : 검색 결과 상단 남은자리 조건을 명확한 스위치로 표시 -->
 <style>
 .select-tools[hidden]{display:none!important}body.stitch-desktop.care-map-page #vacancyTools:not([hidden]){display:flex!important}.vacancy-switch{position:relative;display:flex;min-height:44px;align-items:center;gap:10px;margin-right:0!important;cursor:pointer}.vacancy-switch input{position:absolute;width:1px;height:1px;opacity:0}.vacancy-switch-track{position:relative;flex:0 0 46px;width:46px;height:26px;border-radius:999px;background:#a9b7c5;box-shadow:inset 0 0 0 1px #8fa0b1;transition:background .18s ease}.vacancy-switch-track:after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #16345040;transition:transform .18s ease}.vacancy-switch input:checked+.vacancy-switch-track{background:#16876c;box-shadow:inset 0 0 0 1px #0c745c}.vacancy-switch input:checked+.vacancy-switch-track:after{transform:translateX(20px)}.vacancy-switch input:focus-visible+.vacancy-switch-track{outline:3px solid #2679df42;outline-offset:3px}.vacancy-switch input:disabled+.vacancy-switch-track{opacity:.55}.vacancy-switch-copy{display:grid;gap:1px}.vacancy-switch-copy b{color:#173f6b;font-size:13px}.vacancy-switch-copy small{color:#66788b;font-size:10px;font-weight:700}@media(max-width:1000px){body.stitch-desktop.care-map-page #vacancyTools:not([hidden]){flex:none;padding:4px 12px 6px}.care-map-page #vacancyTools .stitch-saved-shortcut{display:none}}
+@media(max-width:1000px) and (orientation:portrait){
+ /* Keep the map sheet switches next to the result count, independent of screen width. */
+ body.care-mobile-focus-active[data-care-mode=map][data-care-workspace=search] .results .care-sheet-summary>span{display:none}
+ body.care-mobile-focus-active[data-care-mode=map][data-care-workspace=search] .results .care-sheet-count{
+  anchor-name:--care-result-count;font-size:12px;padding:2px 4px
+ }
+ body.stitch-desktop.care-map-page.care-mobile-focus-active[data-care-mode=map][data-care-workspace=search] .results #vacancyTools:not([hidden]){
+  right:auto;left:72px;left:anchor(--care-result-count right,72px);margin-left:8px;
+  top:calc(anchor(--care-result-count center, 29px) - 19px);
+  width:max-content;justify-content:flex-start;gap:8px
+ }
+ body.care-mobile-focus-active[data-care-mode=map] #vacancyTools label{width:auto;margin:0}
+}
 </style>
 <!-- SOFTM-VACANCY-FILTER END -->
 <!-- SOFTM-STITCH-FONT START 날짜:20260914 : 외부 폰트 연결 없이 한글·영문 서체를 동일하게 제공 -->
