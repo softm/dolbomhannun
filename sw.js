@@ -22,7 +22,7 @@ self.addEventListener('fetch',event=>{
  /** SOFTM-GUIDED-PWA START 날짜:20261119 : 한 번 방문한 맞춤 비교 단계의 화면 구조를 오프라인에서도 같은 주소로 복원 */
  if(request.mode==='navigate'){
   const pageKey=`${url.origin}${url.pathname}`;
-  event.respondWith(fetch(request,(freshMemberAsset(url)||matchEntry(url))?{cache:'reload'}:{cache:'no-cache'}).then(response=>{if(response.ok)caches.open(CACHE_NAME).then(cache=>cache.put(pageKey,response.clone()));return response;}).catch(()=>caches.match(pageKey).then(hit=>hit||caches.match(ROOT))));return; // SOFTM-NAV-CACHE-PRIVACY 날짜:20261120 : 주소·검색·좌표 쿼리를 캐시 키에 남기지 않고 같은 화면 셸만 경로별로 보관
+  event.respondWith(fetch(request,(freshMemberAsset(url)||matchEntry(url))?{cache:'reload'}:undefined).then(response=>{if(response.ok)caches.open(CACHE_NAME).then(cache=>cache.put(pageKey,response.clone()));return response;}).catch(()=>caches.match(pageKey).then(hit=>hit||caches.match(ROOT))));return; // SOFTM-NAV-CACHE-PRIVACY 날짜:20261120 : 주소·검색·좌표 쿼리를 캐시 키에 남기지 않고 같은 화면 셸만 경로별로 보관
  }
  /** SOFTM-GUIDED-PWA END */
  /** SOFTM-ASSET-VERSION START 날짜:20261121 : 새 CSS·모듈 버전을 이전 캐시로 바꾸지 않고 오프라인에서는 준비된 셸을 계속 사용 */
@@ -33,7 +33,7 @@ self.addEventListener('fetch',event=>{
    catch(error){const hit=await cache.match(request)||await cache.match(bareKey);if(hit)return hit;throw error;}
   }
   const cached=await cache.match(request,{ignoreSearch:!versioned});
-  const refresh=fetch(request,{cache:'no-cache'}).then(async response=>{if(response.ok)await cache.put(versioned?request:bareKey,response.clone()).catch(()=>{});return response;});
+  const refresh=fetch(request).then(async response=>{if(response.ok)await cache.put(versioned?request:bareKey,response.clone()).catch(()=>{});return response;});
   if(cached){event.waitUntil(refresh.catch(()=>{}));return cached;}
   return refresh.catch(async error=>{const fallback=await cache.match(bareKey);if(fallback)return fallback;throw error;});
  }));
