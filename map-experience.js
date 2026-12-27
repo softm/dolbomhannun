@@ -1335,8 +1335,8 @@
                 try {
                     const bytes=root.XLSX.write(book,{bookType:'xlsx',type:'array',compression:true});
                     const {saveBlob}=await import('./care-member-api.mjs');
-                    await saveBlob(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name);
-                    host.querySelector('.care-compare-toolbar p').textContent=`${selected.length}곳 비교표를 저장했습니다.`;
+                    const message=await saveBlob(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name);
+                    host.querySelector('.care-compare-toolbar p').textContent=message;
                 } catch (error) {
                     host.querySelector('.care-compare-toolbar p').textContent=error?.message||'엑셀 파일을 저장하지 못했습니다.';
                 }

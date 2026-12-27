@@ -1,0 +1,59 @@
+name: file-preview-119c
+on:
+  push:
+    branches: [verify/file-preview-119c]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          npm run build
+          head -2 member-shell.js
+          export PREVIEW=1
+          pip install -q playwright
+          python -u - <<'PY'
+          from playwright.sync_api import sync_playwright
+          import os
+          with sync_playwright() as pw:
+           b=pw.chromium.launch(channel='chrome',headless=True)
+           p=b.new_page(viewport={'width':382,'height':624},is_mobile=True,has_touch=True,service_workers='block',user_agent='Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36 TwitterAndroid')
+           if os.getenv('PREVIEW'):
+            for file in ['care-member-api.mjs','care-route-report.js']:
+             p.route('**/'+file+'*',(lambda f:lambda r:r.fulfill(path=f,content_type='text/javascript; charset=utf-8'))(file))
+           p.on("pageerror",lambda e:print('ERROR',str(e)[:170]))
+           p.route("https://dolbomhannun.kr/file-test",lambda r:r.fulfill(content_type='text/html',body='<meta name="viewport" content="width=device-width,initial-scale=1"><body></body>'))
+           p.goto('https://dolbomhannun.kr/file-test',wait_until='domcontentloaded')
+           p.evaluate("""async()=>{document.body.replaceChildren();await import('/care-comparison-workspace.js');await import('/care-route-report.js?v=20261228-file');window.save=(await import('/care-member-api.mjs')).saveBlob;Object.defineProperties(navigator,{share:{configurable:true,value:async({files})=>{window.shared=[files[0].name,files[0].size,navigator.userActivation.isActive];throw new DOMException('cancel','AbortError')}},canShare:{configurable:true,value:()=>true}});CareRouteReport.open(null,[1,2,3].map(i=>({i:String(i),n:'모의 기관 '+i,a:'구미시',g:'A'})),{type:'facility'})}""")
+           d=p.locator('.care-file-actions')
+           for fmt in ['png','pdf']:
+            p.locator('[data-format='+fmt+']').click()
+            p.wait_for_timeout(1500)
+            print("CHECK report",p.locator('.care-report-dialog [role=status]').text_content(),p.evaluate("()=>[navigator.userAgent,typeof HTMLDialogElement.prototype.showModal,window.save.toString().includes('offerFile')]"))
+            d.wait_for(timeout=6000)
+            print('CHECK',fmt,d.inner_text()[:85])
+            if fmt=='png':p.wait_for_function("()=>document.querySelector('.care-file-actions img')?.naturalWidth>0")
+            else:assert d.locator('a[target=_blank]').count()==1
+            d.get_by_text('파일 공유',exact=True).click()
+            assert p.evaluate("()=>shared[1]>0&&shared[2]") and '취소' in d.inner_text()
+            with p.expect_download(timeout=8000) as dl:d.locator('a[download]').click()
+            raw=dl.value.path().read_bytes()
+            assert raw.startswith(b'%PDF' if fmt=='pdf' else b'\x89PNG')
+            print('CHECK downloaded',fmt,len(raw))
+            d.get_by_text('닫기',exact=True).click()
+            d.wait_for(state='detached')
+           p.locator('[data-close]').click()
+           p.evaluate("()=>{delete navigator.share;delete navigator.canShare;return save(new Blob(['abc'],{type:'text/csv'}),'test.csv')}")
+           assert d.locator('a[download]').count()==1 and not d.locator('img').count()
+           d.get_by_text('닫기',exact=True).click()
+           p.evaluate("()=>Object.defineProperty(navigator,'userAgent',{value:'Chrome Desktop'})&&true")
+           with p.expect_download(timeout=8000) as dl:p.evaluate("()=>save(new Blob(['abc']),'test.xlsx')")
+           assert dl.value.path().read_bytes()==b'abc'
+           print('PASS desktop and mobile')
+           b.close()
+          PY
