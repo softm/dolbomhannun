@@ -1,0 +1,80 @@
+name: gumi-roundtrip-115
+on:
+  push:
+    branches: [verify/gumi-roundtrip-115]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - run: |
+          pip install -q playwright
+          python -u - <<'PY'
+          from playwright.sync_api import sync_playwright
+          import os
+          with sync_playwright() as pw:
+           b=pw.chromium.launch(channel='chrome',headless=True)
+           ctx=b.new_context(viewport={'width':382,'height':624},is_mobile=True,has_touch=True,service_workers='block',user_agent='Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36 TwitterAndroid')
+           p=ctx.new_page()
+           p.on('pageerror',lambda e:print('ERROR',str(e)[:140]))
+           if os.getenv('PREVIEW'):
+            for file in ['excellent.html','excellent.mjs','care-mobile-insets.css']:
+             p.route('**/'+file+'*',(lambda f:lambda r:r.fulfill(path=f,content_type={'html':'text/html; charset=utf-8','css':'text/css','mjs':'text/javascript'}[f.split('.')[-1]]))(file))
+            p.route('https://dolbomhannun.kr/?*',lambda r:r.fulfill(path='index.html',content_type='text/html; charset=utf-8'))
+           def bottom():
+            p.evaluate("()=>document.documentElement.style.setProperty('--care-browser-inset','56px')")
+            p.wait_for_timeout(400)
+            info=p.evaluate("""()=>{let n=document.querySelector('#hcPrimaryNav').getBoundingClientRect(),d=document.querySelector('.care-mobile-focus-dock')?.getBoundingClientRect(),r=document.querySelector('.care-region-research')?.getBoundingClientRect();return [innerHeight-n.bottom,n.top,d?.bottom,d?.top,r?.bottom]}""")
+            print('CHECK bottom',info)
+            assert abs(info[0])<1
+            if info[2]: assert info[2]<info[1] and info[4]<info[3]
+           p.goto('https://dolbomhannun.kr/excellent.html?region=gyeongbuk&city=구미시&sort=score',wait_until='domcontentloaded')
+           p.wait_for_selector('#list .row',timeout=60000)
+           print('CHECK list',p.locator('#count').inner_text())
+           bottom()
+           p.locator('[data-sheet=filter]').first.click(timeout=5000)
+           p.wait_for_selector('#detailFilters[open]')
+           print('CHECK filter',p.locator('#detailFilters').inner_text()[:155].replace(chr(10),' '))
+           for w,h in [(320,440),(382,624)]:
+            p.set_viewport_size({'width':w,'height':h})
+            p.wait_for_timeout(350)
+            v=p.evaluate("""()=>{let q=document.querySelector('#detailFilters #q'),btns=[...document.querySelectorAll('#filterLines button')];return [q?.offsetWidth,btns.length,btns.filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent),document.querySelector('#detailFilters .filter-body').scrollWidth,document.querySelector('#detailFilters .filter-body').clientWidth]}""")
+            print('CHECK filter size',v)
+            assert v[0]>200 and v[1]==21 and not v[2] and v[3]<=v[4]+1
+           for name in ['score','confidence','grade']:
+            btn=p.locator('#filterLines [data-filter='+name+'][data-value='+('A' if name=='grade' else 'high')+']')
+            btn.click(timeout=5000)
+            assert btn.get_attribute('aria-pressed')=='true'
+            btn.click()
+           p.click('#applyFilters')
+           p.wait_for_timeout(500)
+           print('CHECK restored',p.locator('#count').inner_text())
+           p.click('[data-care-mode-choice=map]')
+           p.wait_for_url('**/*mode=map*')
+           print('CHECK url',p.url)
+           p.wait_for_function("()=>typeof map!=='undefined'&&mapReady&&areaRows.length>0",timeout=60000)
+           p.wait_for_timeout(2200)
+           print('CHECK map',p.evaluate("()=>[map.getZoom(),map.getCenter().toString(),MapViewportSearch.regionBounds($('province').value,$('city').value),map.getSize().toString(),areaRows.length]"))
+           p.wait_for_function("()=>map.getZoom()>=10&&areaRows.length===12",timeout=10000)
+           print('CHECK fit before resize',p.evaluate("()=>[map.getZoom(),areaRows.filter(c=>{const v=cachedCoord(c);return !map.getBounds().hasLatLng(new naver.maps.LatLng(v.lat,v.lng))}).length]"))
+           for w,h in [(382,624),(360,480),(382,700)]:
+            p.set_viewport_size({'width':w,'height':h})
+            bottom()
+            for sel in ['.care-region-research','[data-mobile-focus=list]','[data-mobile-focus=saved]']:
+             p.locator(sel).first.click(trial=True,timeout=3000)
+           assert p.evaluate("()=>map.getZoom()>=10 && areaRows.length===12")
+           p.wait_for_timeout(1800)
+           print('CHECK final',p.evaluate("()=>[map.getZoom(),areaRows.length,areaRows.every(c=>{let v=cachedCoord(c);return map.getBounds().hasLatLng(new naver.maps.LatLng(v.lat,v.lng))})]"))
+           assert p.evaluate("()=>map.getZoom()>=10 && areaRows.length===12 && areaRows.every(c=>{let v=cachedCoord(c);return map.getBounds().hasLatLng(new naver.maps.LatLng(v.lat,v.lng))})")
+           print('PASS navigation')
+           print('CHECK coords',p.evaluate("()=>areaRows.map(r=>[r.n,cachedCoord(r)?.lat,cachedCoord(r)?.lng])"))
+           print('CHECK ui',p.evaluate("""()=>['.hc-nav','.care-mobile-focus-dock','.care-region-research','#naverMap'].map(s=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return [r.y,r.bottom,getComputedStyle(e).bottom]})"""))
+           p.click('[data-care-mode-choice=list]')
+           p.wait_for_selector('#list .row',timeout=60000)
+           bottom()
+           print('CHECK return',p.locator('#count').inner_text())
+           assert '구미시' in p.locator('#count').inner_text()
+           b.close()
+          PY
