@@ -69,3 +69,21 @@ body.care-map-page #detailSheet .care-popup-action-dock #detailPhone,.hc-family-
 .care-consult-card.has-request[data-consult-state],:is(#list,#careSavedItems) .row .care-result-heading .care-request-link[data-consult-state]{color:var(--request-color);background:var(--request-tint)}
 :is(.care-consult-card,.hc-family-action-dock,#detailActionDock)>.care-consult-trigger[data-consult-state]:not([data-consult-state=""]),#naverMap .care-request-pin[data-consult-state]{background:var(--request-color)!important;color:white!important}
 .care-consult-card .care-request-again[hidden]{display:none!important}
+
+/* Keep the close control outside the scrolling form, including on small screens. */
+dialog.care-consult-dialog[open]{display:flex;flex-direction:column;overflow:hidden}
+.care-consult-dialog .care-consult-head{flex:none;align-items:center;padding-block:12px;border-bottom:1px solid #dbe8e2}
+.care-consult-head .care-consult-close{flex:none}
+.care-consult-head>div{min-width:0}
+.care-consult-scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:12px}
+.care-consult-notice{margin:12px 24px;font-size:13px;color:#526c60}
+@media(max-width:540px){
+ .care-consult-notice{margin-inline:20px}
+ .care-consult-scroll{padding-bottom:env(safe-area-inset-bottom,0px)}
+ dialog.care-consult-dialog[open]{padding-bottom:0}
+}
+@media(max-height:480px){
+ .care-consult-dialog .care-consult-head{padding:6px 14px}
+ .care-consult-head small{display:none}
+ .care-consult-head h2{font-size:18px;margin:0}
+}
