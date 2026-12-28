@@ -1839,7 +1839,11 @@ function resetDetailForClose(sheet){
 function openDetail(c,reveal=true){
  const wasHidden=$('detailSheet').hidden;
  const previousDetailId=activeDetail?.i;
- CareDetailLayout.beginInstitution($('detailSheet')); // SOFTM-POPUP-CONTEXT 날짜:20260924 : 다음 기관은 기존 창 크기에서 핵심 정보부터 확인
+ const updating=!wasHidden && reveal && previousDetailId===c.i;
+ const scrollPane=CareDetailLayout.scroller($('detailSheet'));
+ const previousTop=updating?scrollPane.scrollTop:0;
+ const focused=updating && $('detailBody').contains(document.activeElement)?document.activeElement:null;
+ if(!updating)CareDetailLayout.beginInstitution($('detailSheet')); // SOFTM-POPUP-CONTEXT 날짜:20260924 : 다음 기관은 기존 창 크기에서 핵심 정보부터 확인
  CareDetailLayout.navigation(c,CareMapExperience.isBasketMap()?CareMapExperience.rows():areaRows,openDetailFromSwipe); // SOFTM-DETAIL-SWIPE-CONTINUOUS 날짜:20261204 : 스와이프는 팝업을 숨기는 마커 이동 경로와 분리
  activeDetail=c;if(previousDetailId!==c.i)detailServiceCode='';officialDetailToken++;basicInfoToken++;officialActiveTab=11;popupSectionToken++;popupSectionObserver?.disconnect();popupSectionResizeObserver?.disconnect();detailPhotoIndex=0;
  syncDetailOverlayChrome(true); // SOFTM-DETAIL-EXPANDED 날짜:20261010 : 팝업 호출 즉시 모바일 상세를 확장 지도 조작 상태로 동기화
@@ -1868,7 +1872,13 @@ function openDetail(c,reveal=true){
  /** SOFTM-INSTITUTION-CONTENT END */
  $('detailBasketAction').innerHTML=CareMapExperience.button(c)+`<button type="button" class="care-popup-saved" data-popup-saved>담은 기관 <span data-popup-saved-count>${CareMapExperience.rows().length}</span> →</button>`; // SOFTM-POPUP-SAVED 날짜:20260917 : 팝업 안에서 담은 목록으로 바로 이동 // SOFTM-INSTITUTION-SHARE 날짜:20260914 : 기관 단위 공유와 길안내를 오른쪽 행동 묶음으로 제공
  $('detailBody').innerHTML=popupFamilyHtml(c,basic);
- $('detailSheet').style.visibility=reveal?'':'hidden';$('detailSheet').hidden=false;CareDetailLayout.beginInstitution($('detailSheet'));applyDetailSize($('detailSheet'));$('copyName').onclick=()=>copy(c.n,'목적지명을 복사했습니다.');$('copyAddress').onclick=()=>copy(c.a,'주소를 복사했습니다.');bindPopupFamilyTabs(c);mountInstitutionContent(c);renderDetailActionDock(c);void mountDetailPageEntry(c);if(CONFIG.source==='nhis')void loadBasicInfo(c);syncDetailHistory(c,wasHidden?'open':'replace');window.dispatchEvent(new Event('care:detail-opened')); // SOFTM-MOBILE-DETAIL 날짜:20261205 : 요약·전체·지도 복귀 순서를 브라우저 뒤로가기에 연결
+ $('detailSheet').style.visibility=reveal?'':'hidden';$('detailSheet').hidden=false;if(!updating)CareDetailLayout.beginInstitution($('detailSheet'));applyDetailSize($('detailSheet'));$('copyName').onclick=()=>copy(c.n,'목적지명을 복사했습니다.');$('copyAddress').onclick=()=>copy(c.a,'주소를 복사했습니다.');bindPopupFamilyTabs(c);mountInstitutionContent(c);renderDetailActionDock(c);void mountDetailPageEntry(c);if(CONFIG.source==='nhis')void loadBasicInfo(c);syncDetailHistory(c,wasHidden?'open':'replace');window.dispatchEvent(new Event('care:detail-opened')); // SOFTM-MOBILE-DETAIL 날짜:20261205 : 요약·전체·지도 복귀 순서를 브라우저 뒤로가기에 연결
+ if(updating){
+   const target=focused?.id?$(focused.id):focused && [...$('detailBody').querySelectorAll('button,a[href]')].find(el=>
+     focused.dataset.popupFamilyTab ? el.dataset.popupFamilyTab===focused.dataset.popupFamilyTab : focused.href && el.href===focused.href);
+   if(target && $('detailBody').contains(target))target.focus({preventScroll:true});
+   scrollPane.scrollTop=previousTop;
+ }
 }
 /** SOFTM-DETAIL-MAP-PERSIST START 날짜:20260914 : 상세 종료 시 화면 단계와 포커스만 복원하고 지도 위치는 현재 상태로 유지 */
 function closeDetail(finishView=true,fromHistory=false){
