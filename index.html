@@ -321,6 +321,8 @@ import {mountDiscoveryControls} from './discovery-84b3e380a9.mjs';
 mountDiscoveryControls(document,{search:'#searchBtn',filter:'button[aria-label="필터"]',submit:'.hn-filter-done'});
 </script>
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="./result-tools-8c7e70aade.css">
+<!-- softm/hannun-map-web 0.4.58 @ 41120623cbad999251beab114edff7c5028173d7 src/detail-cards.css -->
+<link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="./detail-cards-71e1e035f3.css">
 </head>
 <body class="stitch-desktop care-map-page care-region-pending" data-care-workspace="search" data-care-view="list">
 <script>
@@ -1727,13 +1729,13 @@ function popupFamilyHtml(c,basic){
  const nav=POPUP_FAMILY_SECTIONS.map(([id,label],index)=>`<button type="button" data-popup-family-tab="${id}" aria-current="${index===0?'true':'false'}">${label}</button>`).join('');
  const loading=label=>`<div class="official-loading" role="status">${label}을 불러오고 있습니다.</div>`;
  return `<nav class="care-popup-family-tabs" aria-label="기관 상세정보 8개 묶음">${nav}</nav>
- <section class="care-popup-family-section" data-popup-family-section="summary-content"><div class="care-popup-family-heading"><span>요약</span><h3>가족의 기관 선택</h3></div>${basic}</section>
- <section class="care-popup-family-section" data-popup-family-section="care"><div class="care-popup-family-heading"><span>이용/인력</span><h3>이용 현황과 돌봄 인력</h3></div><div data-popup-section-host="care">${loading('이용·인력 정보')}</div></section>
- <section class="care-popup-family-section" data-popup-family-section="facility"><div class="care-popup-family-heading"><span>시설</span><h3>생활·돌봄 공간</h3></div><div data-popup-section-host="facility">${loading('시설 정보')}</div></section>
- <section class="care-popup-family-section" data-popup-family-section="programs"><div class="care-popup-family-heading"><h3>프로그램</h3></div><div data-popup-section-host="programs">${loading('프로그램 정보')}</div></section><section class="care-popup-family-section" data-popup-family-section="cost"><div class="care-popup-family-heading"><h3>비용</h3></div>${CareMapExperience.costCard(c,serviceOf(c))}<div data-popup-section-host="cost">${loading('비용 정보')}</div></section>
- <section class="care-popup-family-section" data-popup-family-section="location"><div class="care-popup-family-heading"><span>위치</span><h3>위치와 방문 경로</h3></div><div class="care-popup-location"><strong>${esc(c.a||'주소 정보 미확인')}</strong><p>교통·주차 정보는 기관 제공정보와 공단자료에서 함께 확인할 수 있습니다.</p><button type="button" data-popup-map-view>지도에서 보기</button></div></section>
- <section class="care-popup-family-section" data-popup-family-section="public"><div class="care-popup-family-heading"><span>기관정보</span><h3>운영·등록 정보</h3></div><div data-popup-section-host="public">${loading('기관정보')}</div></section>
- <section class="care-popup-family-section" data-popup-family-section="photos"><div class="care-popup-family-heading"><span>사진</span><h3>공단 등록사진 전체</h3></div><div data-popup-section-host="photos">${loading('사진')}</div></section>`;
+ <section class="care-popup-family-section" data-hn-card="inset" data-popup-family-section="summary-content"><div class="care-popup-family-heading"><span data-hn-badge="info">요약</span><h3>가족의 기관 선택</h3></div>${basic}</section>
+ <section class="care-popup-family-section" data-hn-card="inset" data-popup-family-section="care"><div class="care-popup-family-heading"><span data-hn-badge="info">이용/인력</span><h3>이용 현황과 돌봄 인력</h3></div><div data-popup-section-host="care">${loading('이용·인력 정보')}</div></section>
+ <section class="care-popup-family-section" data-hn-card="inset" data-popup-family-section="facility"><div class="care-popup-family-heading"><span data-hn-badge="info">시설</span><h3>생활·돌봄 공간</h3></div><div data-popup-section-host="facility">${loading('시설 정보')}</div></section>
+ <section class="care-popup-family-section" data-hn-card="inset" data-popup-family-section="programs"><div class="care-popup-family-heading"><h3>프로그램</h3></div><div data-popup-section-host="programs">${loading('프로그램 정보')}</div></section><section class="care-popup-family-section" data-hn-card="inset" data-popup-family-section="cost"><div class="care-popup-family-heading"><h3>비용</h3></div>${CareMapExperience.costCard(c,serviceOf(c))}<div data-popup-section-host="cost">${loading('비용 정보')}</div></section>
+ <section class="care-popup-family-section" data-hn-card="inset" data-popup-family-section="location"><div class="care-popup-family-heading"><span data-hn-badge="info">위치</span><h3>위치와 방문 경로</h3></div><div class="care-popup-location"><strong>${esc(c.a||'주소 정보 미확인')}</strong><button type="button" data-popup-map-view>지도에서 보기</button></div></section>
+ <section class="care-popup-family-section" data-hn-card="inset" data-popup-family-section="public"><div class="care-popup-family-heading"><span data-hn-badge="info">기관정보</span><h3>운영·등록 정보</h3></div><div data-popup-section-host="public">${loading('기관정보')}</div></section>
+ <section class="care-popup-family-section" data-hn-card="inset" data-popup-family-section="photos"><div class="care-popup-family-heading"><span data-hn-badge="info">사진</span><h3>공단 등록사진 전체</h3></div><div data-popup-section-host="photos">${loading('사진')}</div></section>`;
 }
 async function loadPopupFamilySection(c,section){
  if(CONFIG.source!=='nhis'||['summary-content','location'].includes(section))return;
