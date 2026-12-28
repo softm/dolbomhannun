@@ -5,7 +5,11 @@
  function init(){
   if(!$('.care-type-toggle')||!$('.care-mode-toggle')||!$('.care-mobile-filter-toggle'))return false;
   const bar=document.createElement('nav');bar.className='care-compact-search';bar.setAttribute('aria-label','기관 검색 조건');
-  bar.innerHTML=[['type','돌봄유형'],['vacancy','남은자리'],['search','검색'],['region','지역'],['grade','평가'],['sort','정렬'],['filter','필터']].map(([key,label])=>`<button type="button" data-sheet="${key}" ${key==='vacancy'?'aria-pressed="false"':'aria-haspopup="dialog" aria-expanded="false"'}><span>${label}</span><b class="care-condition-badge" hidden></b></button>`).join('');
+  bar.innerHTML=[['type','돌봄유형'],['vacancy','남은자리'],['search','검색'],['filter','필터'],['region','지역'],['grade','평가'],['sort','정렬']].map(([key,label])=>`<button type="button" data-sheet="${key}" ${key==='vacancy'?'aria-pressed="false"':'aria-haspopup="dialog" aria-expanded="false"'}><span>${label}</span><b class="care-condition-badge" hidden></b></button>`).join('');
+  for(const [key,glyph] of [['search','<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>'],['filter','<path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6"/>']]){
+   const control=bar.querySelector('[data-sheet='+key+']');
+   control.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round">'+glyph+'</svg>');
+  }
   $('.care-type-header').after(bar);
   if($('#excellentOnly')&&window.ExcellentScope?.mobileSwitches){
    const tools=document.createElement('div');tools.className='care-compact-tools';
@@ -33,7 +37,7 @@
    dialog.querySelector('h2').textContent={search:'기관 검색',region:'지역 선택',grade:'평가등급',filter:'검색 조건',sort:'정렬'}[kind];
    if(kind==='search'||kind==='region'){
     let input;
-    if(kind==='search'){
+    {
      const field=document.createElement('div');field.className='care-sheet-query';
      input=document.createElement('input');input.type='search';input.placeholder='읍·면·동, 기관명, 주소, 기관기호';input.setAttribute('aria-label','검색어');input.value=$('#q').value;
      const voice=document.createElement('button');voice.type='button';voice.className='care-sheet-voice';voice.setAttribute('aria-label','음성검색');voice.setAttribute('aria-pressed','false');voice.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>';
@@ -51,7 +55,7 @@
     const province=$('#province').cloneNode(true),city=$('#city').cloneNode(true);province.removeAttribute('id');city.removeAttribute('id');city.disabled=false;province.value=$('#province').value;city.value=$('#city').value;
     province.onchange=()=>{const original=$('#province'),old=original.value,oldCity=$('#city').value;try{original.value=province.value;updateCities();city.innerHTML=$('#city').innerHTML}finally{original.value=old;updateCities();$('#city').value=oldCity}};
     const regions=document.createElement('div');regions.className='care-sheet-regions';regions.append(province,city);
-    const locate=document.createElement('button');locate.type='button';locate.textContent='내 위치로 찾기';locate.onclick=()=>{if(input){$('#q').value=input.value;$('#q').dispatchEvent(new Event('input',{bubbles:true}))}close();(document.body.dataset.careMode==='list'?$('[data-list-locate]'):$('#locateBtn'))?.click()};content.append(regions,locate);
+    const locate=document.createElement('button');locate.type='button';locate.textContent='내 위치로 찾기';locate.onclick=()=>{if(input){$('#q').value=input.value;$('#q').dispatchEvent(new Event('input',{bubbles:true}))}close();(document.body.dataset.careMode==='list'?$('[data-list-locate]'):$('#locateBtn'))?.click()};content.prepend(regions);content.append(locate);
     apply=()=>{if(input)$('#q').value=input.value;$('#province').value=province.value;updateCities();$('#city').value=city.value;$('#searchBtn').click()};
    }else if(kind==='sort'){
     const source=$('#sort');let selected=source.value;
@@ -62,7 +66,26 @@
     for(const source of sources){const b=document.createElement('button');b.type='button';b.textContent=source.textContent;b.dataset.value=source.dataset.value;b.setAttribute('aria-pressed',String(chosen.has(b.dataset.value)));b.onclick=()=>{const v=b.dataset.value;if(v==='all'){chosen.clear();chosen.add('all')}else{chosen.delete('all');chosen.has(v)?chosen.delete(v):chosen.add(v);if(!chosen.size)chosen.add('all')}content.querySelectorAll('button').forEach(n=>n.setAttribute('aria-pressed',String(chosen.has(n.dataset.value))))};content.append(b)}
     apply=()=>{sources.find(b=>b.dataset.value==='all')?.click();for(const b of sources)if(b.dataset.value!=='all'&&chosen.has(b.dataset.value))b.click()};
    }else{$('.care-mobile-filter-toggle').click();syncState();return}
+   dialog.querySelector('footer button').textContent=kind==='search'||kind==='region'?'조회':'적용';
    dialog.showModal();fitSheet();content.scrollTop=0;syncState();
+   if(kind==='search')content.querySelector('input')?.focus({preventScroll:true});
+   if(kind==='region')content.querySelector('select')?.focus({preventScroll:true});
+  }
+  // Keep the original action and its registered listeners on desktop and mobile.
+  const submit=$('#searchBtn'),grid=submit?.closest('.filter-grid'),panel=grid?.closest('.filters');
+  if(panel){
+   const home=document.createComment('care search action');
+   submit.before(home);
+   const footer=document.createElement('div');footer.className='care-conditions-footer';
+   const restore=()=>{
+    const showing=media.matches&&document.body.classList.contains('care-mobile-filters-open');
+    if(showing){
+     if(footer.parentNode!==panel)panel.append(footer);
+     if(submit.parentNode!==footer)footer.append(submit);
+    }else if(footer.isConnected){home.after(submit);footer.remove()}
+   };
+   new MutationObserver(restore).observe(document.body,{attributes:true,attributeFilter:['class']});
+   media.addEventListener('change',restore);restore();
   }
   bar.onclick=e=>{const b=e.target.closest('[data-sheet]');if(b)open(b.dataset.sheet,b)};
   function syncState(){

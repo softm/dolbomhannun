@@ -283,7 +283,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <!-- SOFTM-KEY 날짜:20261121 : 운영정보·상담 확인 공통 스타일 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-service-facts.css?v=20261121-facts1">
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-basket-tray.css?v=20261219-detail-tray1">
-<script defer src="care-mobile-search-sheet.js?v=20261227-mobile4"></script>
+<script defer src="care-mobile-search-sheet.js?v=20261229-conditions1"></script>
 <link rel="stylesheet" href="care-detail-content.css?v=20261213-cost-blue1">
 <link rel="stylesheet" href="care-list-desktop.css?v=20261213-grade-layout1">
 <link rel="stylesheet" href="care-list-summary.css?v=20261223-metric-popup1">
@@ -323,7 +323,24 @@ mountDiscoveryControls(document,{search:'#searchBtn',filter:'button[aria-label="
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="./result-tools-8c7e70aade.css">
 <!-- softm/hannun-map-web 0.4.58 @ 41120623cbad999251beab114edff7c5028173d7 src/detail-cards.css -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="./detail-cards-71e1e035f3.css">
-</head>
+<style>
+@media(max-width:1000px){
+ .care-compact-search button:is([data-sheet=filter],[data-sheet=search]){position:relative;padding:0!important;min-width:44px}
+ .care-compact-search button:is([data-sheet=filter],[data-sheet=search]) span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .care-compact-search button:is([data-sheet=filter],[data-sheet=search]) b:not([hidden]){position:absolute;top:-2px;right:-2px}
+ .care-compact-search button[data-sheet=filter]:not(.is-open){color:#003d37!important;background:#a5eee4!important}
+ .care-compact-search button[data-sheet=search]:not(.is-open){color:white!important;background:#004a43!important}
+ body.care-compact-ready.care-mobile-filters-open .filters .care-filter-panel-head>strong{display:none!important}
+ body.care-compact-ready.care-mobile-filters-open .filters .care-filter-panel-head{justify-content:flex-end!important}
+ body.stitch-desktop.care-map-page.care-mobile-filters-open .filters .filter-grid #province{grid-area:1/1!important}
+ body.stitch-desktop.care-map-page.care-mobile-filters-open .filters .filter-grid #city{grid-area:1/2!important}
+ body.stitch-desktop.care-map-page.care-mobile-filters-open .filters .filter-grid :is(.care-voice-input,#q){grid-area:2/1/auto/-1!important}
+ body.care-compact-ready.care-mobile-filters-open .filters .care-conditions-footer{
+  position:sticky;bottom:0;z-index:10;background:#fff;padding:8px 0;
+ }
+ body.care-mobile-filters-open .filters .care-conditions-footer #searchBtn{display:block!important;width:100%;min-height:46px;margin:0}
+}
+</style></head>
 <body class="stitch-desktop care-map-page care-region-pending" data-care-workspace="search" data-care-view="list">
 <script>
 // 링크 진입은 지도 스크립트와 기관 데이터 로딩에 앞서 시작한다.
