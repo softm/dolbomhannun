@@ -1943,7 +1943,7 @@ function buildShareState(){
   const center=map.getCenter();
   url.searchParams.set('share','map');
   const sort=$('sort').value;
-  if(!CareResultSort.usesCenter(sort))url.searchParams.set('sort',sort);
+  if(['name','rating','priority','new','capacity'].includes(sort))url.searchParams.set('sort',sort);
   if(careRegionSearchScope)url.searchParams.set('scope','region');
   url.searchParams.set('lat',center.lat().toFixed(5));
   url.searchParams.set('lng',center.lng().toFixed(5));
