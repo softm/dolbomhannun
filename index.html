@@ -315,6 +315,12 @@ body:not([data-care-mode="map"]) #careRegionNotice,body.care-detail-active #care
 </style>
 <link rel="stylesheet" href="care-mobile-insets.css?v=20261228-research">
 <script defer src="./shell-update-0.4.57.js"></script>
+<link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="./discovery-84b3e380a9.css">
+<script type="module">
+import {mountDiscoveryControls} from './discovery-84b3e380a9.mjs';
+mountDiscoveryControls(document,{search:'#searchBtn',filter:'button[aria-label="필터"]',submit:'.hn-filter-done'});
+</script>
+<link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="./result-tools-8c7e70aade.css">
 </head>
 <body class="stitch-desktop care-map-page care-region-pending" data-care-workspace="search" data-care-view="list">
 <script>
@@ -350,9 +356,9 @@ if (directMatchType) {
  <section class="stats"><div class="card stat"><span id="categoryLabel">선택 유형</span><b id="allCount">-</b></div><div class="card stat"><span>조회 결과</span><b id="areaCount">0곳</b></div><div class="card stat"><span>선택 기관</span><b id="selectedCount">0곳</b></div><div class="card stat"><span>목록 기준일</span><b id="sourceDate" style="font-size:18px">-</b></div></section> <!-- SOFTM-SEARCH-FEEDBACK 날짜:20260904 : 지도 미연결·목록 표시 제한과 관계없이 전체 조회 건수를 안내 -->
  <section class="card source-note" id="sourceNote">공식 데이터를 준비하고 있습니다.</section>
  <section class="card filters"><div class="filter-grid">
-   <input id="q" placeholder="읍·면·동, 기관명, 주소, 기관기호 검색" aria-label="통합 검색">
    <select id="province" aria-label="시도"><option value="">전국 시·도</option></select>
    <select id="city" aria-label="시군구"><option value="">전체 시·군·구</option></select>
+   <input id="q" placeholder="읍·면·동, 기관명, 주소, 기관기호 검색" aria-label="통합 검색">
    <button class="search-btn" id="searchBtn">조회</button>
  </div><div id="advancedSearch"></div><!-- SOFTM-ADVANCED-SEARCH 날짜:20260904 : 공단의 상세조건을 기본 지역검색 아래에서 조합 -->
 <!-- SOFTM-MAP-WORDING START 날짜:20260904 : 기관 평가와 이용자 등급·비교 선택을 혼동하지 않도록 표현 -->
@@ -845,7 +851,8 @@ function cachedCoord(c){if(c._coord)return c._coord;const preset=PRESET_COORDS[c
 function saveCoord(c,v){c._coord=v;for(const key of coordCacheKeys(c)){try{localStorage.setItem(key,JSON.stringify(v))}catch{}}}
 async function geocode(c){const known=cachedCoord(c);if(known)return known;if(c.addressMissing)return null;const v=await NaverGeocoder.geocodeInstitution(c);if(v)saveCoord(c,v);return v} // SOFTM-INSTITUTION-ADDRESS 날짜:20260905 : 목록 주소로 찾지 못한 기관은 같은 기관의 공식 상세주소를 확인
 /** SOFTM-VIEWPORT-REGIONS START 날짜:20260904 : 역주소 9점 사이의 지역도 실제 경계와 화면의 교차로 후보에 포함 */
-function viewportCandidates(){return MapViewportSearch.select(applyFilters(true),map.getBounds(),cachedCoord)}
+let lastCareBounds=null;
+function viewportCandidates(bounds){return MapViewportSearch.select(applyFilters(true),bounds,cachedCoord)}
 /** SOFTM-VIEWPORT-REGIONS END */
 /** SOFTM-REGION-SPACING START 날짜:20260904 : 소수 외곽 좌표 때문에 도심 마커가 겹치지 않도록 지역 진입 범위를 조정 */
 function regionFocusPositions(positions){
@@ -1341,7 +1348,7 @@ async function searchByControls(explicit=false,fromUser=true,fitList=false){
  return outcome;
 }
 /** SOFTM-SEARCH-MAP-SCROLL END */
-async function refreshFromMap(query,{force=false,fitVisible=false}={}){
+async function refreshFromMap(query,{force=false,fitVisible=false,preserveArea=false}={}){
  if(CareListMode.isList())return {cancelled:true}; // SOFTM-LIST-MODE 날짜:20260930 : 숨긴 지도의 늦은 응답이 목록을 덮지 않도록 차단
  if(careRegionSearchScope){hideLoading();setStatus(`${careRegionSearchScope.label} 기관만 표시 중`,'현재 지도 영역으로 바꾸려면 이 지역 재검색을 눌러 주세요.');return {cancelled:true,scope:'region'}} // SOFTM-REGION-SCOPE 날짜:20261128 : 지도 이동·확대의 자동 조회가 선택 행정구역 결과를 덮지 않도록 보호
  if(globalThis.CareRegionEntry?.waiting())return {cancelled:true}; // SOFTM-REGION-ENTRY 날짜:20260913 : 지역 미선택 동안 resize·idle의 전국 자동 조회를 차단
@@ -1350,11 +1357,14 @@ async function refreshFromMap(query,{force=false,fitVisible=false}={}){
  if(!query.current())return {cancelled:true};
  try{
   if(!query.feedback)showLoading('현재 지도 영역을 확인하는 중','선택한 필터를 유지해 화면에 걸친 지역을 찾고 있습니다.');
-  const {regions,candidates}=viewportCandidates(),labels=regions.map(region=>`${region.province||''} ${region.city||''}`.trim()),text=`지도 영역 · ${labels.join(' · ')}`;
-  return await loadMarkers(candidates,{fit:false,fitVisible,regionText:text,query});
+  const targetBounds=(preserveArea&&lastCareBounds)||map.getBounds();
+  const {regions,candidates}=viewportCandidates(targetBounds),labels=regions.map(region=>`${region.province||''} ${region.city||''}`.trim()),text=`지도 영역 · ${labels.join(' · ')}`;
+  const outcome=await loadMarkers(candidates,{fit:false,fitVisible,regionText:text,query});
+  if(query.current()&&!outcome?.cancelled)lastCareBounds=targetBounds;
+  return outcome;
  }catch(error){
   if(!query.current())return {cancelled:true};
-  const bounds=map.getBounds(),candidates=applyFilters(true).filter(c=>{const point=cachedCoord(c);return point&&bounds.hasLatLng(new window.naver.maps.LatLng(point.lat,point.lng))});
+  const bounds=(preserveArea&&lastCareBounds)||map.getBounds(),candidates=applyFilters(true).filter(c=>{const point=cachedCoord(c);return point&&bounds.hasLatLng(new window.naver.maps.LatLng(point.lat,point.lng))});
   const outcome=await loadMarkers(candidates,{fit:false,fitVisible,regionText:'현재 화면 · 기존 좌표',query,partial:true});
   if(query.current())setStatus(`현재 화면 ${markers.size.toLocaleString()}곳 표시`,`${error.message} · 기존 좌표로 계속 표시합니다.`);
   return outcome;
@@ -1951,8 +1961,8 @@ async function refreshAfterFilterClick(feedback){
  if(!mapReady||$('q').value.trim()||$('province').value||$('city').value)applyFilters(); // SOFTM-FILTER-PASS 날짜:20260917 : 화면 검색이 수행할 전국 필터와 정렬을 중복 실행하지 않음
  /** SOFTM-QUERY-YIELD END */
  if(!mapReady)return showDataPreview(filtered,'필터 결과',query);
- if($('q').value.trim()||$('province').value||$('city').value)return loadMarkers(filtered,{fit:false,fitVisible:true,regionText:'현재 지도 · 필터 결과',query});
- return refreshFromMap(query,{fitVisible:true});
+ if($('q').value.trim()||$('province').value||$('city').value)return loadMarkers(filtered,{fit:false,fitVisible:false,regionText:'현재 지도 · 필터 결과',query});
+ return refreshFromMap(query,{preserveArea:true});
 }
 /** SOFTM-SEARCH-FEEDBACK END */
 function toggleMultiFilter(type,value){
