@@ -1944,7 +1944,7 @@ function buildShareState(){
   url.searchParams.set('share','map');
   const sort=$('sort').value;
   if(['name','rating','priority','new','capacity'].includes(sort))url.searchParams.set('sort',sort);
-  if(careRegionSearchScope)url.searchParams.set('scope','region');
+  if(typeof careRegionSearchScope!=='undefined'&&careRegionSearchScope)url.searchParams.set('scope','region');
   url.searchParams.set('lat',center.lat().toFixed(5));
   url.searchParams.set('lng',center.lng().toFixed(5));
   url.searchParams.set('z',map.getZoom());
