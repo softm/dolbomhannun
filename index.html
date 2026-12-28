@@ -1942,6 +1942,11 @@ function buildShareState(){
  }else if(mapReady){
   const center=map.getCenter();
   url.searchParams.set('share','map');
+  if(map.getMapTypeId?.()&&map.getMapTypeId()===window.naver?.maps?.MapTypeId?.NORMAL)url.searchParams.set('mapType','normal');
+  if(typeof careRegionSearchScope!=='undefined'&&!careRegionSearchScope&&typeof lastCareBounds!=='undefined'&&lastCareBounds?.getSW&&lastCareBounds?.getNE){
+   const sw=lastCareBounds.getSW(),ne=lastCareBounds.getNE();
+   url.searchParams.set('area',[sw.lat(),sw.lng(),ne.lat(),ne.lng()].join(','));
+  }
   const sort=$('sort').value;
   if(['name','rating','priority','new','capacity'].includes(sort))url.searchParams.set('sort',sort);
   if(typeof careRegionSearchScope!=='undefined'&&careRegionSearchScope)url.searchParams.set('scope','region');
@@ -2137,6 +2142,7 @@ function restoreSharedCareMap(){
  skipIdleUntil=Date.now()+800;
  map.setCenter(new window.naver.maps.LatLng(lat,lng));
  map.setZoom(zoom);
+ if(params.get('mapType')==='normal'&&map.getMapTypeId?.()===window.naver.maps.MapTypeId.HYBRID)$('splitMapType')?.click();
  setTimeout(()=>{
   if(!query.current()||CareListMode.isList()||CareMapExperience.isBasketMap())return;
   skipIdleUntil=0;
@@ -2145,7 +2151,15 @@ function restoreSharedCareMap(){
    const scope=activateRegionSearchScope(province,city);
    applyFilters();
    void loadMarkers(filtered,{fit:false,fitVisible:false,regionText:'지역 조건 · '+scope.label,query});
-  }else void refreshFromMap(query,{force:true});
+  }else{
+   const parts=(params.get('area')||'').split(',');
+   const [south,west,north,east]=parts.map(Number);
+   const valid=parts.length===4&&parts.every(v=>/^\d{1,3}(?:\.\d+)?$/.test(v))&&
+     south>0&&south<north&&north<=90&&west>0&&west<east&&east<=180;
+   const sdk=window.naver.maps;
+   if(valid)lastCareBounds=new sdk.LatLngBounds(new sdk.LatLng(south,west),new sdk.LatLng(north,east));
+   void refreshFromMap(query,{force:true,preserveArea:valid});
+  }
  },900);
  return true;
 }
