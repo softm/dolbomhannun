@@ -131,8 +131,6 @@
             };
         });
         /** SOFTM-COMPARE-SAVED END */
-        const shortcut = document.createElement('button'); shortcut.type = 'button'; shortcut.className = 'stitch-saved-shortcut'; shortcut.dataset.workspace = 'saved';
-        document.querySelector('.select-tools').append(shortcut);
         const syncBasket = () => {
             const rows = root.CareMapExperience.rows();
             if (!rows.length) { mobileDrawerOpen = false; if(document.getElementById('detailSheet').hidden)desktopDetailCollapsed=false; }
@@ -157,7 +155,6 @@
             }
             tray.querySelector('[data-stitch-saved]').setAttribute('aria-label',`담은 기관 ${rows.length}곳 보기: ${rows.map(row=>row.n).join(', ')}`);
             tray.querySelector('[data-basket-open]').textContent = '비교하기'; tray.querySelector('[data-basket-open]').disabled = rows.length < 2; // SOFTM-GUIDED-COMPARE 날짜:20261119 : 여러 후보 중 세 곳 비교 진입 조건을 고정 트레이에서도 동일하게 표시
-            shortcut.textContent = `담은 비교함 ${rows.length}곳 보기`;
         };
         new MutationObserver(syncBasket).observe(document.querySelector('#careSavedTab [data-saved-count]'), {childList:true, subtree:true, characterData:true});
         new MutationObserver(syncBasket).observe(document.body, {attributes:true, attributeFilter:['data-care-workspace']});
