@@ -15,6 +15,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check out pinned SEO validator
+        uses: actions/checkout@v4
+        with:
+          repository: softm/hannun-seo-geo
+          ref: ad9be2897676582795e17fee5d1a9654a707e672
+          path: .seo-geo
+          persist-credentials: false
       - name: Print regenerated shell for review
         run: |
           node scripts/build-member-shell.mjs

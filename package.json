@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/sitemap-dates.mjs && node scripts/build-member-shell.mjs",
-    "check": "node scripts/sitemap-dates.mjs --check && node scripts/check-web.mjs && node --test tests/*.test.mjs && node scripts/build-member-shell.mjs --check",
+    "build": "node scripts/sitemap-dates.mjs && node scripts/build-member-shell.mjs && node scripts/check-seo.mjs",
+    "check": "node scripts/check-seo.mjs && node scripts/sitemap-dates.mjs --check && node scripts/check-web.mjs && node --test tests/*.test.mjs && node scripts/build-member-shell.mjs --check",
     "serve": "python3 scripts/serve-local.py"
   }
 }

@@ -5,3 +5,5 @@ node_modules/
 .serena/
 test-results/
 playwright-report/
+
+.seo-geo/
