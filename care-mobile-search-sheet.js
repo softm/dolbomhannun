@@ -87,6 +87,11 @@
    new MutationObserver(restore).observe(document.body,{attributes:true,attributeFilter:['class']});
    media.addEventListener('change',restore);restore();
   }
+  window.CareSearchSheet=Object.freeze({open(kind,trigger){
+   if(!media.matches||!['search','region'].includes(kind))return false;
+   if(!dialog.open)open(kind,trigger);
+   return true;
+  }});
   bar.onclick=e=>{const b=e.target.closest('[data-sheet]');if(b)open(b.dataset.sheet,b)};
   function syncState(){
    const viewTools=$('[data-list-tools-toggle]');if(viewTools)viewTools.textContent=media.matches&&document.body.dataset.careWorkspace==='search'?'보기':'보기·정렬';

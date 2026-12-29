@@ -70,7 +70,12 @@ function mountConditionIndicator(toggle){
         searchTools.className = 'care-mobile-focus-search-tools';
         const filterTool = ui.querySelector('[data-mobile-focus="filter"]');
         filterTool.before(searchTools);
-        searchTools.append(filterTool, ui.querySelector('[data-mobile-focus="search"]'));
+        const regionTool = document.createElement('button');
+        regionTool.type = 'button';
+        regionTool.dataset.mobileFocus = 'region';
+        regionTool.textContent = '지역';
+        regionTool.setAttribute('aria-haspopup','dialog');
+        searchTools.append(ui.querySelector('[data-mobile-focus="search"]'), regionTool, filterTool);
         document.body.append(ui); // SOFTM-DOCK-OVERLAY 날짜:20261005 : 지도 겹침 영역 밖에 두어 메뉴가 목록 위에 실제로 떠 있게 함
         const searchForm = ui.querySelector('.care-mobile-focus-search');
         const searchToggle = ui.querySelector('[data-mobile-focus="search"]');
@@ -292,7 +297,12 @@ function mountConditionIndicator(toggle){
             if (!button) return;
             const action = button.dataset.mobileFocus;
             if (action === 'exit') setSearchOpen(false, { returnFocus:true });
-            else if (action === 'search') setSearchOpen(searchForm.hidden, { focus:searchForm.hidden, returnFocus:!searchForm.hidden });
+            else if (action === 'search' || action === 'region') {
+                if (body.dataset.careWorkspace === 'saved') closeSheet();
+                if (!root.CareSearchSheet?.open(action,button)) {
+                    setSearchOpen(searchForm.hidden, { focus:searchForm.hidden, returnFocus:!searchForm.hidden });
+                }
+            }
             else if (action === 'menu') setMenuCollapsed(!body.classList.contains('care-mobile-map-menu-collapsed'));
             else if (action === 'query-status') { setMenuCollapsed(false); setSearchOpen(true, { focus:true }); } // SOFTM-MOBILE-QUERY-STATE 날짜:20261027 : 접힌 검색어 표식에서 바로 입력창으로 복귀
             else if (action === 'list') { if (body.classList.contains('care-focus-list')) closeSheet(); else { config.results(); body.classList.add('care-focus-list'); update(); } }
@@ -335,7 +345,8 @@ function mountConditionIndicator(toggle){
             root.CareListAds?.setFocus(enabled);
             arrangeSaved(enabled);
             if (enabled) {
-                const collapsed = Boolean(document.querySelector('.care-type-menu-item[aria-current="true"]')) && body.dataset.careWorkspace !== 'saved';
+                // A new visit always exposes the search, region and filter actions.
+                const collapsed = false;
                 body.classList.toggle('care-mobile-map-menu-collapsed', collapsed);
                 menuButton.hidden = !collapsed;
                 if (collapsed) closeSheet();

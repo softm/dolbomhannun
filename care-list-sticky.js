@@ -36,7 +36,7 @@
         if (!isList()) return null;
         const wrap = scroller(), top = visibleTop();
         if (!wrap) return null;
-        const row = [...root.document.querySelectorAll('#list .row')].find(node => node.getBoundingClientRect().bottom > top);
+        const row = [...root.document.querySelectorAll('#list .row')].find(node => node.getBoundingClientRect().bottom > top + 24);
         return { scroll: wrap.scrollTop, id: row?.dataset.id, offset: row ? row.getBoundingClientRect().top - top : 0, stage: root.document.body.dataset.careListStage };
     }
     function restore(position) {
@@ -51,7 +51,7 @@
             sync();
             const row = position.id && [...root.document.querySelectorAll('#list .row')].find(node => node.dataset.id === position.id);
             if (row && position.scroll > 0) {
-                const box = row.getBoundingClientRect(), offset = position.offset <= -box.height + 24 ? 0 : position.offset;
+                const box = row.getBoundingClientRect(), offset = position.offset;
                 wrap.scrollTop += box.top - visibleTop() - offset;
             }
             progression.rebase(wrap.scrollTop, position.stage);
