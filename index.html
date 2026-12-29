@@ -2486,7 +2486,10 @@ function followListAnchor(state,current){
  function align(){
   if(!current()||!row.isConnected||!CareListMode.isList())return stop();
   const delta=row.getBoundingClientRect().top-state.y;
-  if(Math.abs(delta)>=0.75)wrap.scrollTop+=Math.round(delta);
+  // A correction is not an upward user gesture. Keep the search header in its previous stage.
+  if(Math.abs(delta)>=0.75||document.body.dataset.careListStage!==state.position.stage){
+   CareListSticky.restore({scroll:wrap.scrollTop+Math.round(delta),stage:state.position.stage});
+  }
  }
  // Service facts and ads may change the height of preceding cards after the first paint.
  for(const type of ['wheel','touchstart','pointerdown','keydown','pagehide','resize']){
@@ -2495,8 +2498,9 @@ function followListAnchor(state,current){
  timer=setTimeout(stop,12000);
  if(window.ResizeObserver){
   observer=new ResizeObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(align);});
-  observer.observe(list);
-  observer.observe(document.querySelector('.results'));
+  for(const node of [list,document.querySelector('.results'),$('careListSummary'),document.querySelector('.results .list-head')]){
+   if(node)observer.observe(node);
+  }
  }
  row.focus({preventScroll:true});
  align();
