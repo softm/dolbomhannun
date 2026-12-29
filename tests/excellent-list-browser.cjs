@@ -146,6 +146,13 @@ async function checkSwitches(page,host){
     initCareMapFocus();
    });
    const menu=page.locator('.care-mobile-focus-menu');
+   await page.locator('[data-mobile-focus=region]').waitFor();
+   assert.equal(await menu.isVisible(),false);
+   for (const action of ['search','region','filter']) {
+    const btn=page.locator('.care-mobile-focus-search-tools [data-mobile-focus='+action+']');
+    assert.ok(await btn.isVisible(),action);
+   }
+   await page.locator('#naverMap').dispatchEvent('click');
    await menu.waitFor();
    const badge=menu.locator('.hn-condition-indicator');
    await badge.waitFor();
