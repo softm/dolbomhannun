@@ -963,7 +963,32 @@ function markerIcon(c,rank,route=false,blink=false){
  /** SOFTM-SAVED-MARKER END */
 }
 /** SOFTM-MARKER-INSIGHTS END */
-function markerRank(c){if(CareMapExperience.isBasketMap())return CareMapExperience.rows().findIndex(row=>row.i===c.i)+1;/* SOFTM-BASKET-ORDER 날짜:20260904 : 상세 강조 후에도 비교함 방문 번호를 유지 */const index=areaRows.findIndex(x=>x.i===c.i);return index>=0?index+1:0}
+// softm/hannun-map-web 0.4.62 @ e0ef4a35c5f78ffdf63eef01f3cce5b4eb6e7cbc src/marker-ranks.mjs
+let careRankFn=null,careVisibleRanks=new Map();
+function readCareRanks(){
+ if(!careRankFn||!map||!basePoint||basePoint!==currentLocationBase||CareMapExperience.isBasketMap())return new Map();
+ const box=map.getBounds?.();
+ if(!box?.hasLatLng)return new Map();
+ return careRankFn(areaRows,c=>c.i,c=>{
+  const marker=markers.get(c.i),pos=marker?.getPosition?.();
+  return pos&&marker.getVisible?.()!==false&&box.hasLatLng(pos);
+ });
+}
+function refreshCareRanks(){
+ if(!careRankFn||!map||CareMapExperience.isBasketMap())return;
+ const prior=careVisibleRanks;
+ careVisibleRanks=readCareRanks();
+ for(const id of new Set([...prior.keys(),...careVisibleRanks.keys()])){
+  if(prior.get(id)===careVisibleRanks.get(id))continue;
+  const m=markers.get(id),c=areaRows.find(r=>r.i===id);
+  if(!m||!c)continue;
+  const icon=markerIcon(c,careVisibleRanks.get(id),routeOrder.includes(id),id===blinkedMarkerId);
+  if(m===mobileActiveMarker){mobileActiveIcon={...icon};icon.content='<div class="'+activeMarkerClass(id)+'">'+icon.content+'</div>'}
+  m.setIcon(icon);
+ }
+}
+import('./marker-ranks-0f26dc532e.mjs').then(({visibleMarkerRanks})=>{careRankFn=visibleMarkerRanks;refreshCareRanks()}).catch(()=>{});
+function markerRank(c){if(CareMapExperience.isBasketMap())return CareMapExperience.rows().findIndex(row=>row.i===c.i)+1;/* SOFTM-BASKET-ORDER 날짜:20260904 : 상세 강조 후에도 비교함 방문 번호를 유지 */if(careRankFn&&basePoint===currentLocationBase&&basePoint)return careVisibleRanks.get(c.i)||0;const index=areaRows.findIndex(x=>x.i===c.i);return index>=0?index+1:0}
 function restoreBlinkedMarker(){if(!blinkedMarkerId)return;const c=DATA.find(x=>x.i===blinkedMarkerId),marker=markers.get(blinkedMarkerId);if(c&&marker){marker.setIcon(markerIcon(c,markerRank(c),CareMapExperience.isBasketMap()||routeOrder.includes(c.i)));marker.setZIndex(1000)}blinkedMarkerId=null;if(c&&mobileActiveMarker===marker)focusMobileRow(c.i,false,true)} // SOFTM-SELECTED-MARKER 날짜:20260914 : 일시 강조 복원 뒤에도 클릭한 기관의 선택 확대를 유지 // SOFTM-BASKET-ORDER 날짜:20260904 : 강조 종료 후 비교함 방문 순번과 표시 색을 복원
 function blinkMarker(c,marker,onComplete){clearTimeout(markerBlinkTimer);restoreBlinkedMarker();blinkedMarkerId=c.i;marker.setZIndex(4200);marker.setIcon(markerIcon(c,markerRank(c),CareMapExperience.isBasketMap()||routeOrder.includes(c.i),true));markerBlinkTimer=setTimeout(()=>{restoreBlinkedMarker();markerBlinkTimer=null;if(onComplete)onComplete()},260)} // SOFTM-MARKER-QUICK 날짜:20260916 : 0.24초 한 번의 강조 직후 상세를 표시
 function clearMarkers(){clearTimeout(markerBlinkTimer);clearTimeout(detailMoveTimer);markerBlinkTimer=null;detailMoveTimer=null;blinkedMarkerId=null;for(const marker of markers.values())marker.setMap(null);markers.clear();closeDetail();if(routeLine){routeLine.setMap(null);routeLine=null}routeOrder=[]}
@@ -1130,7 +1155,7 @@ async function updateAreaLocation(label){
  badge.title=badge.textContent;
 }
 /** SOFTM-LOCATION-ROW END */
-function applySort(){if(excellentEntry)syncExcellentUrl();if(CareListMode.isList()){void renderList();return;}/* SOFTM-LIST-MODE 날짜:20260930 : 목록 정렬이 보존한 지도 마커를 변경하지 않음 *//* SOFTM-BASKET-ORDER 날짜:20260904 : 검색 목록 정렬이 비교함 방문 순번을 변경하지 않도록 분리 */renderList();const rowsById=new Map(areaRows.map((c,i)=>[c.i,{c,rank:i+1}]));for(const [id,marker] of markers){const row=rowsById.get(id);if(row)marker.setIcon(markerIcon(row.c,CareMapExperience.isBasketMap()?markerRank(row.c):row.rank,CareMapExperience.isBasketMap()))}}
+function applySort(){if(excellentEntry)syncExcellentUrl();if(CareListMode.isList()){void renderList();return;}/* SOFTM-LIST-MODE 날짜:20260930 : 목록 정렬이 보존한 지도 마커를 변경하지 않음 *//* SOFTM-BASKET-ORDER 날짜:20260904 : 검색 목록 정렬이 비교함 방문 순번을 변경하지 않도록 분리 */renderList();careVisibleRanks=readCareRanks();const rowsById=new Map(areaRows.map((c,i)=>[c.i,{c,rank:careRankFn?careVisibleRanks.get(c.i):i+1}]));for(const [id,marker] of markers){const row=rowsById.get(id);if(row)marker.setIcon(markerIcon(row.c,CareMapExperience.isBasketMap()?markerRank(row.c):row.rank,CareMapExperience.isBasketMap()))}}
 /** SOFTM-SEARCH-FEEDBACK START 날짜:20260904 : 지도 연결 전에도 실제 필터 결과와 대표 건수를 함께 반환 */
 function showDataPreview(rows=filtered,label='전국 데이터',query=beginCareQuery()){
  if(!query.current())return {cancelled:true};
@@ -1311,7 +1336,8 @@ async function loadMarkers(candidates,{fit=false,regionText='',query=beginCareQu
   query.mapResult.unresolved=unresolvedRows.length;
   careMatchRows=results; // SOFTM-CARE-MATCH 날짜:20260910 : 마커·목록 제한과 무관하게 위치 미확인 포함 전체 후보를 유지
   resultCount=results.length;areaRows=fit?list:results;sortRows(areaRows);selected=new Set(areaRows.map(c=>c.i));
-  const ranks=new Map(areaRows.map((c,i)=>[c.i,i+1]));
+  careVisibleRanks=readCareRanks();
+  const ranks=careRankFn?careVisibleRanks:new Map(areaRows.map((c,i)=>[c.i,i+1]));
   query.feedback?.progress({message:'조회 결과를 반영하고 있습니다'});
   /** SOFTM-QUERY-YIELD START 날짜:20260916 : 최종 마커 순번 갱신도 입력을 독점하지 않고 조건 변경 즉시 이전 조회를 종료 */
   const ranked=await MapViewportSearch.resolve(placed,c=>c,{current:query.current,onResult(c){
@@ -2216,7 +2242,7 @@ function initNaver(){if(CareListMode.isList())return;/* SOFTM-LIST-MODE 날짜:2
 map=new window.naver.maps.Map('naverMap',{center:new window.naver.maps.LatLng(restored?.lat??(TYPE?37.5663:36.35),restored?.lng??(TYPE?126.9779:127.8)),zoom:restored?.zoom??(TYPE?12:7),minZoom:7,maxZoom:19,mapTypeId:window.naver.maps.MapTypeId.HYBRID,/* SOFTM-MAP-STYLE 날짜:20261005 : 건물 실사와 도로명을 함께 확인하는 혼합지도를 기본으로 제공 */zoomControl:false,scrollWheel:true,pinchZoom:true,draggable:true});mapReady=true;CareMarkerLabels.mount($('naverMap'),map);if(!restored)CareLocation.connectInitialPosition(followInitialCareLocation);if(!TYPE){const lat=Number(params.get('lat')),lng=Number(params.get('lng')),z=Number(params.get('z'));if(params.has('lat')&&params.has('lng')&&params.has('z')&&lat>=33&&lat<=39&&lng>=124&&lng<=132&&z>=7&&z<=19){map.setCenter(new naver.maps.LatLng(lat,lng));map.setZoom(z);neutralViewportChosen=true;}naver.maps.Event.addListener(map,'dragstart',()=>{neutralViewportChosen=true});neutralInitialView={token:refreshToken,view:careViewportKey()};hideLoading();setStatus('돌봄 유형을 선택해 주세요','지도를 이동해 찾을 지역을 먼저 정할 수 있습니다.');void locateUnselectedCareMap();return;}if(careListMapStarting||CareBasketShare.hasLink(location.href)||CareMapExperience.isBasketMap()){deferredInitialCareSearch=CareMapExperience.isBasketMap();/* SOFTM-LIST-MODE 날짜:20260930 : 목록에서 처음 지도로 전환할 때 조회 완료와 담은 기관 복원 순서를 단일화 *//* SOFTM-BASKET-SHARE 날짜:20260911 : 공유 목록 진입에 현재 위치 조회를 시작하지 않음 */ }else if(restored){
   const query=beginCareQuery();
   requestAnimationFrame(()=>{if(query.current())void refreshFromMap(query,{force:true});});
- }else if(initialPhotoEntry&&initialPhotoVersion===refreshToken&&activeDetail?.i===initialPhotoEntry.i){void openInitialPhotoInstitution()}else if(restoreSharedCareMap()){/* explicit, validated shared camera */}else if($('q').value.trim()||$('province').value||$('city').value){void openInitialRegionSearch()}else void useCurrentLocation(true);window.naver.maps.Event.addListener(map,'click',()=>closeDetail());window.naver.maps.Event.addListener(map,'dragstart',()=>{globalThis.CareRegionEntry?.markManual();closeDetail(false);CareMapExperience.cancelDetail();if(CareMapExperience.isBasketMap())return;beginCareQuery();clearTimeout(refreshTimer);showLoading('지도를 이동하는 중','이동이 끝나면 화면 중앙을 기준으로 기관 데이터를 확인합니다.');setStatus('지도 이동 중')});window.naver.maps.Event.addListener(map,'dragend',()=>{if(CareMapExperience.isBasketMap()||careViewportResearch?.pending())return;clearTimeout(refreshTimer);const center=map.getCenter();setBase({lat:center.lat(),lng:center.lng()},'지도 중심 기준 위치',false);skipIdleUntil=Date.now()+900;showLoading('현재 지도 데이터를 확인하는 중','화면 중앙 주변 기관을 찾고 있습니다.');refreshTimer=setTimeout(async()=>{skipIdleUntil=0;await refreshFromMap()},420)});window.naver.maps.Event.addListener(map,'idle',scheduleRefresh);bindCareViewportResearch();initCareMapFocus()} // SOFTM-MAP-FOCUS-TOGGLE 날짜:20260914 : 지도 배경 포인터는 공용 전체보기가 직접 판별하고 SDK 클릭은 상세만 닫음 // SOFTM-SEARCH-FEEDBACK 날짜:20260904 : 직접 지도 이동이 시작되면 진행 중 상세조회가 이전 화면 결과를 덮지 않도록 취소 // SOFTM-BASKET-MAP 날짜:20260904 : 비교함 지도 이동은 기관 자동검색 없이 담은 기관만 유지 // SOFTM-VIEWPORT-RESEARCH 날짜:20260909 : 두 지도의 확대·축소와 수동 재검색을 공용 처리에 연결 // SOFTM-PHOTO-SELECT 날짜:20260910 : 사진에서 선택한 기관기호를 초기 목록·상세·지도에 동일하게 적용 // SOFTM-MAP-ENTRY-LOCATION 날짜:20260930 : 유형 미선택 지도도 허용된 현재 위치에서 시작
+ }else if(initialPhotoEntry&&initialPhotoVersion===refreshToken&&activeDetail?.i===initialPhotoEntry.i){void openInitialPhotoInstitution()}else if(restoreSharedCareMap()){/* explicit, validated shared camera */}else if($('q').value.trim()||$('province').value||$('city').value){void openInitialRegionSearch()}else void useCurrentLocation(true);window.naver.maps.Event.addListener(map,'click',()=>closeDetail());window.naver.maps.Event.addListener(map,'dragstart',()=>{globalThis.CareRegionEntry?.markManual();closeDetail(false);CareMapExperience.cancelDetail();if(CareMapExperience.isBasketMap())return;beginCareQuery();clearTimeout(refreshTimer);showLoading('지도를 이동하는 중','이동이 끝나면 화면 중앙을 기준으로 기관 데이터를 확인합니다.');setStatus('지도 이동 중')});window.naver.maps.Event.addListener(map,'dragend',()=>{if(CareMapExperience.isBasketMap()||careViewportResearch?.pending())return;clearTimeout(refreshTimer);const center=map.getCenter();setBase({lat:center.lat(),lng:center.lng()},'지도 중심 기준 위치',false);skipIdleUntil=Date.now()+900;showLoading('현재 지도 데이터를 확인하는 중','화면 중앙 주변 기관을 찾고 있습니다.');refreshTimer=setTimeout(async()=>{skipIdleUntil=0;await refreshFromMap()},420)});window.naver.maps.Event.addListener(map,'idle',refreshCareRanks);window.naver.maps.Event.addListener(map,'idle',scheduleRefresh);bindCareViewportResearch();initCareMapFocus()} // SOFTM-MAP-FOCUS-TOGGLE 날짜:20260914 : 지도 배경 포인터는 공용 전체보기가 직접 판별하고 SDK 클릭은 상세만 닫음 // SOFTM-SEARCH-FEEDBACK 날짜:20260904 : 직접 지도 이동이 시작되면 진행 중 상세조회가 이전 화면 결과를 덮지 않도록 취소 // SOFTM-BASKET-MAP 날짜:20260904 : 비교함 지도 이동은 기관 자동검색 없이 담은 기관만 유지 // SOFTM-VIEWPORT-RESEARCH 날짜:20260909 : 두 지도의 확대·축소와 수동 재검색을 공용 처리에 연결 // SOFTM-PHOTO-SELECT 날짜:20260910 : 사진에서 선택한 기관기호를 초기 목록·상세·지도에 동일하게 적용 // SOFTM-MAP-ENTRY-LOCATION 날짜:20260930 : 유형 미선택 지도도 허용된 현재 위치에서 시작
 /** SOFTM-TYPE-MAP END */
 /** SOFTM-MAP-RESTORE END */
 window.initNaver=initNaver;
