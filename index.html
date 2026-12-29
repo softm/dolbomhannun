@@ -1189,7 +1189,21 @@ function ensureMarkerSelectionInList(id){
  });
 }
 let detailCloseMarkerBlockedUntil=0;
-function handleMarkerClick(id){
+// softm/hannun-map-web 0.4.61 @ 545fb80fd24ac54a7698a2135a8e769a04dae7b0 src/marker-picker.mjs
+const careRankPicker=import('./marker-picker-d0ece59a72.mjs').then(({createMarkerPicker})=>createMarkerPicker($('naverMap'),{
+ keyOf:node=>node.dataset.markerId,
+ choices(id){
+  const c=areaRows.find(row=>String(row.i)===id);
+  return c&&markers.has(c.i)?[{id:c.i,name:c.n,detail:[c.a,c.i].filter(Boolean).join(' · ')}]:[];
+ },
+ select:openCareMarker
+})).catch(()=>null);
+async function handleMarkerClick(id){
+ if(Date.now()<detailCloseMarkerBlockedUntil)return;
+ const picker=await careRankPicker;
+ if(!picker?.open(String(id)))openCareMarker(id);
+}
+function openCareMarker(id){
  if(Date.now()<detailCloseMarkerBlockedUntil)return;
  const institution=DATA.find(row=>row.i===id);
  if(!institution)return;
