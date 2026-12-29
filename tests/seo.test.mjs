@@ -13,6 +13,9 @@ test('all public URLs have unique titles, descriptions, canonical and crawlable 
   const titles=new Set(),descriptions=new Set();
   for(const url of links){
     assert.ok(url.startsWith(root),url);
+    assert.equal(new URL(url).search,'',url);
+    assert.equal(new URL(url).hash,'',url);
+    assert.notEqual(url,root+'index.html');
     const html=read(decodeURIComponent(url.slice(root.length))||'index.html');
     const head=html.split('</head>')[0];
     assert.deepEqual([...head.matchAll(/<link rel="canonical"[^>]*href="([^"]*)"/g)].map(m=>m[1]),[url],url);
