@@ -30,6 +30,9 @@ jobs:
       - name: Verify care type guide
         if: "!cancelled() && steps.setup.outcome == 'success'"
         run: node tests/type-guide-browser.cjs
+      - name: Verify static regional navigation without JavaScript
+        if: "!cancelled() && steps.setup.outcome == 'success'"
+        run: node tests/seo-region-browser.cjs
       - name: Verify match workspace requests (PC and mobile)
         if: "!cancelled() && steps.setup.outcome == 'success'"
         run: node tests/workspace-browser.cjs

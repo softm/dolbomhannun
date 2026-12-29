@@ -22,6 +22,17 @@ jobs:
           ref: ad9be2897676582795e17fee5d1a9654a707e672
           path: .seo-geo
           persist-credentials: false
+      - name: Read regional source lock
+        id: regions
+        run: echo "commit=$(node -p "require('./regional-seo-source.json').commit")" >> "$GITHUB_OUTPUT"
+      - name: Check out generated regional source
+        uses: actions/checkout@v4
+        with:
+          repository: softm/homecare-nationwide-care-services-map
+          ref: ${{ steps.regions.outputs.commit }}
+          path: .care-source
+          sparse-checkout: regions
+          persist-credentials: false
       - name: Print regenerated shell for review
         run: |
           node scripts/build-member-shell.mjs
