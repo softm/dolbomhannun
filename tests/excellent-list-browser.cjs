@@ -132,7 +132,18 @@ async function checkSwitches(page,host){
   await save.click();
   assert.equal(await save.getAttribute('aria-pressed'),'false');
   await page.locator(mobile?'[data-sheet="filter"]':'.care-mobile-filter-toggle').click();
+  const appliedCount=await list.count();
+  const before=page.url();
   await page.locator('#resetFilters').click();
+  assert.equal(await list.count(),appliedCount);
+  assert.equal(page.url(),before);
+  await page.locator('#closeFilters').click();
+  assert.equal(page.url(),before);
+  await page.locator(mobile?'[data-sheet="filter"]':'.care-mobile-filter-toggle').click();
+  await page.locator('#resetFilters').click();
+  await page.locator('#applyFilters').click();
+  assert.equal(await page.locator('#detailFilters').isVisible(),false);
+  assert.equal(await page.locator('#sort').inputValue(),'score');
   assert.equal(await list.count(),24);
   if(mobile){
    await page.goto(origin+'/index.html?type=facility&mode=map&excellent=1&p=경기도');

@@ -283,7 +283,7 @@ body.care-map-page :is(#splitMapType,[data-focus="layers"],[data-mobile-focus="l
 <!-- SOFTM-KEY 날짜:20261121 : 운영정보·상담 확인 공통 스타일 -->
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-service-facts.css?v=20261121-facts1">
 <link rel="preload" as="style" data-hannun-style onload="this.onload=null;this.rel='stylesheet'" href="care-basket-tray.css?v=20261219-detail-tray1">
-<script defer src="care-mobile-search-sheet.js?v=20261229-region2"></script>
+<script defer src="care-mobile-search-sheet.js?v=20261230-filter064"></script>
 <link rel="stylesheet" href="care-detail-content.css?v=20261213-cost-blue1">
 <link rel="stylesheet" href="care-list-desktop.css?v=20261213-grade-layout1">
 <link rel="stylesheet" href="care-list-summary.css?v=20261223-metric-popup1">
@@ -342,6 +342,19 @@ mountDiscoveryControls(document,{search:'#searchBtn',filter:'button[aria-label="
  }
  body.care-mobile-filters-open .filters .care-conditions-footer #searchBtn{display:block!important;width:100%;min-height:46px;margin:0}
 }
+body.stitch-desktop.care-map-page[data-care-mode].care-mobile-filters-open .filters[data-hn-filter-shell]{
+ transform:none!important;translate:none!important;inset:0!important;margin:auto!important;
+ max-height:90dvh!important;width:min(460px,calc(100vw - 32px))!important
+}
+@media(max-width:1000px){
+ body.stitch-desktop.care-map-page[data-care-mode].care-mobile-filters-open .filters[data-hn-filter-shell]{
+  width:min(560px,100%)!important;margin:auto auto 0!important;max-height:calc(100dvh - 12px)!important
+ }
+}
+body.stitch-desktop.care-map-page.care-mobile-filters-open .filters .filter-grid,
+body.stitch-desktop.care-map-page.care-mobile-filters-open .filters .care-search-heading{display:none!important}
+body.stitch-desktop.care-map-page.care-mobile-filters-open .filters .care-conditions-footer{display:flex!important;gap:10px}
+body.stitch-desktop.care-map-page.care-mobile-filters-open .filters .care-conditions-footer #searchBtn{flex:2;width:auto}
 </style></head>
 <body class="stitch-desktop care-map-page care-region-pending" data-care-workspace="search" data-care-view="list">
 <script>
@@ -438,7 +451,7 @@ if (directMatchType) {
 <script type="module" src="institution-content.js?v=20261220-admin-public1"></script>
 <!-- SOFTM-INSTITUTION-CONTENT END -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
-<script src="advanced-search.js?v=20261229-data-origin1"></script><!-- SOFTM-FACILITY-SEARCH-FILTERS 날짜:20261205 : 평가·인력·프로그램·입소현황 조건과 압축 인덱스 연결 -->
+<script src="advanced-search.js?v=20261230-filter064"></script><!-- SOFTM-FACILITY-SEARCH-FILTERS 날짜:20261205 : 평가·인력·프로그램·입소현황 조건과 압축 인덱스 연결 -->
 <script src="care-facility-badges.js?v=20261213-summary-unified1"></script><!-- SOFTM-DETAIL-BADGE-UNIFY 날짜:20261206 : 팝업과 전체 상세가 같은 유형·특화 뱃지 이름을 사용 -->
 <!-- SOFTM-MAP-EXPERIENCE START 날짜:20260904 : 공식 수가 계산과 세션 비교함을 같은 공용 모듈로 연결 -->
 <script src="care-cost-rates.js?v=20261121-personal-cost1"></script>
