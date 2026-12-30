@@ -7,8 +7,8 @@ import {createHash} from 'node:crypto'
 import {strict as assert} from 'node:assert'
 
 const repo='softm/hannun-map-web'
-const commit='9faae1c38eb21149a237816b32abb4ce4b6a4041'
-const version='0.4.67'
+const commit='6c3874c619f65b85467a629a26d29d4c76d600f3'
+const version='0.4.68'
 const root=resolve(process.argv[2]),esbuild=resolve(process.argv[3])
 const dir=new URL('../new/',import.meta.url)
 const sha=b=>createHash('sha256').update(b).digest('hex')
@@ -21,6 +21,13 @@ assert.equal(git('status','--porcelain','--','src',manifest),'')
 const {files}=JSON.parse(read(manifest))
 for(const [path,info] of Object.entries(files))assert.equal(sha(read(path)),info.sha256,path)
 const input=[
+  "export {mountHannunFilter} from './src/required-filter.mjs'",
+  "export {createMapShareUrl,readMapShareUrl} from './src/session.mjs'",
+  "export {shareCollectionLink,createCollectionShareUrl,readCollectionShareUrl} from './src/collection-share.mjs'",
+  "export {createPlaceSearch,mountSearchTools} from './src/discovery-tools.mjs'",
+  "export {readSearchArea,writeSearchArea} from './src/discovery-rail.mjs'",
+  "export {openMapReport} from './src/report.mjs'",
+  "export {mountVisitPlanner,createNaverVisitOverlay} from './src/visit-route.mjs'",
   "export {mountEntityResults} from './src/entity.mjs'",
   "export {renderComparisonTable} from './src/comparison-workspace.mjs'",
   "export {loadNaverSdk} from './src/sdk.mjs'",

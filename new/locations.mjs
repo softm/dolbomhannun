@@ -1,8 +1,8 @@
-import {createNaverAdapter,createViewportResearch,loadNaverSdk,contains,planMarkers,diffMarkers,gridCluster,box} from './map-0.4.67.mjs'
+import {createNaverAdapter,createViewportResearch,loadNaverSdk,contains,planMarkers,diffMarkers,gridCluster,box,createNaverVisitOverlay} from './map-0.4.68.mjs'
 import {resolveCoordinates} from '../care-analysis-data.js'
-import {key} from './model.mjs'
+import {key} from './model.mjs?v=0.4.68'
 
-export function mountLocations({host,status,here,research,choose,onArea,onOrigin,notify,onPoints}){
+export function mountLocations({host,status,here,research,choose,onArea,onOrigin,notify,onPoints,initialView,onReady}){
   let adapter,maps,generation=0,items=[],selected=null,prior=new Map(),ready=false
   const points=new Map(),cluster=gridCluster(48,17)
   const grouped=document.getElementById('grouped')
@@ -20,7 +20,29 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
     }
     grouped.showModal()
   }
-  let authFailed=false
+  const layers=document.getElementById('layers'),fitButton=document.getElementById('fit'),clear=document.getElementById('endRoute')
+  let overlay,authFailed=false
+  function endRoute(){
+    if(clear.hidden)return
+    overlay?.clear();clear.hidden=true;paint()
+  }
+  clear.onclick=endRoute
+  function route(plan){
+    if(!ready)return
+    overlay??=createNaverVisitOverlay({maps,map:adapter.instance})
+    if(!overlay.draw(plan))return notify('방문 경로를 표시할 수 없습니다.')
+    clear.hidden=false
+    paint()
+    const first=new maps.LatLng(plan.path[0].lat,plan.path[0].lng)
+    const bounds=new maps.LatLngBounds(first,first)
+    for(const p of plan.path)bounds.extend(new maps.LatLng(p.lat,p.lng))
+    adapter.instance.fitBounds(bounds,{top:65,bottom:35,left:62,right:62})
+  }
+  function center(p){
+    if(!ready||!p){notify('기관 위치를 확인 중입니다.');return false}
+    adapter.setView({center:p,zoom:16})
+    return true
+  }
   function regionCenter(){
     const p=document.getElementById('province'),c=document.getElementById('city')
     const box=MapViewportSearch.regionBounds(p.options.length?p.value:'경기도',c.options.length?c.value:'광명시')
@@ -55,9 +77,9 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
   }
   function paint(){
     if(!ready)return
-    const visible=items.filter(r=>point(r)).map(r=>({id:key(r),name:r.n,point:point(r),grade:r.g}))
+    const visible=clear.hidden?items.filter(r=>point(r)).map(r=>({id:key(r),name:r.n,point:point(r),grade:r.g})):[]
     const view=adapter.view(),project=p=>adapter.project(p)
-    const obstacles=[box(0,0,view.width,60),box(0,view.height-72,view.width,72),box(0,0,44,view.height)]
+    const obstacles=[box(0,0,view.width,60),box(0,view.height-72,view.width,72),box(0,0,56,view.height),box(view.width-56,0,56,view.height)]
     const grades=new Map()
     for(const r of visible){
       const {x,y}=project(r.point)
@@ -75,7 +97,12 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
     if(found.length===1)adapter.setView({center:found[0],zoom:16})
     else adapter.fitBounds(found)
   }
+  async function resolveRows(rows){
+    return resolveCoordinates(rows,{cachedCoord:point,geocode:r=>NaverGeocoder.geocodeAddress(r.a),
+      saveCoord:(r,p)=>points.set(r.i,p)})
+  }
   async function locate(rows,fit=true){
+    endRoute()
     items=rows
     const run=++generation
     if(!ready)return
@@ -102,12 +129,13 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
       if(current()&&error.name!=='AbortError')status.textContent='위치를 확인할 수 없습니다.'
     }
   }
-  async function inBounds(rows){
-    const run=++generation
-    const bounds=adapter.instance.getBounds(),limits=adapter.view().bounds
+  async function inBounds(rows,limits){
+    if(!ready||!limits)return null
+    const bounds={getSW:()=>new maps.LatLng(limits.south,limits.west),getNE:()=>new maps.LatLng(limits.north,limits.east)}
     const candidates=MapViewportSearch.select(rows,bounds,point).candidates
     if(candidates.length>100){notify('지도에 후보가 많습니다. 지도를 확대해 주세요.');return null}
     status.removeAttribute('data-ready')
+    const run=++generation
     status.textContent='지도 영역 안의 기관을 확인하고 있습니다.'
     try{
       await resolveCoordinates(candidates,{cachedCoord:point,geocode:r=>NaverGeocoder.geocodeAddress(r.a),
@@ -134,9 +162,9 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
     ready=false;generation++
     status.removeAttribute('data-ready')
     status.textContent='네이버 지도를 불러오지 못했습니다. 목록 검색은 이용할 수 있습니다.'
-    here.disabled=true;research.hidden=true
+    here.disabled=layers.disabled=fitButton.disabled=true;research.hidden=true
   }
-  const viewport=createViewportResearch({enabled:()=>ready&&!selected,prepare:()=>{},search:onArea})
+  const viewport=createViewportResearch({enabled:()=>ready&&!selected&&clear.hidden,prepare:()=>{},search:onArea})
   async function boot(){
     here.disabled=true
     window.navermap_authFailure=()=>{authFailed=true;fail()}
@@ -159,7 +187,16 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
             onOrigin(origin)
           },()=>notify('현재 위치를 확인할 수 없습니다.'),{timeout:10000})
         }
-        void locate(items)
+        function layer(value){
+          adapter.setMapType(value)
+          layers.setAttribute('aria-pressed',String(adapter.getMapType()==='hybrid'))
+        }
+        layers.disabled=fitButton.disabled=false
+        layers.onclick=()=>layer(adapter.getMapType()==='hybrid'?'normal':'hybrid')
+        fitButton.onclick=()=>fitPoints(items.map(point).filter(Boolean))
+        if(initialView?.mapType)layer(initialView.mapType)
+        if(initialView?.center)adapter.setView(initialView)
+        if(!onReady())void locate(items,!initialView?.center)
       }
       adapter.on('tiles',activate)
       await adapter.ready
@@ -167,7 +204,8 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
     }catch{fail()}
   }
   void boot()
-  return {locate,inBounds,select,point,resize:fit=>{
+  return {locate,inBounds,select,point,center,route,resolveRows,
+    view:()=>ready?{...adapter.view(),mapType:adapter.getMapType()}:null,resize:fit=>{
     adapter?.resize()
     if(ready&&fit)fitPoints(items.map(point).filter(Boolean))
     paint()
