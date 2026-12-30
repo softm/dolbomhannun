@@ -1,11 +1,14 @@
-import {mountSavedImport,collectionStorage} from './saved.mjs?v=1'
+import {matchDialog} from '../care-match-dialog.js'
+import {mountCareAccountMenu} from '../care-account-menu.mjs'
+import {openConsultation} from '../care-consultation-request.mjs?v=20261228-scroll'
+import {mountSavedImport,collectionStorage} from './saved.mjs?v=20261231'
 import {mountEntityResults,renderComparisonTable,mapIcon,navigationLinks,mountMapListHeader,distance,
   mountHannunFilter,mountSearchTools,createPlaceSearch,createMapShareUrl,readMapShareUrl,
   readSearchArea,writeSearchArea,readCollectionShareUrl,openMapReport,mountVisitPlanner} from './map-0.4.68.mjs'
-import {filterFields,readFilters,advancedState,matchesCare,types,label,hospital,residential,canCompareStaff} from './profile.mjs?v=0.4.68'
-import {command,showTool,sendLink,shareRows,detailTools,comparisonFields,excel} from './tools.mjs?v=0.4.68-counts'
-import {type,code,key,describe,remainingPlaces,indexedPlaces,readCovers,readDetails} from './model.mjs?v=0.4.68-counts'
-import {mountLocations} from './locations.mjs?v=0.4.68-counts'
+import {importSearch,filterFields,readFilters,advancedState,matchesCare,types,label,hospital,residential,canCompareStaff} from './profile.mjs?v=20261231'
+import {command,showTool,sendLink,shareRows,detailTools,comparisonFields,excel} from './tools.mjs?v=20261231'
+import {type,code,key,describe,remainingPlaces,indexedPlaces,readCovers,readDetails} from './model.mjs?v=20261231'
+import {mountLocations} from './locations.mjs?v=20261231'
 
 // A previously installed root worker may fall back to the old home page on offline navigation.
 // Keep the preview shell under its own path, without search terms, coordinates or member data.
@@ -16,7 +19,8 @@ const province=$('province'),city=$('city'),query=$('query'),sort=$('sort'),root
 const switches=[$('vacant'),$('excellent'),$('hasPhoto')],mobile=matchMedia('(max-width:880px)')
 const params=new URLSearchParams(location.search)
 const fields=filterFields()
-const sharing={includeCenter:true,filterKeys:['p','c','q','sort','area','vacant','excellent','hasPhoto',...fields.map(f=>f.key)]}
+importSearch(params,fields)
+const sharing={includeCenter:true,filterKeys:['listView','p','c','q','sort','area','vacant','excellent','hasPhoto',...fields.map(f=>f.key)]}
 const shared=readMapShareUrl(location.href,sharing)
 if(shared)for(const [k,v] of Object.entries(shared.filters||{}))params.set(k,v)
 let pendingArea=readSearchArea(params.get('area')),region={},isolated=null,privateOrigin=false
@@ -24,7 +28,7 @@ const byKey=new Map(),cache=new Map(),pageSize=20
 let all=[],matches=[],limit=pageSize,origin,filters=readFilters(params,fields),sourceDate='',features=CareAdvancedSearch.createMatcher(null,type),covers={},vacancies,occupancy
 let indexData,facilityIndex,coverReady=false,sharedView=shared
 let priorSearch=null,savedSubset=false
-let area=null,operation=0,timer,started=false
+let area=null,operation=0,timer,started=false,nearby=null
 function notify(text){
   clearTimeout(timer)
   $('toast').hidden=false;$('toast').textContent=text
@@ -69,7 +73,7 @@ function counts(){
   $('compared').querySelector('b').textContent=compared.size
 }
 let states=new Map(),stateRevision=0
-// Look up only the viewer's status. Submission, history and reapplication stay on the existing institution page.
+// Reuse the member and guest history used by the request form.
 async function syncConsultations(){
   if(hospital||location.origin!=='https://dolbomhannun.kr'||document.hidden)return
   const revision=++stateRevision
@@ -92,11 +96,15 @@ function actions(r,tel,point,retry){
   const label=state==='상담완료'?'재상담':state||'상담'
   const go=()=>window.open(navigationLinks({name:r.n,address:r.a,point}).web,'_blank','noopener')
   const consult=()=>{
-    const dialog=$('consult')
-    dialog.querySelector('p').textContent=[r.n,state].filter(Boolean).join(' · ')
-    dialog.querySelector('a').textContent='기관 상세에서 '+(state&&state!=='상담완료'?'상담 내역 보기':label+'하기')
-    dialog.querySelector('a').href='../care-facility.html?'+new URLSearchParams({type,id:r.i,service:code(r)})
+    if(state&&state!=='상담완료'){
+      location.assign('./care-mypage.html?tab=records#consult='+encodeURIComponent(type+':'+r.i))
+      return
+    }
+    const dialog=openConsultation(r,type,undefined,state==='상담완료')
+    if(!dialog)return
+    dialog.id='institutionConsultation'
     showTool(dialog)
+    dialog.addEventListener('close',syncConsultations,{once:true})
   }
   return [
     {id:'official',label:'심평원',visible:hospital,icon:'external',run:()=>window.open('https://www.hira.or.kr/ra/hosp/hospInfoAjax.do?ykiho='+encodeURIComponent(r.i),'_blank','noopener')},
@@ -146,7 +154,7 @@ const results=mountEntityResults({
   }
 })
 const locations=mountLocations({host:$('map'),here:$('here'),research:$('research'),status:$('mapStatus'),notify,
-  initialView:shared,onReady:restoreArea,
+  initialView:shared,onReady:()=>restoreArea()||showNearby(),
   choose:k=>{results.open(k)},onArea:()=>searchArea(),onOrigin:p=>{
     privateOrigin=true;isolated=null;region={}
     origin=p;sort.value='distance';province.value='';cities();query.value='';void searchArea()
@@ -238,6 +246,11 @@ function search(fit=true,areaRows=null,restore=null){
   matches=values.sort((a,b)=>{
     if(order==='distance')return km(a)-km(b)||name(a,b)
     if(order==='name')return name(a,b)
+    if(order==='accuracy')return CareResultSort.relevance(b,region.q)-CareResultSort.relevance(a,region.q)||name(a,b)
+    if(order==='streak'||order==='years'){
+      const metric=order==='streak'?CareFiveA.streak:CareFiveA.count
+      return metric(b)-metric(a)||name(a,b)
+    }
     if(order==='date')return (b.d||'').localeCompare(a.d||'')||name(a,b)
     const field=order==='score'?'es':'z'
     return (b[field]??-1)-(a[field]??-1)||name(a,b)
@@ -259,6 +272,23 @@ function restoreArea(){
   if(!started||!pendingArea||!locations.view())return false
   const bounds=pendingArea;pendingArea=null
   void searchArea(bounds)
+  return true
+}
+function showNearby(){
+  if(!nearby||!locations.view())return false
+  const target=nearby,run=operation
+  nearby=null
+  void locations.resolveRows([target]).then(()=>{
+    if(run!==operation||results.selected)return
+    const point=locations.point(target)
+    if(!point)return notify('위치를 확인하지 못해 해당 지역의 목록을 표시합니다.')
+    setMapMode(true,false)
+    requestAnimationFrame(()=>{
+      if(run!==operation||results.selected)return
+      locations.center(point)
+      void searchArea()
+    })
+  }).catch(()=>notify('주변 기관을 불러오지 못했습니다.'))
   return true
 }
 function applyRegion(){region={p:province.value,c:city.value,q:query.value.trim()}}
@@ -394,7 +424,7 @@ $('share').onclick=()=>{
     try{shareRows(all.filter(r=>isolated.has(key(r))),'favorites')}catch(e){notify(e.message)}
     return
   }
-  const state={...region,sort:sort.value==='distance'?(hospital?'name':'score'):sort.value}
+  const state={...region,listView:root.dataset.listView,sort:sort.value==='distance'?(hospital?'name':'score'):sort.value}
   for(const f of fields)if(filters[f.key]?.length)state[f.key]=String(filters[f.key])
   for(const b of switches)if(active(b))state[b.id]='1'
   if(area&&!privateOrigin){
@@ -415,7 +445,30 @@ function initTypes(){
     $('menuPanel').showModal()
     $('menuPanel').scrollTop=0
   }
-  $('original').href=$('legacy').href='../?type='+type
+  window.careLoginReturnPath=()=>new URL('index.html',location.href).pathname+'?'+new URLSearchParams({type,p:region.p||'',c:region.c||'',q:query.value})
+  mountCareAccountMenu()
+  const style=$('listView')
+  if(['cards','rows','compact'].includes(params.get('listView')))style.value=params.get('listView')
+  style.onchange=()=>{root.dataset.listView=style.value}
+  style.onchange()
+  for(const a of document.querySelectorAll('a[href^="./care-"]')){
+    const url=new URL(a.href)
+    url.searchParams.set('type',type)
+    a.href=url.href
+  }
+  const match=matchDialog(type)
+  for(const a of document.querySelectorAll('.care-match-start'))a.onclick=e=>{
+    e.preventDefault();$('menuPanel').close();match.open()
+  }
+  for(const a of document.querySelectorAll('[data-excellent]')){
+    a.href='./?type='+(hospital?'facility':type)+'&excellent=1'
+    if(!hospital)a.onclick=e=>{
+      e.preventDefault();$('menuPanel').close()
+      if(isolated)$('unrestrict').click()
+      $('excellent').setAttribute('aria-pressed','true')
+      search()
+    }
+  }
   for(const [id,name] of Object.entries(types)){
     const a=document.createElement('a')
     a.textContent=name
@@ -431,7 +484,7 @@ function initTypes(){
   }
   if(!residential){sort.querySelector('[value=size]').remove();$('vacant').hidden=true}
   if(hospital){
-    sort.querySelector('[value=score]').remove()
+    for(const value of ['score','streak','years'])sort.querySelector('[value='+value+']').remove()
     sort.querySelector('[value=date]').textContent='최근 개설순'
     $('excellent').hidden=$('hasPhoto').hidden=true
   }
@@ -450,9 +503,8 @@ async function start(){
   counts()
   const recent=CareRegionEntry.read(all)
   const full=params.has('q')||params.has('p')||params.has('c')
-  const local=all.some(r=>r.p==='경기도'&&r.c==='광명시')
-  choices(province,'전국 시·도',all.map(r=>r.p),full?params.get('p'):recent?.province||(local?'경기도':''))
-  cities(full?params.get('c'):recent?.city||(local?'광명시':''))
+  choices(province,'전국 시·도',all.map(r=>r.p),full?params.get('p'):recent?.province||'')
+  cities(full?params.get('c'):recent?.city||'')
   query.value=(params.get('q')||'').slice(0,100);applyRegion()
   function refresh(){
     features=CareAdvancedSearch.createMatcher(indexData,type,facilityIndex)
@@ -481,16 +533,27 @@ async function start(){
     throw Error('공유 조건 자료를 확인하지 못했습니다.')
   for(const b of switches)if(!b.hidden&&!b.disabled&&params.get(b.id)==='1')b.setAttribute('aria-pressed','true')
   const selection=readCollectionShareUrl(location.href,{site:'care-'+type,validIds:new Set(byKey.keys())})
-  const target=all.find(r=>r.i===params.get('institution'))
+  const id=params.get('institution')
+  const target=id&&all.find(r=>String(r.i)===id)
+  const rows=CareBasketShare.hasLink(location.href)?new Map(all.map(r=>[String(r.i),key(r)])):null
+  const basket=rows&&CareBasketShare.readLink(location.href,type,rows)
   started=true;$('share').disabled=false
   if(selection?.ids?.length)subset(selection.ids,'공유받은 기관 '+selection.ids.length+'곳')
-  else if(target){
+  else if(basket?.ids?.length){
+    subset(basket.ids.map(id=>rows.get(id)),'공유받은 기관 '+basket.ids.length+'곳')
+    if(basket.missing)notify('확인할 수 없는 기관 '+basket.missing+'곳을 제외했습니다.')
+  }else if(target&&params.get('browse')==='nearby'){
+    search(false)
+    nearby=target
+    showNearby()
+  }else if(target){
     subset([key(target)],'공유받은 기관')
     results.open(key(target))
   }else{
-    if(selection||params.has('institution'))notify('공유한 기관을 확인할 수 없습니다.')
-    if(shared?.mode==='map')setMapMode(true,false)
+    if(selection||basket||params.has('institution'))notify('공유한 기관을 확인할 수 없습니다.')
+    if((shared?.mode||params.get('mode'))==='map')setMapMode(true,false)
     if(!restoreArea())search(!shared?.center)
+    if(params.get('workspace')==='saved'||location.hash==='#careSavedPanel')await savedAccess.open()
   }
 }
 start().catch(error=>{

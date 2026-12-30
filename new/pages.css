@@ -1,0 +1,12 @@
+/* /new/ shares the member forms, saved workspace and data modules with the main site. */
+html:root { --new-ink: #203450; --new-accent: #205dd0; }
+html body.hc-page { color: var(--new-ink); background: #f5f8ff; }
+body.hc-page .hc-header { background: #fff; border-bottom: 1px solid #dfe8f6; }
+body.hc-page :is(.hc-brand,.hc-nav [aria-current=page]) { color: var(--new-accent); }
+body.hc-page :is(main,section,article,aside,form) { min-width: 0; }
+body.hc-page :focus-visible { outline: 3px solid var(--new-accent); outline-offset: 2px; }
+@media(max-width: 420px) {
+  body.hc-page .hc-header { flex-wrap: wrap; gap: 6px; }
+  body.hc-page .hc-nav { max-width: 100%; overflow-x: auto; }
+  body.hc-page :is(input,select,textarea) { max-width: 100%; min-width: 0; }
+}

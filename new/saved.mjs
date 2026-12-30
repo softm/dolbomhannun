@@ -1,7 +1,7 @@
 // The old workspace is a read-only source. Only this preview's keys are writable.
 import {api,refreshSession,isAdminPreviewWindow} from '../care-member-api.mjs'
 import {TYPES,readSavedBaskets} from '../care-workspace.mjs?v=read-only-1'
-import {types,type,code} from './profile.mjs?v=0.4.68'
+import {types,type,code} from './profile.mjs?v=20261231'
 
 export function collectionStorage(owner,category,kind){
   if(owner===undefined)throw Error('로그인 상태를 확인한 뒤 다시 시도해 주세요.')

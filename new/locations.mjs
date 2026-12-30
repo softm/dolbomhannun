@@ -1,6 +1,6 @@
 import {createNaverAdapter,createViewportResearch,loadNaverSdk,contains,planMarkers,diffMarkers,gridCluster,box,createNaverVisitOverlay} from './map-0.4.68.mjs'
 import {resolveCoordinates} from '../care-analysis-data.js'
-import {key} from './model.mjs?v=0.4.68-counts'
+import {key} from './model.mjs?v=20261231'
 
 export function mountLocations({host,status,here,research,choose,onArea,onOrigin,notify,onPoints,initialView,onReady}){
   let adapter,maps,generation=0,items=[],selected=null,prior=new Map(),ready=false
@@ -45,7 +45,7 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
   }
   function regionCenter(){
     const p=document.getElementById('province'),c=document.getElementById('city')
-    const box=MapViewportSearch.regionBounds(p.options.length?p.value:'경기도',c.options.length?c.value:'광명시')
+    const box=MapViewportSearch.regionBounds(p.value||'',c.value||'')
     return box?{lat:(box[1]+box[3])/2,lng:(box[0]+box[2])/2}:{lat:37.5663,lng:126.9779}
   }
   function point(r){
@@ -63,7 +63,8 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
   function icon(g){
     const pin=document.createElement('div')
     pin.className='pin'+(g.selected?' active':'')+(g.ids.length>1?' group':'')
-    pin.title=g.name
+    if(g.ids.length===1&&g.excellent)pin.classList.add('excellent')
+    pin.title=g.excellent?'장기우수 · '+g.name:g.name
     pin.textContent=g.ids.length>1?g.ids.length:g.grade||'•'
     if(g.label){
       const text=document.createElement('span')
@@ -77,18 +78,22 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
   }
   function paint(){
     if(!ready)return
-    const visible=clear.hidden?items.filter(r=>point(r)).map(r=>({id:key(r),name:r.n,point:point(r),grade:r.g})):[]
+    const visible=clear.hidden?items.filter(r=>point(r)).map(r=>({id:key(r),name:r.n,point:point(r),grade:r.g,excellent:CareFiveA.count(r)>=5})):[]
     const view=adapter.view(),project=p=>adapter.project(p)
     const obstacles=[box(0,0,view.width,60),box(0,view.height-72,view.width,72),box(0,0,56,view.height),box(view.width-56,0,56,view.height)]
     const grades=new Map()
     for(const r of visible){
       const {x,y}=project(r.point)
       obstacles.push(box(x-12,y-12,24,24))
-      grades.set(r.id,r.grade)
+      grades.set(r.id,r)
     }
     const {groups}=planMarkers(visible,view,selected,prior,{project,cluster,obstacles,
       measure:(_,p)=>[box(p.left-54,p.top-38,128,28)]})
-    for(const g of groups.values())g.grade=grades.get(g.ids[0])
+    for(const g of groups.values()){
+      const row=grades.get(g.ids[0])
+      g.grade=row?.grade
+      g.excellent=g.ids.length===1&&row?.excellent
+    }
     adapter.patch(diffMarkers(prior,groups))
     prior=groups
   }
