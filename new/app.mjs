@@ -2,9 +2,9 @@ import {mountEntityResults,renderComparisonTable,mapIcon,navigationLinks,mountMa
   mountHannunFilter,mountSearchTools,createPlaceSearch,createMapShareUrl,readMapShareUrl,
   readSearchArea,writeSearchArea,readCollectionShareUrl,openMapReport,mountVisitPlanner} from './map-0.4.68.mjs'
 import {filterFields,readFilters,advancedState,matchesCare,types,label,hospital,residential,canCompareStaff} from './profile.mjs?v=0.4.68'
-import {command,showTool,sendLink,shareRows,detailTools,comparisonFields,excel} from './tools.mjs?v=0.4.68-places1'
-import {type,code,key,describe,remainingPlaces,readCovers,readDetails} from './model.mjs?v=0.4.68-places1'
-import {mountLocations} from './locations.mjs?v=0.4.68'
+import {command,showTool,sendLink,shareRows,detailTools,comparisonFields,excel} from './tools.mjs?v=0.4.68-counts'
+import {type,code,key,describe,remainingPlaces,readCovers,readDetails} from './model.mjs?v=0.4.68-counts'
+import {mountLocations} from './locations.mjs?v=0.4.68-counts'
 
 // A previously installed root worker may fall back to the old home page on offline navigation.
 // Keep the preview shell under its own path, without search terms, coordinates or member data.
@@ -20,7 +20,7 @@ const shared=readMapShareUrl(location.href,sharing)
 if(shared)for(const [k,v] of Object.entries(shared.filters||{}))params.set(k,v)
 let pendingArea=readSearchArea(params.get('area')),region={},isolated=null,privateOrigin=false
 const byKey=new Map(),cache=new Map(),pageSize=20
-let all=[],matches=[],limit=pageSize,origin,filters=readFilters(params,fields),sourceDate='',features=CareAdvancedSearch.createMatcher(null,type),covers={},vacancies
+let all=[],matches=[],limit=pageSize,origin,filters=readFilters(params,fields),sourceDate='',features=CareAdvancedSearch.createMatcher(null,type),covers={},vacancies,occupancy
 let indexData,facilityIndex,coverReady=false,sharedView=shared
 let priorSearch=null
 let area=null,operation=0,timer,started=false
@@ -105,7 +105,7 @@ function model(r){
   const details=cache.get(key(r)),consultation=states.get(type+':'+r.i)
   const tools=detailTools(r,{details,notify,position:positions.get(r.i)??-1,total:matches.length,
     navigate:delta=>navigate(r,delta),showPoint:()=>showPoint(r),sourceDate})
-  return describe(r,{...tools,consultation,vacancy:available(r),index:features,cover:covers[r.i],details:cache.get(key(r)),point:locations.point(r),
+  return describe(r,{...tools,consultation,occupancy,vacancy:available(r),index:features,cover:covers[r.i],details:cache.get(key(r)),point:locations.point(r),
     originDistance:Number.isFinite(d)?(d>=1?d.toFixed(1)+'km':Math.round(d*1000)+'m'):'',sourceDate,actions})
 }
 function syncPanel(){root.inert=mobile.matches&&!!results.selected}
@@ -297,13 +297,14 @@ const planner=mountVisitPlanner(document,{getOrigin:()=>origin,limit:3,onDraw:pl
 function showSaved(kind){
   const dialog=$('saved'),host=$('savedList'),compare=kind==='compared',bar=$('savedActions')
   const title=compare?'비교함':'즐겨찾기'
+  dialog.dataset.kind=kind
   $('savedTitle').textContent=title
   const set=compare?compared:favorite
   const rows=[...set].map(k=>byKey.get(k)).filter(Boolean)
   const items=rows.map(r=>({...model(r),name:r.n,id:key(r)}))
   const fields=comparisonFields(items)
   bar.replaceChildren()
-  $('savedNote').textContent=items.length?label+' · 이 브라우저의 새 화면에만 저장됩니다. 현원은 상세 확인 후 표시됩니다.':''
+  $('savedNote').textContent=items.length?label+' · 이 브라우저의 새 화면에만 저장됩니다.':''
   if(items.length){
     command(bar,'지도 보기',()=>{dialog.close();subset(set,title,true)},'map')
     command(bar,'공유',()=>{
@@ -443,7 +444,9 @@ async function start(){
     }).catch(()=>notify('시설 상세 조건을 불러오지 못했습니다.')))
     if(residential)tasks.push(NhisStaticData.vacancies().then(data=>{
       if(data.schemaVersion!==1||!data.vacant)throw Error()
+      occupancy=data.occupancy
       vacancies=data.vacant;$('vacant').disabled=false;refresh()
+      if($('saved').open)showSaved($('saved').dataset.kind)
     }).catch(()=>notify('남은자리 자료를 불러오지 못했습니다.')))
   }
   if(!conditionsReady(filters)||params.get('vacant')||params.get('hasPhoto'))await Promise.all(tasks)

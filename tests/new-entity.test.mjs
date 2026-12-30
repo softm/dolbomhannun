@@ -6,7 +6,7 @@ import {capacity,remainingPlaces,key,describe,photoModel,readDetails} from '../n
 
 const row={i:'30000000001',t:'B03',n:'예시 센터',a:'예시 주소',g:'A',ey:2023,es:96,z:20}
 const snapshot=(male,female)=>({capacity:{capacity:18,current:{male,female}}})
-const details={document:{institutionId:row.i},detail:{serviceCode:'B03',sections:snapshot(0,5)}}
+const details={document:{institutionId:row.i},detail:{serviceCode:'B03',collectedAt:'2026-11-01T03:00:00Z',sections:snapshot(0,5)}}
 const read=name=>readFileSync(new URL('../new/'+name,import.meta.url))
 test('new route pins its two opt-in assets and stays outside the member shell',()=>{
   const lock=JSON.parse(read('map.lock.json'))

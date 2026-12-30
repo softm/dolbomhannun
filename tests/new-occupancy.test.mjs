@@ -1,0 +1,52 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {verifiedOccupancy} from '../new/occupancy.mjs'
+import {describe} from '../new/model.mjs'
+import {comparisonFields} from '../new/tools.mjs'
+
+const row={i:'30000000001',t:'C03',n:'예시 센터',a:'예시 주소',z:30}
+const index=(value,day='2026-12-29')=>({[row.i+':C03']:[value,day]})
+const detail=(male,female,stamp='2026-12-29T15:01:00Z')=>({
+  document:{institutionId:row.i},
+  detail:{serviceCode:'C03',collectedAt:stamp,sections:{capacity:{current:{male,female}}}}
+})
+test('missing or malformed index entries do not imply headcount, even if vacancy is known',t=>{
+  globalThis.CareFiveA={count:()=>0}
+  t.after(()=>delete globalThis.CareFiveA)
+  for(const occupancy of [undefined,{},index('0'),index(null),index(false),index(-1),index(1.2),
+    index(7,'2026-02-29'),index(5,''),index(9,null),{[row.i+':B03']:[0,'2026-12-29']}]){
+    const metric=describe(row,{occupancy,vacancy:2,actions:()=>[]}).metrics[2]
+    assert.equal(metric.display,'미확인')
+    assert.equal(metric.raw,null)
+    assert.equal(metric.collectedOn,undefined)
+  }
+  assert.deepEqual(verifiedOccupancy({...row,z:null},index(0)),{value:0,day:'2026-12-29'})
+})
+test('only a matched, fully reported, dated service can refresh the index, even when zero',()=>{
+  const older=index(23)
+  const expected={value:23,day:'2026-12-29'}
+  for(const invalid of [detail(1,null),detail(1,-1),detail(2,'0'),detail(1,2,''),
+    detail(0,0,'2026-12-30T00:01:00'),detail(0,1,'2026-12-27T12:00:00Z'),
+    {...detail(0,0),document:{institutionId:'another'}},
+    {...detail(0,0),detail:{...detail(0,0).detail,serviceCode:'B03'}}]){
+    assert.deepEqual(verifiedOccupancy(row,older,invalid),expected)
+  }
+  assert.deepEqual(verifiedOccupancy(row,older,detail(0,0)),{value:0,day:'2026-12-30'})
+  assert.deepEqual(verifiedOccupancy(row,undefined,detail(5,7)),{value:12,day:'2026-12-30'})
+})
+test('combined catalog rows need every service on one day and share values with comparison and exports',t=>{
+  globalThis.CareFiveA={count:()=>0}
+  t.after(()=>delete globalThis.CareFiveA)
+  const multi={...row,t:'C03,H31'}
+  const both={...index(10),[row.i+':H31']:[7,'2026-12-29']}
+  assert.equal(verifiedOccupancy(multi,index(10),detail(4,2)),undefined)
+  assert.equal(verifiedOccupancy(multi,{...both,...index(8,'2026-12-28')}),undefined)
+  const items=[both,index(10)].map(occupancy=>describe(multi,{occupancy,vacancy:1,actions:()=>[]}))
+  const read=label=>items.map(comparisonFields(items).find(f=>f.label===label).value)
+  assert.deepEqual(read('현원'),['17명','미확인'])
+  assert.deepEqual(read('현원 수집일'),['2026-12-29','미확인'])
+  assert.deepEqual(read('계산상 남은자리'),['13명','미확인'])
+  assert.deepEqual(verifiedOccupancy(multi,both,{document:{institutionId:row.i,serviceDetails:{
+    C03:detail(10,0).detail,H31:{...detail(2,1).detail,serviceCode:'H31'}
+  }}}),{value:13,day:'2026-12-30'})
+})
