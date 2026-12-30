@@ -81,6 +81,7 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
     if(!ready)return
     paint()
     const current=()=>generation===run
+    status.removeAttribute('data-ready')
     status.textContent=rows.length?'기관 위치 확인 중':'표시할 기관이 없습니다.'
     if(!rows.length)return
     try{
@@ -94,6 +95,7 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
       const found=[...coords.values()].filter(Boolean)
       paint()
       status.textContent='목록 '+rows.length+'곳 중 위치 확인 '+found.length+'곳'
+      status.toggleAttribute('data-ready',found.length===rows.length)
       if(fit)fitPoints(found)
       onPoints()
     }catch(error){
@@ -105,6 +107,7 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
     const bounds=adapter.instance.getBounds(),limits=adapter.view().bounds
     const candidates=MapViewportSearch.select(rows,bounds,point).candidates
     if(candidates.length>100){notify('지도에 후보가 많습니다. 지도를 확대해 주세요.');return null}
+    status.removeAttribute('data-ready')
     status.textContent='지도 영역 안의 기관을 확인하고 있습니다.'
     try{
       await resolveCoordinates(candidates,{cachedCoord:point,geocode:r=>NaverGeocoder.geocodeAddress(r.a),
@@ -129,6 +132,7 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
   }
   const fail=()=>{
     ready=false;generation++
+    status.removeAttribute('data-ready')
     status.textContent='네이버 지도를 불러오지 못했습니다. 목록 검색은 이용할 수 있습니다.'
     here.disabled=true;research.hidden=true
   }

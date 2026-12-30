@@ -50,6 +50,9 @@ main{display:grid;grid-template-columns:clamp(405px,32vw,458px) 1fr;min-height:0
 #mapStatus,#research,#here{position:absolute;z-index:2;background:white;border-radius:12px;box-shadow:0 3px 16px #19376324}
 #mapStatus{top:14px;left:12px;padding:9px 12px;color:#394965;font-size:13px;max-width:calc(100% - 80px)}
 #mapStatus:empty{display:none}
+#mapStatus{pointer-events:none}
+#mapStatus[data-ready]{animation:hide-map-status .25s 4s forwards}
+@keyframes hide-map-status{to{opacity:0}}
 #here{right:12px;top:14px;width:44px;color:var(--blue)}
 #research{bottom:24px;left:50%;transform:translateX(-50%);color:var(--blue);padding:8px 15px;font-weight:700;white-space:nowrap}
 .pin{position:relative;display:grid;place-items:center;background:#fff;width:30px;height:30px;border:2px solid var(--blue);color:var(--blue);font:bold 13px system-ui;border-radius:50%;box-shadow:0 2px 6px #10203b33}

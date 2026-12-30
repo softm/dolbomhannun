@@ -3,6 +3,10 @@ import {mountHannunFilter} from '../required-filter-0.4.64.js'
 import {type,code,key,describe,readCovers,readDetails} from './model.mjs'
 import {mountLocations} from './locations.mjs'
 
+// A previously installed root worker may fall back to the old home page on offline navigation.
+// Keep the preview shell under its own path, without search terms, coordinates or member data.
+navigator.serviceWorker?.controller?.postMessage({type:'PRECACHE_URLS',urls:[new URL('./',location.href).href]})
+
 const $=id=>document.getElementById(id)
 const province=$('province'),city=$('city'),query=$('query'),sort=$('sort'),root=$('workspace')
 const switches=[$('vacant'),$('excellent')],mobile=matchMedia('(max-width:880px)')
