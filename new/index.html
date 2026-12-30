@@ -7,24 +7,36 @@
   <meta name="theme-color" content="#ffffff">
   <title>돌봄한눈 · 주야간보호센터 찾기</title>
   <link rel="icon" href="../favicon.ico">
-  <link rel="stylesheet" href="entity-0.4.67.css">
-  <link rel="stylesheet" href="care.css">
+  <link rel="stylesheet" href="entity-0.4.68.css">
+  <link rel="stylesheet" href="../care-detail-content.css">
+  <link rel="stylesheet" href="../care-cost-composition.css">
+  <link rel="stylesheet" href="care.css?v=0.4.68">
   <script src="../care-web-config.js"></script>
   <script src="../care-data.js"></script>
   <script src="../nhis-static-data.js"></script>
+  <script src="../care-decision-summary.js"></script>
+  <script src="../care-cost-rates.js"></script>
+  <script src="../care-cost-engine.js"></script>
+  <script src="../care-cost-preview.js"></script>
   <script src="../advanced-search.js"></script>
   <script src="../care-region-entry.js"></script>
   <script src="../region-bounds.js"></script>
   <script src="../viewport-regions.js"></script>
   <script src="../naver-geocoder.js"></script>
-  <script type="module" src="app.mjs"></script>
+  <script type="module" src="app.mjs?v=0.4.68"></script>
 </head>
 <body>
   <div id="workspace" data-mode="map" data-workspace="search">
     <header id="brand">
-      <img src="../site-icon-512.png" width="31" height="31" alt="">
-      <h1>돌봄한눈</h1><span>주야간보호센터 찾기</span>
-      <a href="../?type=daycare">기존 화면</a>
+      <button id="menu" aria-label="전체 메뉴" data-icon="menu"></button>
+      <a id="home" href="./"><img src="../site-icon-512.png" width="30" height="30" alt=""><h1>돌봄한눈</h1></a>
+      <button id="category" aria-haspopup="dialog"><span>주야간보호</span></button>
+      <nav aria-label="빠른 메뉴">
+        <a href="../?match=1">맞춤찾기</a><a href="../excellent.html">장기우수기관</a>
+        <a href="../care-cost.html">비용 계산</a><a id="original" href="../?type=daycare">기존 화면</a>
+      </nav>
+      <button id="share" data-icon="share" title="검색 결과 공유" aria-label="검색 결과 공유"></button>
+      <a id="account" href="../care-mypage.html" data-icon="account" aria-label="마이페이지" title="마이페이지"></a>
     </header>
     <main>
       <section id="panel" aria-label="기관 찾기">
@@ -32,7 +44,10 @@
           <form class="hn-search" id="search">
             <select id="province" aria-label="시도"></select>
             <select id="city" aria-label="시군구"></select>
-            <input id="query" type="search" placeholder="기관명, 주소 등" aria-label="기관명, 주소, 기관기호">
+            <div class="lookup">
+              <input id="query" type="search" placeholder="기관명, 주소" maxlength="100" aria-label="기관명, 주소, 기관기호">
+              <button type="button" id="place" data-icon="locate" aria-label="주소·음성 검색" title="주소·음성 검색"></button>
+            </div>
             <button type="submit">조회</button>
             <button id="filter" type="button">필터</button>
           </form>
@@ -40,15 +55,17 @@
             <strong>검색 결과 <span id="total">0</span>곳</strong>
             <select id="sort" class="hn-discovery-select" aria-label="정렬">
               <option value="score">평가점수순</option><option value="name">이름순</option>
-              <option value="size">정원순</option><option value="distance">거리순</option>
+              <option value="date">최근 지정순</option><option value="size">정원순</option><option value="distance">거리순</option>
             </select>
           </div>
           <div class="switches">
             <button type="button" aria-pressed="false" id="vacant" disabled>남은자리</button>
             <button type="button" aria-pressed="false" id="excellent">장기우수기관만</button>
+            <button type="button" aria-pressed="false" id="hasPhoto">사진</button>
           </div>
           <div id="chips" hidden><button id="reset" type="button">↻ 조건 초기화</button></div>
         </div>
+        <div id="scope" hidden><span></span><button id="unrestrict">검색 결과로 돌아가기</button></div>
         <div id="message" role="status">공단 기관 자료를 불러오고 있습니다.</div>
         <div id="results" aria-label="검색 결과" tabindex="-1"></div>
         <button id="more" hidden></button>
@@ -62,18 +79,45 @@
         <div id="map"></div>
         <div id="mapStatus" role="status">지도를 불러오고 있습니다.</div>
         <button id="here" data-icon="locate" aria-label="내 위치에서 찾기"></button>
+        <div id="mapActions">
+          <button id="layers" data-icon="layers" aria-label="위성 지도" title="위성 지도" aria-pressed="false" disabled></button>
+          <button id="fit" data-icon="fit" aria-label="목록 전체 위치" title="목록 전체 위치" disabled></button>
+        </div>
+        <button id="endRoute" hidden>방문 경로 닫기</button>
         <button id="research" hidden>이 지도 영역 검색</button>
       </section>
     </main>
   </div>
   <aside id="detail" hidden></aside>
+  <dialog id="menuPanel" class="sheet" aria-labelledby="menuTitle">
+    <header><h2 id="menuTitle">돌봄한눈</h2><button aria-label="닫기" data-icon="close"></button></header>
+    <h3>기관 찾기</h3><nav id="types" aria-label="기관 유형"></nav>
+    <h3>찾기 도구</h3>
+    <nav class="menuLinks">
+      <a href="../?match=1">맞춤찾기</a><a href="../excellent.html">장기우수기관</a>
+      <a href="../care-cost.html">비용 계산</a><a href="../care-photos.html">사진 모아보기</a>
+      <a href="../care-analysis.html">지역 분석</a><a href="../care-gap-map.html">수요·공급 지도</a>
+    </nav>
+    <h3>내 돌봄</h3>
+    <nav class="menuLinks">
+      <a href="../care-mypage.html">마이페이지</a><a href="../care-saved.html">기존 담은 기관</a>
+      <a href="../care-records.html">상담·방문 기록</a><a href="../institution-portal.html">기관회원</a>
+      <a href="../service-guide.html">이용 가이드</a><a id="legacy" href="../">기존 화면</a>
+    </nav>
+  </dialog>
+  <dialog id="extra" class="sheet" aria-labelledby="extraTitle">
+    <header><h2 id="extraTitle"></h2><button aria-label="닫기" data-icon="close"></button></header>
+    <div id="extraBody"></div>
+  </dialog>
   <dialog id="grouped" aria-labelledby="groupTitle">
     <header><h2 id="groupTitle">가까운 기관 선택</h2><button aria-label="닫기" data-icon="close"></button></header>
     <div></div>
   </dialog>
   <dialog id="saved" aria-labelledby="savedTitle">
     <header><h2 id="savedTitle"></h2><button aria-label="닫기" data-icon="close"></button></header>
+    <div id="savedActions"></div>
     <div id="savedList"></div>
+    <p id="savedNote"></p>
   </dialog>
   <dialog id="consult" aria-labelledby="consultTitle">
     <header><h2 id="consultTitle">기관 상담</h2><button aria-label="닫기" data-icon="close"></button></header>

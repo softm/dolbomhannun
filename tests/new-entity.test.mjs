@@ -15,6 +15,8 @@ test('new route pins its two opt-in assets and stays outside the member shell',(
   for(const name of ['map-'+lock.version+'.mjs','entity-'+lock.version+'.css']){
     assert.equal(createHash('sha256').update(read(name)).digest('hex'),lock.outputs[name])
   }
+  assert(read('index.html').toString().includes('entity-'+lock.version+'.css'))
+  assert(read('app.mjs').toString().includes('map-'+lock.version+'.mjs'))
   assert.match(read('index.html').toString(),/noindex,nofollow/)
   assert.doesNotMatch(readFileSync(new URL('../member-shell.js',import.meta.url),'utf8'),/["']\.?\/?new\//)
 })
@@ -66,4 +68,21 @@ test('partial loads retain verified data and reject other institutions, services
   await request
   assert.equal(writes.length,1)
   assert.equal(writes[0].status,'상세 자료 확인 중')
+})
+
+test('catalog and shared search preserve only supported conditions',async()=>{
+  const {types,category,readFilters,matchesCare}=await import('../new/profile.mjs')
+  assert.equal(Object.keys(types).length,9)
+  assert.equal(category('nursing-hospital'),'nursing-hospital')
+  assert.equal(category('__proto__'),'daycare')
+  const fields=[{key:'grade',multiple:true,options:[['A'],['B']]},
+    {key:'score',multiple:true,options:[['90'],['none']]},{key:'addressMode',initial:'dong',options:[['road'],['dong']]}]
+  const selected=readFilters(new URLSearchParams('grade=A,B,X,B&score=90&addressMode=road'),fields)
+  assert.deepEqual(selected,{grade:['A','B'],score:['90'],addressMode:'dong'})
+  const allowed=r=>matchesCare(r,selected,{}, {matches:()=>true})
+  assert(allowed(row))
+  assert(allowed({...row,g:'B'}))
+  assert(!allowed({...row,es:null}))
+  assert(!allowed({...row,g:'C'}))
+  assert(!allowed({...row,es:89.9}))
 })
