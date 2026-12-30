@@ -1,0 +1,25 @@
+#openImport{justify-content:flex-start;padding:7px 10px;border-radius:10px;color:var(--blue);background:#eaf1ff;font-weight:650;text-align:left;word-break:keep-all}
+#importSaved[open]{display:flex;flex-direction:column;min-height:min(500px,90dvh);padding-bottom:env(safe-area-inset-bottom,0px)}
+#importSaved header,#importSaved footer,#importSaved select{flex:none}
+#importSaved select{width:100%;font-size:16px;background:white;border:1px solid #cad7e6;min-height:44px;border-radius:11px;padding:0 10px}
+#importSaved p,#importSaved small{color:var(--sub);font-size:13px}
+#importSaved p{margin:9px 0}
+#importSaved ul{flex:1;min-height:72px;overflow:auto;overscroll-behavior:contain;padding:0;list-style:none;margin:0}
+#importSaved label{display:flex;gap:12px;padding:14px 2px;border-top:1px solid var(--line);font-size:15px;font-weight:650;cursor:pointer}
+#importSaved label:has(:checked){background:#f2f6ff}
+#importSaved input{width:20px;height:20px;flex:none;margin:2px;accent-color:var(--blue)}
+#importSaved small{display:block;font-weight:400;margin-top:3px}
+#importSaved small+small{color:var(--blue);font-weight:600}
+#importSaved small:empty{display:none}
+#importSaved footer{border-top:1px solid var(--line);text-align:center;padding:8px 0 0}
+#importSaved [role=status]{font-size:13px;font-weight:600;margin-bottom:10px;word-break:keep-all}
+#importSaved .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#importSaved .choices button{padding:5px 2px;font-weight:650;background:#eaf1ff;color:var(--blue);border-radius:11px;white-space:nowrap;font-size:13px}
+#importSaved .choices button:first-child{background:var(--blue);color:white}
+#importSaved a{font-size:13px;color:var(--sub)}
+@media(max-height:460px){
+ #importSaved[open]{height:98dvh;max-height:98dvh}
+ #importSaved header{padding-block:0;margin-bottom:4px}
+ #importSaved footer a{display:none}
+ #importSaved p{margin-block:3px}
+}
