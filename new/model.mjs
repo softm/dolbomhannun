@@ -13,6 +13,14 @@ export function capacity(row,sections){
   const count=total&&valid(current?.male)&&valid(current?.female)?+current.male + +current.female:null
   return [total,count]
 }
+// NHIS only lists positive vacancies. A missing service is not evidence of zero.
+// Use the open service's complete counts when available, including a verified zero.
+export function remainingPlaces(r,sections,index){
+  const [total,current]=capacity(r,sections)
+  if(current!==null)return Math.max(0,total-current)
+  const value=index?.[r.i+':'+code(r)]
+  return Number.isSafeInteger(value)&&value>0&&(!total||value<=total)?value:null
+}
 export function photoModel(p){
   const url=photoUrl({url:p?.url})||photoUrl(p)
   return url?{url,alt:p.alt||p.title||'공단 등록사진',category:p.category,source:p.detailUrl}:null
@@ -46,7 +54,7 @@ export function describe(r,{index,cover,details={},point,originDistance,sourceDa
   const badges=[]
   const aCount=CareFiveA.count(r)
   if(consultation)badges.push({label:consultation,icon:'account',kind:'positive'})
-  if(residential&&vacancy>0)badges.push({label:'공개 잔여 '+vacancy+'명',icon:'users',kind:'positive'})
+  if(residential&&vacancy>0)badges.push({label:'계산상 '+vacancy+'자리',icon:'users',kind:'positive'})
   if(aCount>=5)badges.push({label:'장기우수',icon:'saved',kind:'award'})
   if(index?.hasFeature(r,'cognitive-daycare'))badges.push({label:'인지활동형',icon:'heart',kind:'positive'})
   if(index?.hasFeature(r,'dementia-daycare'))badges.push({label:'치매전담실',icon:'bed'})
@@ -81,10 +89,10 @@ export function describe(r,{index,cover,details={},point,originDistance,sourceDa
   const basic=[line('소재지',r.a,'map'),line('제공 급여',serviceName,'heart'),
     ...(residential?[line('정원 / 현원',people(total)+' / '+people(count),'users')]:[]),
     line('전화번호',phone,'phone'),line('지정일',r.d,'info')]
-  if(vacancy>0&&residential)basic.push(line('공개 잔여',people(vacancy)+' · 실제 이용은 기관 확인','users'))
+  if(residential)basic.push(line('계산상 남은자리',people(vacancy),'users'))
   const note=['국민건강보험공단 · 기관 자료 '+sourceDate,
     details.detail?.collectedAt?'상세 수집 '+details.detail.collectedAt.slice(0,10):'',
-    '실제 이용 가능 여부는 기관에 확인해 주세요.',details.status].filter(Boolean).join(' · ')
+    residential?'남은자리는 공개 정원과 현원으로 계산합니다. 실제 이용은 기관에 확인해 주세요.':'실제 이용 가능 여부는 기관에 확인해 주세요.',details.status].filter(Boolean).join(' · ')
   return {entityKey:key(r),contextKey:sourceDate,title:r.n,address:r.a,point,category:label,tools,
     subtitle:[originDistance,r.a].filter(Boolean).join(' · '),metrics,badges,photos,
     sections:[
