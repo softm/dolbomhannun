@@ -1,6 +1,6 @@
 import {createNaverAdapter,createViewportResearch,loadNaverSdk,contains,planMarkers,diffMarkers,gridCluster,box,createNaverVisitOverlay} from './map-0.4.68.mjs'
 import {resolveCoordinates} from '../care-analysis-data.js'
-import {key} from './model.mjs?v=0.4.68'
+import {key} from './model.mjs?v=0.4.68-counts'
 
 export function mountLocations({host,status,here,research,choose,onArea,onOrigin,notify,onPoints,initialView,onReady}){
   let adapter,maps,generation=0,items=[],selected=null,prior=new Map(),ready=false

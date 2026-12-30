@@ -1,3 +1,4 @@
+import {verifiedOccupancy,collectionDay} from './occupancy.mjs?v=1'
 import {photoUrl,readJson} from '../care-photos-common.js'
 import {evaluationsFor} from '../care-evaluation-history.mjs'
 
@@ -21,6 +22,16 @@ export function remainingPlaces(r,sections,index){
   const value=index?.[r.i+':'+code(r)]
   return Number.isSafeInteger(value)&&value>0&&(!total||value<=total)?value:null
 }
+// When the two files were collected on different days, never pair a newer
+// headcount with an older vacancy. A single service cannot stand for a group.
+function snapshotPlaces(row,total,known,legacy){
+  if(known)return total?Math.max(0,total-known.value):null
+  return String(row.t).includes(',')?null:legacy
+}
+export function indexedPlaces(row,vacancies,occupancy){
+  const [total]=capacity(row)
+  return snapshotPlaces(row,total,verifiedOccupancy(row,occupancy),remainingPlaces(row,null,vacancies))
+}
 export function photoModel(p){
   const url=photoUrl({url:p?.url})||photoUrl(p)
   return url?{url,alt:p.alt||p.title||'공단 등록사진',category:p.category,source:p.detailUrl}:null
@@ -32,9 +43,14 @@ export async function readCovers(rows){
   if(config.count!==rows.length||rows.some(r=>!Object.hasOwn(data,r.i)))throw Error('사진 자료 갱신 중')
   return data
 }
-export function describe(r,{index,cover,details={},point,originDistance,sourceDate,actions,tools=[],operations={},vacancy,consultation}){
+export function describe(r,{index,occupancy,cover,details={},point,originDistance,sourceDate,actions,tools=[],operations={},vacancy,consultation}){
   const s=details.detail?.sections||{}
-  const [total,count]=capacity(r,s)
+  const combined=String(r.t).includes(',')
+  const [total]=capacity(r,combined?{}:s)
+  const known=residential?verifiedOccupancy(r,occupancy,details):null
+  const count=known?.value??null
+  vacancy=snapshotPlaces(r,total,known,vacancy)
+  const collected=known?'현원 기준 · '+known.day.replaceAll('-','.')+' 수집':''
   const grade=r.g?r.g+'등급':r.d>='2023-06-10'?'신설·미평가':'평가 미확인'
   const metric=(id,label,value)=>({id,label,display:value||'미확인'})
   const locality=metric('district','지역',r.c||r.p)
@@ -77,7 +93,7 @@ export function describe(r,{index,cover,details={},point,originDistance,sourceDa
   let metrics=[
     {id:'grade',label:'공단 평가',raw:r.g||null,unit:'등급',display:grade,state:r.g?'known':'unknown',basis:r.ey?r.ey+'년 평가':''},
     {id:'capacity',label:'정원',raw:total,unit:'명',display:people(total),state:total?'known':'unknown',basis:'공단 공개 정원'},
-    {id:'current',label:'현원',raw:count,unit:'명',display:people(count),state:count===null?'unknown':'known',basis:'공단 공개 남녀 현원 합계'}
+    {id:'current',label:'현원',raw:count,unit:'명',display:people(count),state:count===null?'unknown':'known',basis:collected||'공단 현원 미확인',collectedOn:known?.day}
   ]
   if(!residential){
     const staffing=globalThis.CareDecisionSummary?.summary(r,type).cells[1]
@@ -87,14 +103,15 @@ export function describe(r,{index,cover,details={},point,originDistance,sourceDa
   const serviceName=String(r.tn||label).split(' · ')[0]
   const cost=details.detail&&withCost?globalThis.CareCostPreview?.build(type,{...r,t:code(r)}):null
   const basic=[line('소재지',r.a,'map'),line('제공 급여',serviceName,'heart'),
-    ...(residential?[line('정원 / 현원',people(total)+' / '+people(count),'users')]:[]),
+    ...(residential?[line('정원 / 현원',people(total)+' / '+people(count),'users'),line('현원 수집일',known?.day,'info')]:[]),
     line('전화번호',phone,'phone'),line('지정일',r.d,'info')]
   if(residential)basic.push(line('계산상 남은자리',people(vacancy),'users'))
+  const detailDay=collectionDay(details.detail?.collectedAt)
   const note=['국민건강보험공단 · 기관 자료 '+sourceDate,
-    details.detail?.collectedAt?'상세 수집 '+details.detail.collectedAt.slice(0,10):'',
+    detailDay?'상세 수집 '+detailDay:'',
     residential?'남은자리는 공개 정원과 현원으로 계산합니다. 실제 이용은 기관에 확인해 주세요.':'실제 이용 가능 여부는 기관에 확인해 주세요.',details.status].filter(Boolean).join(' · ')
   return {entityKey:key(r),contextKey:sourceDate,title:r.n,address:r.a,point,category:label,tools,
-    subtitle:[originDistance,r.a].filter(Boolean).join(' · '),metrics,badges,photos,
+    subtitle:[[originDistance,r.a].filter(Boolean).join(' · '),collected].filter(Boolean).join('\n'),metrics,badges,photos,
     sections:[
       {id:'home',label:'홈',title:'기본 정보',rows:basic,note,actions:[operations.copy,operations.full].filter(Boolean)},
       {id:'evaluation',label:'평가',title:'평가 이력',rows:evaluations,

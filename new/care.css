@@ -134,6 +134,7 @@ a svg{width:21px;height:21px}
 .he-tool[data-tool=previous] svg{transform:rotate(90deg)}
 .he-tool[data-tool=next] svg{transform:rotate(-90deg)}
 .he-tool[data-tool=next]{flex-direction:row-reverse}
+.he-sub{white-space:pre-line}
 .he-tab{white-space:nowrap}
 .he-section .he-heading{margin-block:0}
 dialog.sheet,dialog.hn-discovery,dialog.hn-visit-dialog,dialog.hn-report,#saved,#consult,#grouped{
@@ -249,3 +250,4 @@ dialog header button:has(svg){width:44px}
 .hn-report :is(th,td):first-child{position:sticky;left:0;background:#f1f5fb;min-width:78px}
 .hn-report header button{max-width:100%;white-space:normal;word-break:keep-all}
 .care-extra td{word-break:keep-all}
+#savedList tr > :first-child{word-break:keep-all}
