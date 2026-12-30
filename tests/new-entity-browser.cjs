@@ -63,6 +63,7 @@ async function check(browser,width){
   if(process.env.CARE_PREVIEW_SHOTS)await page.screenshot({path:process.env.CARE_PREVIEW_SHOTS+'-list-'+width+'.png'})
   const compare=async()=>{
     await page.click('#compared')
+    await page.locator('#savedList tr').first().waitFor()
     const cells=name=>page.locator('#savedList tr').evaluateAll((rows,name)=>{
       const row=rows.find(r=>r.cells[0]?.textContent===name)
       return row&&[...row.cells].slice(1).map(c=>c.textContent)
