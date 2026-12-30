@@ -56,7 +56,8 @@ document.addEventListener('DOMContentLoaded',hannunMountInstallUI,{once:true});
 if('serviceWorker' in navigator&&!hannunNative){
  window.addEventListener('load',async()=>{
   try{
-   const registration=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
+   const scope=location.pathname.startsWith('/new/')?'../':'./';
+   const registration=await navigator.serviceWorker.register(scope+'sw.js',{scope,updateViaCache:'none'});
    await navigator.serviceWorker.ready;
    registration.active?.postMessage({type:'PRECACHE_URLS',urls:hannunStaticResources()});
   }catch{}

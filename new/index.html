@@ -10,8 +10,12 @@
   <link rel="stylesheet" href="entity-0.4.68.css">
   <link rel="stylesheet" href="../care-detail-content.css">
   <link rel="stylesheet" href="../care-cost-composition.css">
-  <link rel="stylesheet" href="care.css?v=0.4.68-counts">
+  <link rel="stylesheet" href="../care-match.css">
+  <link rel="stylesheet" href="../care-cost.css">
+  <link rel="stylesheet" href="../care-consultation-request.css">
+  <link rel="stylesheet" href="care.css?v=20261231">
   <script src="../care-web-config.js"></script>
+  <script defer src="../hannun-pwa.js?v=20261231"></script>
   <link rel="stylesheet" href="saved.css?v=1">
   <script src="../care-data.js"></script>
   <script src="../nhis-static-data.js"></script>
@@ -19,12 +23,15 @@
   <script src="../care-cost-rates.js"></script>
   <script src="../care-cost-engine.js"></script>
   <script src="../care-cost-preview.js"></script>
+  <script src="../care-cost-ui.js"></script>
+  <script src="../result-sort.js"></script>
+  <script src="../care-basket-share.js"></script>
   <script src="../advanced-search.js"></script>
   <script src="../care-region-entry.js"></script>
   <script src="../region-bounds.js"></script>
   <script src="../viewport-regions.js"></script>
   <script src="../naver-geocoder.js"></script>
-  <script type="module" src="app.mjs?v=0.4.68-saved-1231"></script>
+  <script type="module" src="app.mjs?v=20261231"></script>
 </head>
 <body>
   <div id="workspace" data-mode="map" data-workspace="search">
@@ -33,11 +40,11 @@
       <a id="home" href="./"><img src="../site-icon-512.png" width="30" height="30" alt=""><h1>돌봄한눈</h1></a>
       <button id="category" aria-haspopup="dialog"><span>주야간보호</span></button>
       <nav aria-label="빠른 메뉴">
-        <a href="../?match=1">맞춤찾기</a><a href="../excellent.html">장기우수기관</a>
-        <a href="../care-cost.html">비용 계산</a><a id="original" href="../?type=daycare">기존 화면</a>
+        <a class="care-match-start" href="./?match=1">맞춤찾기</a><a data-excellent href="./?excellent=1">장기우수기관</a>
+        <a href="./care-cost.html">비용 계산</a><a href="./care-photos.html">사진 모아보기</a>
       </nav>
       <button id="share" data-icon="share" title="검색 결과 공유" aria-label="검색 결과 공유"></button>
-      <a id="account" href="../care-mypage.html" data-icon="account" aria-label="마이페이지" title="마이페이지"></a>
+      <a id="account" data-hc-account href="./care-account.html" data-icon="account" aria-label="마이페이지" title="마이페이지"></a>
     </header>
     <main>
       <section id="panel" aria-label="기관 찾기">
@@ -56,7 +63,8 @@
             <strong>검색 결과 <span id="total">0</span>곳</strong>
             <select id="sort" class="hn-discovery-select" aria-label="정렬">
               <option value="score">평가점수순</option><option value="name">이름순</option>
-              <option value="date">최근 지정순</option><option value="size">정원순</option><option value="distance">거리순</option>
+              <option value="accuracy">검색 정확도순</option><option value="streak">연속 A등급순</option>
+              <option value="years">누적 A등급순</option><option value="date">최근 지정순</option><option value="size">정원순</option><option value="distance">거리순</option>
             </select>
           </div>
           <div class="switches">
@@ -93,17 +101,23 @@
   <dialog id="menuPanel" class="sheet" aria-labelledby="menuTitle">
     <header><h2 id="menuTitle">돌봄한눈</h2><button aria-label="닫기" data-icon="close"></button></header>
     <h3>기관 찾기</h3><nav id="types" aria-label="기관 유형"></nav>
+    <label class="list-format">목록 표시
+      <select id="listView"><option value="cards">카드형</option><option value="rows">목록형</option><option value="compact">간단형</option></select>
+    </label>
     <h3>찾기 도구</h3>
     <nav class="menuLinks">
-      <a href="../?match=1">맞춤찾기</a><a href="../excellent.html">장기우수기관</a>
-      <a href="../care-cost.html">비용 계산</a><a href="../care-photos.html">사진 모아보기</a>
-      <a href="../care-analysis.html">지역 분석</a><a href="../care-gap-map.html">수요·공급 지도</a>
+      <a class="care-match-start" href="./?match=1">맞춤찾기</a><a data-excellent href="./?excellent=1">장기우수기관</a>
+      <a href="./care-cost.html">비용 계산</a><a href="./care-photos.html">사진 모아보기</a>
+      <a href="./care-analysis.html">지역 분석</a><a href="./care-gap-map.html">수요·공급 지도</a>
     </nav>
     <h3>내 돌봄</h3>
     <nav class="menuLinks">
-      <a href="../care-mypage.html">마이페이지</a><button id="openImport" type="button">기존 담은 기관</button>
-      <a href="../care-records.html">상담·방문 기록</a><a href="../institution-portal.html">기관회원</a>
-      <a href="../service-guide.html">이용 가이드</a><a id="legacy" href="../">기존 화면</a>
+      <a href="./care-mypage.html">마이페이지</a><button id="openImport" type="button">기존 담은 기관</button>
+      <a href="./care-records.html">상담·방문 기록</a><a href="./institution-portal.html">기관회원</a>
+      <a href="./service-guide.html">이용 가이드</a><a href="./data-status.html">자료 갱신 현황</a>
+      <a href="./care-compare.html">담은 기관 비교</a><a href="./care-saved.html">담은 기관 관리</a>
+      <a href="./about.html">서비스 소개</a><a href="./privacy.html">개인정보 처리방침</a>
+      <a href="./terms.html">이용약관</a>
     </nav>
   </dialog>
   <dialog id="importSaved" class="sheet" aria-labelledby="importTitle">
@@ -117,7 +131,7 @@
         <button data-into="favorite" data-icon="heart" disabled>즐겨찾기 추가</button>
         <button data-into="compared" data-icon="compare" disabled>비교함 추가</button>
       </div>
-      <a href="../care-saved.html?mode=list">기존 화면에서 관리</a>
+      <a href="./care-saved.html?mode=list">담은 기관 관리</a>
     </footer>
   </dialog>
   <dialog id="extra" class="sheet" aria-labelledby="extraTitle">
@@ -133,11 +147,6 @@
     <div id="savedActions"></div>
     <div id="savedList"></div>
     <p id="savedNote"></p>
-  </dialog>
-  <dialog id="consult" aria-labelledby="consultTitle">
-    <header><h2 id="consultTitle">기관 상담</h2><button aria-label="닫기" data-icon="close"></button></header>
-    <p></p>기존 기관 상세 화면에서 상담 내역을 확인하고 신청할 수 있습니다.
-    <a target="_blank" rel="noopener">기관 상세에서 상담하기</a>
   </dialog>
   <div id="toast" role="status" hidden></div>
 </body>

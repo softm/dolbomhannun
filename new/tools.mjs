@@ -1,5 +1,5 @@
 import {mapIcon,openMapReport,shareCollectionLink,createCollectionShareUrl} from './map-0.4.68.mjs'
-import {type,label,code,key,hospital,withCost,canCompareStaff,facilityUrl,officialUrl} from './profile.mjs?v=0.4.68'
+import {type,label,code,key,hospital,withCost,canCompareStaff,facilityUrl,officialUrl} from './profile.mjs?v=20261231'
 import {mountEvaluation} from '../care-evaluation-history.mjs'
 import {facilityDetailHtml,bindProgramSelect,bindStaffCharts} from '../care-detail-content.mjs'
 
@@ -15,8 +15,8 @@ export function command(host,text,run,icon){
 }
 // A detail tool is a layer above the current institution. Returning from it keeps the detail open.
 export function showTool(dialog){
-  if(dialog.open)return
-  dialog.showModal()
+  if(!dialog.open)dialog.showModal()
+  else if(history.state?.careTool===dialog.id)return
   if(history.state?.heLayer!==1)return
   history.pushState({...history.state,careTool:dialog.id},'')
   const onBack=()=>{if(dialog.open)dialog.close()}
@@ -33,6 +33,11 @@ function extra(title){
   showTool(dialog)
   dialog.scrollTop=0
   return body
+}
+export function costCalculator(row){
+  const host=document.createElement('div')
+  extra(row.n+' · 비용 계산').append(host)
+  CareCostUI.mount(host,{service:type,institution:{id:row.i,name:row.n,serviceCodes:String(row.t||'').split(',')}})
 }
 export function sendLink(url,title){
   const body=extra(title)
@@ -63,7 +68,7 @@ const act=(id,label,icon,run)=>({id,label,icon,run})
 export function detailTools(row,{details,navigate,position,total,notify,showPoint,sourceDate}){
   const launch=url=>window.open(url,'_blank','noopener')
   const official=act('official',hospital?'심평원 원문':'공단 원문','external',()=>launch(officialUrl(row)))
-  const full=act('full','전체 상세','external',()=>launch(facilityUrl(row)))
+  const full=act('full','전체 상세','external',()=>location.assign(facilityUrl(row)))
   const copy=act('copy','주소 복사','copy',async()=>{
     try{await navigator.clipboard.writeText(row.a);notify('주소를 복사했습니다.')}
     catch{const input=document.createElement('input');input.readOnly=true;input.value=row.a;extra('주소 복사').append(input);input.select()}
@@ -91,7 +96,7 @@ export function detailTools(row,{details,navigate,position,total,notify,showPoin
       mountEvaluation(host,row,type,history)
       if(host.hidden){host.hidden=false;host.textContent='영역별 점수 미공개'}
     })
-    if(withCost)operations.cost=act('cost','비용 계산','price',()=>launch(facilityUrl(row,'cost')))
+    if(withCost)operations.cost=act('cost','비용 계산','price',()=>costCalculator(row))
     if(details?.detail){
       // Reuse the original escaped care renderers for the detailed content only.
       const view=()=>facilityDetailHtml(row,{...details,evaluations:history},{type,serviceCode:code(row),sourceDate})
@@ -127,7 +132,7 @@ export function detailTools(row,{details,navigate,position,total,notify,showPoin
     },'report')
     for(const item of [official,full,operations.cost,operations.program,operations.fees,operations.map].filter(Boolean)){
       command(body,item.label,()=>{
-        if(item===operations.program||item===operations.fees)return item.run()
+        if(item===operations.cost||item===operations.program||item===operations.fees)return item.run()
         if(item===operations.map&&history.state?.careTool==='extra'){
           window.addEventListener('popstate',item.run,{once:true})
           $('extra').close()

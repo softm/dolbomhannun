@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/sync-regional-pages.mjs && node scripts/sitemap-dates.mjs && node scripts/build-member-shell.mjs && node scripts/check-seo.mjs",
-    "check": "node scripts/sync-regional-pages.mjs --check && node scripts/check-seo.mjs && node scripts/sitemap-dates.mjs --check && node scripts/check-web.mjs && node --test tests/*.test.mjs && node scripts/build-member-shell.mjs --check",
+    "build": "node scripts/build-new-pages.mjs && node scripts/sync-regional-pages.mjs && node scripts/sitemap-dates.mjs && node scripts/build-member-shell.mjs && node scripts/check-seo.mjs",
+    "check": "node scripts/build-new-pages.mjs --check && node scripts/sync-regional-pages.mjs --check && node scripts/check-seo.mjs && node scripts/sitemap-dates.mjs --check && node scripts/check-web.mjs && node --test tests/*.test.mjs && node scripts/build-member-shell.mjs --check",
     "serve": "python3 scripts/serve-local.py",
     "verify:seo:http": "node scripts/verify-seo-http.mjs"
   }

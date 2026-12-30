@@ -2,7 +2,7 @@ import {verifiedOccupancy,collectionDay} from './occupancy.mjs?v=1'
 import {photoUrl,readJson} from '../care-photos-common.js'
 import {evaluationsFor} from '../care-evaluation-history.mjs'
 
-import {type,label,code,key,residential,hospital,canCompareStaff,withCost} from './profile.mjs?v=0.4.68'
+import {type,label,code,key,residential,hospital,canCompareStaff,withCost} from './profile.mjs?v=20261231'
 export {type,code,key}
 const valid=v=>['number','string'].includes(typeof v)&&/^\d+$/.test(String(v).trim())&&Number.isSafeInteger(+v)
 const people=n=>valid(n)?Number(n)+'명':'미확인'

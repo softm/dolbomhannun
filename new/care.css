@@ -61,13 +61,11 @@ main{display:grid;grid-template-columns:clamp(405px,32vw,458px) 1fr;min-height:0
 .pin.active,.pin.active span{background:var(--blue);color:white}
 #grouped div button{width:100%;justify-content:flex-start;border-top:1px solid var(--line)}
 #detail:not([hidden]){display:flex;flex-direction:column;position:fixed;z-index:20;inset:60px 0 0 auto;width:min(44vw,590px);box-shadow:-5px 0 23px #17304c22;border-left:1px solid var(--line)}
-#saved,#consult,#grouped{width:min(94vw,650px);max-height:86dvh;padding:14px 18px;border:none;border-radius:18px;color:inherit}
+#saved,#grouped{width:min(94vw,650px);max-height:86dvh;padding:14px 18px;border:none;border-radius:18px;color:inherit}
 dialog::backdrop{background:#0b1d3d66}
 dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 dialog h2{font-size:19px}
 dialog header button{min-width:44px;white-space:nowrap}
-#consult p{font-weight:700}
-#consult a{display:flex;margin-top:16px;border-radius:10px;background:var(--blue);color:white}
 #savedList{overflow:auto}
 #savedList table{border-collapse:collapse;width:100%}
 #savedList :is(th,td){min-width:98px;padding:10px 5px;text-align:center;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
@@ -137,11 +135,11 @@ a svg{width:21px;height:21px}
 .he-sub{white-space:pre-line}
 .he-tab{white-space:nowrap}
 .he-section .he-heading{margin-block:0}
-dialog.sheet,dialog.hn-discovery,dialog.hn-visit-dialog,dialog.hn-report,#saved,#consult,#grouped{
+dialog.sheet,dialog.hn-discovery,dialog.hn-visit-dialog,dialog.hn-report,#saved,#grouped{
   box-sizing:border-box;width:min(94vw,560px);max-width:100vw;max-height:88dvh;overscroll-behavior:contain;
   border:0;padding:0 18px 18px;color:inherit;border-radius:20px;overflow-wrap:anywhere;box-shadow:0 14px 60px #192b4d30
 }
-dialog:is(.sheet,.hn-discovery,.hn-visit-dialog,.hn-report,#saved,#consult,#grouped)>header{
+dialog:is(.sheet,.hn-discovery,.hn-visit-dialog,.hn-report,#saved,#grouped)>header{
   position:sticky;top:0;background:white;z-index:4;border-bottom:1px solid var(--line);padding:8px 0;margin-bottom:12px
 }
 dialog header strong,dialog header h2{font-size:18px;letter-spacing:-.04em}
@@ -194,7 +192,7 @@ dialog header button:has(svg){width:44px}
  #home{gap:4px}
  .switches{gap:9px}
  #query{padding-right:39px}
- #menuPanel,#saved,#consult,#grouped,dialog.sheet,dialog.hn-discovery,dialog.hn-visit-dialog,dialog.hn-report{
+ #menuPanel,#saved,#grouped,dialog.sheet,dialog.hn-discovery,dialog.hn-visit-dialog,dialog.hn-report{
    width:min(100%,610px);margin:auto auto 0;border-radius:20px 20px 0 0;
    padding:0 14px calc(16px + env(safe-area-inset-bottom,0px));max-height:92dvh
  }
@@ -251,3 +249,17 @@ dialog header button:has(svg){width:44px}
 .hn-report header button{max-width:100%;white-space:normal;word-break:keep-all}
 .care-extra td{word-break:keep-all}
 #savedList tr > :first-child{word-break:keep-all}
+
+#hcCommonAccountSlot{display:inline-flex;align-items:center;justify-content:center}
+#extra:has(.care-cost){width:min(96vw,920px);max-width:96vw}
+#extraBody>.care-cost{min-width:0;overflow-wrap:anywhere}
+#extraBody>.care-cost input{max-width:100%}
+#extraBody>.care-cost input[type=checkbox]{min-height:auto}
+
+.list-format{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-weight:700}
+.list-format select{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:white}
+#workspace[data-list-view=rows] .he-card :is(.he-thumb,.he-badges),
+#workspace[data-list-view=compact] .he-card :is(.he-thumb,.he-badges,.he-sub){display:none}
+#workspace[data-list-view=compact] .he-card .he-metrics{padding-block:4px;margin-top:2px}
+.pin.excellent{background:#ffda79;color:#412d00;border-color:#ab7000}
+.pin.excellent.active{box-shadow:0 0 0 4px #235cd6}

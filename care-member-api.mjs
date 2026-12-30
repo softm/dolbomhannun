@@ -59,9 +59,9 @@ const nativeAndroidApp=()=>typeof navigator!=='undefined'&&navigator.userAgent.i
 export function nativeSearchReturn(value,origin) {
  try {
   const url=new URL(value||'/index.html',origin);
-  if(url.origin!==origin||!['/','/index.html'].includes(url.pathname))return '/index.html';
+  if(url.origin!==origin||!['/','/index.html','/new/','/new/index.html'].includes(url.pathname))return '/index.html';
   for(const key of ['workspace','detail','institution','browse','match','photoInstitution','adminPreview'])url.searchParams.delete(key);
-  return '/index.html'+url.search;
+  return (url.pathname.startsWith('/new/')?'/new/index.html':'/index.html')+url.search;
  } catch {return '/index.html';}
 }
 async function finishSocial(code,verifier,returnTo,native=false) {
