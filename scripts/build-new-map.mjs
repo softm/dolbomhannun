@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto'
 import {strict as assert} from 'node:assert'
 
 const repo='softm/hannun-map-web'
-const commit='6c3874c619f65b85467a629a26d29d4c76d600f3'
+const commit='83d1e51bf400ca2eddca34f6bcfb98821323e847'
 const version='0.4.68'
 const root=resolve(process.argv[2]),esbuild=resolve(process.argv[3])
 const dir=new URL('../new/',import.meta.url)

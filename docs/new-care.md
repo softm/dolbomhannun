@@ -12,7 +12,7 @@
 
 ## 고정 자산과 재현
 
-[공통 지도 0.4.68](https://github.com/softm/hannun-map-web/pull/70) 커밋 `6c3874c619f65b85467a629a26d29d4c76d600f3`을 별도로 체크아웃한다. 웹 저장소에서 esbuild 0.27.2로 선택한 모듈만 묶고 CSS와 함께 해시를 기록한다. 이전 캐시가 가리키는 0.4.67 파일은 유지한다. 서비스 워커는 검색어나 좌표를 제외한 /new/ 진입 페이지를 별도 경로로 캐시한다. 실제 기관 자료와 지도는 네트워크 연결이 필요하다.
+[공통 지도 0.4.68](https://github.com/softm/hannun-map-web/pull/70) 커밋 `83d1e51bf400ca2eddca34f6bcfb98821323e847`을 별도로 체크아웃한다. 웹 저장소에서 esbuild 0.27.2로 선택한 모듈만 묶고 CSS와 함께 해시를 기록한다. 이전 캐시가 가리키는 0.4.67 파일은 유지한다. 서비스 워커는 검색어나 좌표를 제외한 /new/ 진입 페이지를 별도 경로로 캐시한다. 실제 기관 자료와 지도는 네트워크 연결이 필요하다.
 
 ```sh
 node scripts/build-new-map.mjs ../hannun-map-web /path/to/esbuild

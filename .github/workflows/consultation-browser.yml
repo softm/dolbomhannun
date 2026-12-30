@@ -36,6 +36,9 @@ jobs:
       - name: Verify match workspace requests (PC and mobile)
         if: "!cancelled() && steps.setup.outcome == 'success'"
         run: node tests/workspace-browser.cjs
+      - name: Verify /new/ list, detail, filters and saved state
+        if: "!cancelled() && steps.setup.outcome == 'success'"
+        run: node tests/new-entity-browser.cjs
       - name: Verify detail popup cards, status and refresh
         uses: softm/hannun-map-web/tests/detail-popup@3aa95dd64fb58440345e59621712248fa025a45d
         with:
