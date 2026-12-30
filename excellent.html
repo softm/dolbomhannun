@@ -32,14 +32,14 @@
 <script defer src="excellent-scope.js?v=20261225-mobile3"></script>
 <script defer src="care-list-mode.js?v=excellent-native"></script>
 <script defer src="voice-search.js"></script>
-<script defer src="advanced-search.js"></script>
+<script defer src="advanced-search.js?v=20261230-filter064"></script>
 <script defer src="care-location.js"></script>
 <script defer src="care-list-location.js"></script>
 <script defer src="region-bounds.js"></script>
 <script defer src="viewport-regions.js"></script>
 <script defer src="naver-geocoder.js"></script>
-<script defer src="care-mobile-search-sheet.js?v=20261229-region2"></script>
-<script type="module" src="excellent.mjs?v=20261227-filter2"></script>
+<script defer src="care-mobile-search-sheet.js?v=20261230-filter064"></script>
+<script type="module" src="excellent.mjs?v=20261230-filter064"></script>
 <link rel="stylesheet" href="pretendard-fonts.css">
 <link rel="stylesheet" href="care-service.css">
 <link rel="stylesheet" href="care-decision-summary.css">
@@ -87,7 +87,7 @@
 <div class="filter-lines" id="filterLines"><div class="filter-line"><strong>기관 평가 · 복수선택</strong><button type="button" class="seg active" data-filter="grade" data-value="all">전체 평가</button><button type="button" class="seg" data-filter="grade" data-value="fiveA" title="2009~2023년 누적 이력 · 선택한 등급과 함께 적용">누적 A 5회 이상</button><button type="button" class="seg" data-filter="grade" data-value="streak2">최근 2회 이상 연속 A</button><button type="button" class="seg" data-filter="grade" data-value="streak3">최근 3회 연속 A</button><button type="button" class="seg" data-filter="grade" data-value="A">A 최우수</button><button type="button" class="seg" data-filter="grade" data-value="B">B 우수</button><button type="button" class="seg" data-filter="grade" data-value="C">C 양호</button><button type="button" class="seg" data-filter="grade" data-value="D">D 보통</button><button type="button" class="seg" data-filter="grade" data-value="E">E 미흡</button><button type="button" class="seg" data-filter="grade" data-value="new">신설·미평가</button><button type="button" class="seg" data-filter="grade" data-value="unknown">등급 미확인</button></div><div class="filter-line score-line"><strong>공단 평가총점 · 복수선택</strong><button type="button" class="seg active" data-filter="score" data-value="all">전체점수</button><button type="button" class="seg" data-filter="score" data-value="high">90점 이상</button><button type="button" class="seg" data-filter="score" data-value="mid">80~89.99</button><button type="button" class="seg" data-filter="score" data-value="low">70~79.99</button><button type="button" class="seg" data-filter="score" data-value="lowest">70점 미만</button><button type="button" class="seg" data-filter="score" data-value="unknown">총점 미공개</button></div><div class="filter-line confidence-line"><strong>공개 평가 확인 · 복수선택</strong><button type="button" class="seg active" data-filter="confidence" data-value="all">전체</button><button type="button" class="seg" data-filter="confidence" data-value="high">평가 확인</button><button type="button" class="seg" data-filter="confidence" data-value="medium">신설·미평가</button><button type="button" class="seg" data-filter="confidence" data-value="low">평가 미확인</button></div></div>
 <div id="advancedSearch"></div>
 </div>
-<footer><button id="resetFilters">조건 초기화</button><button id="applyFilters">결과 보기</button></footer>
+<footer><button id="resetFilters">조건 초기화</button><button id="applyFilters">조회</button></footer>
 </dialog>
 <section class="results" aria-label="검색 결과">
   <div class="list-head">

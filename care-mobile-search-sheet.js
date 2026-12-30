@@ -77,12 +77,70 @@
    const home=document.createComment('care search action');
    submit.before(home);
    const footer=document.createElement('div');footer.className='care-conditions-footer';
+   const reset=document.createElement('button');
+   reset.type='button';reset.textContent='초기화';footer.append(reset);
+   const stage=detail=>$('#advancedSearch')?.dispatchEvent(new CustomEvent('care-filter-stage',{detail}));
+   const trigger=$('.care-mobile-filter-toggle');
+   let detach=null,draft=null;
+   const module=import('./required-filter-0.4.64.js');
+   const groups=['grade','score','confidence'];
+   const paint=()=>panel.querySelectorAll('[data-filter]').forEach(b=>{
+    const set=draft[b.dataset.filter];
+    if(!set)return;
+    const active=b.dataset.value==='all'?!set.size:set.has(b.dataset.value);
+    b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
+   });
+   reset.onclick=()=>{
+    if(!draft)return;
+    for(const set of Object.values(draft))set.clear();
+    paint();stage('reset');
+   };
+   panel.addEventListener('click',e=>{
+    if(!draft)return;
+    const button=e.target.closest('[data-filter]');
+    if(button&&draft[button.dataset.filter]){
+     e.preventDefault();e.stopImmediatePropagation();
+     const set=draft[button.dataset.filter],v=button.dataset.value;
+     if(v==='all')set.clear();else if(!set.delete(v))set.add(v);
+     paint();return;
+    }
+    if(!submit.contains(e.target))return;
+    e.preventDefault();e.stopImmediatePropagation();
+    for(const key of groups){
+     const values=multiFilterSet(key);
+     values.clear();for(const value of draft[key])values.add(value);
+    }
+    if(!draft.grade.size||[...draft.grade].some(v=>ExcellentScope.historyModes.includes(v))){
+     pausedHistory=[];CareAdvancedSearch.updateFilterUrl({awardHistory:''});
+    }
+    CareAdvancedSearch.updateFilterUrl({grades:[...draft.grade].sort().join(','),scores:[...draft.score].sort().join(','),conf:[...draft.confidence].sort().join(',')});
+    stage('apply');draft=null;
+    $('.care-filter-panel-close').click();
+    void refreshAfterFilterClick();
+   },true);
    const restore=()=>{
-    const showing=media.matches&&document.body.classList.contains('care-mobile-filters-open');
+    const showing=document.body.classList.contains('care-mobile-filters-open');
     if(showing){
      if(footer.parentNode!==panel)panel.append(footer);
      if(submit.parentNode!==footer)footer.append(submit);
-    }else if(footer.isConnected){home.after(submit);footer.remove()}
+     if(!draft){
+      draft=Object.fromEntries(groups.map(key=>[key,new Set(multiFilterSet(key))]));
+      stage('open');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
+      panel.setAttribute('aria-label','상세 필터');panel.scrollTop=0;
+      module.then(({attachFilterShell})=>{
+       if(!draft||detach)return;
+       detach=attachFilterShell({panel,header:panel.querySelector('.care-filter-panel-head'),footer,submit,
+        triggers:[trigger,bar.querySelector('[data-sheet=filter]'),$('[data-mobile-focus=filter]')]});
+      });
+      panel.querySelector('.care-filter-panel-close')?.focus({preventScroll:true});
+     }
+    }else if(footer.isConnected){
+     if(draft){stage('cancel');draft=null}
+     for(const key of groups)syncMultiFilterButtons(key);
+     detach?.();detach=null;trigger.setAttribute('aria-expanded','false');
+     panel.removeAttribute('role');panel.removeAttribute('aria-modal');panel.removeAttribute('aria-label');
+     home.after(submit);footer.remove();
+    }
    };
    new MutationObserver(restore).observe(document.body,{attributes:true,attributeFilter:['class']});
    media.addEventListener('change',restore);restore();

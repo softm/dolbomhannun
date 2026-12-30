@@ -200,6 +200,7 @@
     }
 
     async function mount({ host, type, rows, onChange, region, resultTarget }) { // SOFTM-SEARCH-FEEDBACK 날짜:20260904 : 실제 조회 결과를 알리고 같은 결과 영역으로 이동하도록 연결
+        let original=null;
         let state = readState(new URLSearchParams(location.search), type);
         let index = null;
         let facilityIndex = null;
@@ -219,7 +220,7 @@
         const date = index?.sourceDate?.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3') || '';
         const facilityDate = facilityIndex?.sourceDate || '';
         host.innerHTML = `<details class="advanced-search"><summary>상세검색 <span class="advanced-count"></span><span class="advanced-summary-help">${type === 'nursing-hospital' ? '읍·면·동 · 도로명' : '설립주체 · 상세 주소 · 제공 서비스'}</span></summary><div class="advanced-body">
-            <div class="advanced-toolbar"><p>현재 기관 유형에 해당하는 조건입니다. 변경하면 목록과 지도에 바로 적용됩니다.</p><button type="button" class="advanced-reset">상세조건 초기화</button></div>
+            <div class="advanced-toolbar"><p>현재 기관 유형에 해당하는 조건입니다. 조회 버튼을 누르면 선택한 조건이 적용됩니다.</p><button type="button" class="advanced-reset">상세조건 초기화</button></div>
             ${loadError ? '<p class="advanced-error" role="alert">공단 상세검색 자료를 불러오지 못했습니다. 조건을 확인하려면 <button type="button" class="advanced-retry">다시 불러오기</button>를 눌러 주세요.</p>' : ''}
             <div class="advanced-basic">${type !== 'nursing-hospital' ? `<label>설립주체<select data-state="owner" ${loadError ? 'disabled' : ''}><option value="">전체</option>${OWNER_LABELS.slice(1).map((label, i) => `<option value="${i + 1}">${label}</option>`).join('')}<option value="0">미확인</option></select></label>` : ''}
             ${type === 'facility' ? '<label>시설급여 세부유형<select data-state="facility"><option value="">전체</option><option value="facility">노인요양시설</option><option value="home">노인요양공동생활가정</option></select></label>' : ''}
@@ -358,7 +359,23 @@
             /** SOFTM-SEARCH-FOCUS END */
         }
         /** SOFTM-SEARCH-FEEDBACK START 날짜:20260904 : 마지막 조건의 실제 완료만 알리고 빠른 조회에서도 진행 표시를 인지하게 함 */
+        host.addEventListener('care-filter-stage',event=>{
+            clearTimeout(inputTimer);
+            if(event.detail==='open'){
+                if(!original)original={...state,features:[...state.features]};
+                return;
+            }
+            if(!original)return;
+            if(event.detail==='reset'){state=emptyState();suggestions();sync();return}
+            if(event.detail==='cancel')state=original;
+            else persistState(state);
+            original=null;
+            lastSignature=signature();
+            suggestions();sync();
+        });
+        if(host.closest('dialog[open],body.care-mobile-filters-open .filters'))original={...state,features:[...state.features]};
         async function changed() {
+            if(original){clearTimeout(inputTimer);sync();return}
             clearTimeout(inputTimer);
             persistState(state); // SOFTM-FILTER-RELOAD 날짜:20260917 : 조회 완료 전에 새로고침해도 해제한 조건이 복원되지 않도록 저장
             const nextSignature = signature();
@@ -462,7 +479,7 @@
         sync();
         suggestions();
         if (countActive()) host.querySelector('details').open = true;
-        return { matches: row => !(loadError && hasDataFilter()) && model.matches(row, state), confirmedFeatures: row => confirmedFeatures(row, type, index), write: params => writeState(params, state), state: () => ({ ...state, features: [...state.features] }), report, cancel }; // SOFTM-DETAIL-SPECIALTIES 날짜:20261121 : 이미 읽은 공단 자료로 현재 기관의 특화를 즉시 판정해 상세 전환 시 응답 경쟁 방지
+        return { matches: row => !(loadError && hasDataFilter()) && model.matches(row, original||state), confirmedFeatures: row => confirmedFeatures(row, type, index), write: params => writeState(params, original||state), state: () => ({ ...(original||state), features: [...(original||state).features] }), report, cancel }; // SOFTM-DETAIL-SPECIALTIES 날짜:20261121 : 이미 읽은 공단 자료로 현재 기관의 특화를 즉시 판정해 상세 전환 시 응답 경쟁 방지
     }
     /** SOFTM-CARE-MATCH START 날짜:20260910 : 질문 안내에서도 동일한 특화 판정과 기존 조건의 명칭·전환 규칙을 사용 */
     function describeState(state, type) {

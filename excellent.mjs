@@ -1,3 +1,4 @@
+import {attachFilterShell} from './required-filter-0.4.64.js';
 import {openLinkActions} from './shared/link-actions.mjs';
 import './care-shell.mjs';
 import { basketIds, setBasket } from './care-workspace.mjs';
@@ -224,21 +225,34 @@ for(const b of filterButtons)b.onclick=()=>{
   }else if(historyButton(b)&&mode===g){mode='all';extra.delete(g)}
   else if(values.has(g))values.delete(g);
   else values.add(g);
-  search();
+  if($('detailFilters').open)syncFilters();else search();
 };
-const inputs=[$('filters').querySelector('.query'),$('filters').querySelector('.fields')];
-const anchors=inputs.map(el=>{const mark=document.createComment('search');el.before(mark);return mark});
 const dialog=$('detailFilters');
-dialog.addEventListener('close',()=>inputs.forEach((el,i)=>anchors[i].after(el)));
+attachFilterShell({panel:dialog,triggers:[toggle],header:dialog.querySelector('header'),
+ footer:dialog.querySelector('footer'),submit:$('applyFilters')});
+const groups=[grades,extra,scores,confidence];
+const stage=detail=>$('advancedSearch').dispatchEvent(new CustomEvent('care-filter-stage',{detail}));
+let snapshot;
+function cancelFilter(){
+ if(!snapshot)return;
+ stage('cancel');mode=snapshot.mode;
+ groups.forEach((set,i)=>{set.clear();for(const v of snapshot.groups[i])set.add(v)});
+ snapshot=null;syncFilters();
+}
+dialog.addEventListener('close',()=>{if(!dialog.open)cancelFilter()});
+dialog.addEventListener('cancel',cancelFilter);
 toggle.onclick=()=>{
-  $('filterSearch').append(...inputs);
+  if(dialog.open)return;
+  cancelFilter();
+  snapshot={mode,groups:groups.map(set=>[...set])};stage('open');
   const panel=$('advancedSearch').querySelector('details');
   if(panel)panel.open=false;
   dialog.showModal();
   dialog.querySelector('.filter-body').scrollTop=0;
 };
-$('closeFilters').onclick=$('applyFilters').onclick=()=>$('detailFilters').close();
-$('resetFilters').onclick=()=>$('filters').reset();
+$('closeFilters').onclick=()=>{cancelFilter();dialog.close()};
+$('applyFilters').onclick=()=>{stage('apply');snapshot=null;dialog.close();search()};
+$('resetFilters').onclick=()=>{groups.forEach(set=>set.clear());mode='all';stage('reset');syncFilters()};
 async function setVacancy(checked){
   const input=$('vacancyOnly');
   input.disabled=true;
@@ -305,7 +319,7 @@ function search() {
   $('hint').textContent=total?'':'일치하는 기관이 없습니다. 지역이나 평가 조건을 바꿔 보세요.';
   limit=24;
   display();
-  $('applyFilters').textContent=total.toLocaleString('ko-KR')+'곳 결과 보기';
+  $('applyFilters').textContent='조회';
   return {count:total,scope:c||p||'전국',mapReady:false,markerCount:0};
 }
 CareListView.mount();
