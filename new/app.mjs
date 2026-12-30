@@ -163,7 +163,8 @@ function filtered(){
     if(isolated&&!isolated.has(key(r)))return false
     if(region.p&&r.p!==region.p||region.c&&r.c!==region.c)return false
     if(active($('excellent'))&&CareFiveA.count(r)<5)return false
-    if(active($('vacant'))&&!(available(r)>0))return false
+    // Keep the same search population regardless of which details were opened.
+    if(active($('vacant'))&&!(remainingPlaces(r,null,vacancies)>0))return false
     if(active($('hasPhoto'))&&!(covers[r.i]?.count>0))return false
     if(!matchesCare(r,filters,advanced,features))return false
     if(!terms.length)return true
