@@ -143,6 +143,9 @@ export function detailTools(row,{details,navigate,position,total,notify,showPoin
 export function comparisonFields(items){
   if(!items.length)return []
   const fields=items[0].metrics.map(({label},i)=>({label,value:r=>r.metrics[i].display}))
+  if(items[0].metrics.some(t=>t.id==='current'))fields.push({
+    label:'현원 수집일',value:r=>r.metrics.find(t=>t.id==='current')?.collectedOn||'미확인'
+  })
   for(const title of ['계산상 남은자리','전화번호','지정일','요양보호사','사회복지사','간호사','간호조무사','직선거리']){
     const value=r=>r.sections.flatMap(s=>s.rows||[]).find(f=>f.label===title)?.value
     if(items.some(value))fields.push({label:title,value:r=>value(r)||'미확인'})

@@ -10,6 +10,8 @@ const manifest={daycare:{count:rows.length,revision:1,sourceDate:'2026-12-29',fi
 async function check(browser,width){
   const page=await browser.newPage({viewport:{width,height:820},serviceWorkers:'block'})
   const errors=[],requests=[],writes=[]
+  let indexCalls=0
+  const day='2026-11-01'
   page.on('pageerror',e=>errors.push(e.message))
   page.setDefaultTimeout(6000)
   await page.route('**/*',route=>{
@@ -26,13 +28,19 @@ async function check(browser,width){
     if(name.endsWith('/care-photos/daycare.json'))return json(Object.fromEntries(rows.map(r=>[r.i,{}])))
     if(name.endsWith('/nhis/manifest.json'))return json({detailIds:rows.map(r=>r.i)})
     if(name.includes('/nhis/evaluation-history/'))return json({institutions:{}})
-    if(name.endsWith('/nhis/vacancy-index.json.gz'))return json({schemaVersion:1,vacant:{[rows[0].i+':B03']:2}})
+    if(name.endsWith('/nhis/vacancy-index.json.gz')){
+      indexCalls++
+      return json({schemaVersion:1,vacant:{[rows[0].i+':B03']:25,[rows[1].i+':B03']:2},occupancy:{
+        [rows[0].i+':B03']:[0,day],[rows[1].i+':B03']:[23,day],[rows[16].i+':B03']:[25,'2026-10-31']
+      }})
+    }
     if(name.includes('/nhis/photos/'))return json({id:path.basename(name,'.json'),photos:[]})
     if(name.includes('/nhis/details/')){
       const id=path.basename(name,'.json.gz')
       requests.push(id)
-      const sections={general:{phone:'02-000-0000'},capacity:{current:{male:0,female:23}},facilities:{bathRooms:0}}
-      return json({institutionId:id,serviceDetails:{B03:{serviceCode:'B03',sections}}})
+      const female=id===rows[0].i?0:id===rows[2].i?null:23
+      const sections={general:{phone:'02-000-0000'},capacity:{current:{male:0,female}},facilities:{bathRooms:0}}
+      return json({institutionId:id,serviceDetails:{B03:{serviceCode:'B03',collectedAt:'2026-11-01T03:00:00Z',sections}}})
     }
     return route.abort()
   })
@@ -44,8 +52,33 @@ async function check(browser,width){
   assert.equal(await cards.count(),20)
   await page.click('#more')
   assert.equal(await cards.count(),24)
+  await page.waitForFunction(()=>document.querySelector('.he-card').innerText.includes('2026.11.01'))
+  const counts=['0명','23명','미확인']
+  for(const [i,value] of counts.entries()){
+    const card=cards.nth(i)
+    assert.equal(await card.locator('.he-value').last().innerText(),value)
+    assert.equal((await card.innerText()).includes('2026.11.01 수집'),i!==2)
+    await card.locator('.he-plus').click()
+  }
+  if(process.env.CARE_PREVIEW_SHOTS)await page.screenshot({path:process.env.CARE_PREVIEW_SHOTS+'-list-'+width+'.png'})
+  const compare=async()=>{
+    await page.click('#compared')
+    await page.locator('#savedList tr').first().waitFor()
+    const cells=name=>page.locator('#savedList tr').evaluateAll((rows,name)=>{
+      const row=rows.find(r=>r.cells[0]?.textContent===name)
+      return row&&[...row.cells].slice(1).map(c=>c.textContent)
+    },name)
+    assert.deepEqual(await cells('현원'),counts)
+    assert.deepEqual(await cells('현원 수집일'),[day,day,'미확인'])
+    if(process.env.CARE_PREVIEW_SHOTS)await page.screenshot({path:process.env.CARE_PREVIEW_SHOTS+'-compare-'+width+'.png'})
+    await page.keyboard.press('Escape')
+  }
+  await compare()
+  assert.equal(indexCalls,1)
+  for(let i=0;i<3;i++)await cards.nth(i).locator('.he-plus').click()
   assert.deepEqual(requests,[])
   const chosen=cards.nth(16)
+  assert.equal(await chosen.locator('.he-value').last().innerText(),'25명')
   await chosen.locator('.he-open').click()
   const scroll=await page.locator('#results').evaluate(n=>n.scrollTop)
   assert(scroll>0)
@@ -65,13 +98,14 @@ async function check(browser,width){
   await chosen.locator('.he-plus').click()
   assert.deepEqual(await page.evaluate(()=>['careCompare:v1:daycare','dolbom:new:v1:favorite','dolbom:new:v1:compared'].map(k=>JSON.parse(localStorage.getItem(k)))),[['keep'],['daycare:B03:'+rows[16].i],[]])
   await page.click('#vacant')
-  assert.equal(await cards.count(),1)
+  // Opening a detail with a more recent count must not change the indexed filter.
+  assert.deepEqual(await cards.locator('.he-title').allTextContents(),rows.slice(0,2).map(r=>r.n))
   await page.click('#favorite')
   await page.locator('#savedList button').filter({hasText:rows[16].n}).first().click()
   await page.locator('.he-identity').waitFor()
   await page.click('.he-close:visible')
   await page.click('#unrestrict')
-  assert.equal(await cards.count(),1)
+  assert.deepEqual(await cards.locator('.he-title').allTextContents(),rows.slice(0,2).map(r=>r.n))
   assert.equal(await page.getAttribute('#vacant','aria-pressed'),'true')
   await page.click('#vacant')
   await page.click('#category')
@@ -103,6 +137,20 @@ async function check(browser,width){
   await page.goto(link.href)
   await cards.first().waitFor()
   assert.equal(await page.locator('#chips button').filter({hasText:'등급'}).count(),2)
+  await page.waitForFunction(()=>!document.querySelector('#vacant').disabled)
+  for(const [i,value] of counts.entries()){
+    const card=cards.nth(i)
+    await card.locator('.he-open').click()
+    await page.getByText('02-000-0000',{exact:true}).first().waitFor()
+    const identity=page.locator('.he-identity')
+    assert.equal(await identity.locator('.he-value').last().innerText(),value)
+    assert.equal((await identity.innerText()).includes('2026.11.01 수집'),i!==2)
+    await page.click('.he-close:visible')
+    assert.equal(await card.locator('.he-value').last().innerText(),value)
+    await card.locator('.he-plus').click()
+  }
+  await compare()
+  assert.equal(indexCalls,2)
   assert.deepEqual(writes,[])
   assert.deepEqual(errors,[])
   console.log('new route OK',width)
