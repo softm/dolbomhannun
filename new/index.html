@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#ffffff">
+  <title>돌봄한눈 · 주야간보호센터 찾기</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="entity-0.4.67.css">
+  <link rel="stylesheet" href="care.css">
+  <script src="../care-web-config.js"></script>
+  <script src="../care-data.js"></script>
+  <script src="../nhis-static-data.js"></script>
+  <script src="../advanced-search.js"></script>
+  <script src="../care-region-entry.js"></script>
+  <script src="../region-bounds.js"></script>
+  <script src="../viewport-regions.js"></script>
+  <script src="../naver-geocoder.js"></script>
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <div id="workspace" data-mode="map" data-workspace="search">
+    <header id="brand">
+      <img src="../site-icon-512.png" width="31" height="31" alt="">
+      <h1>돌봄한눈</h1><span>주야간보호센터 찾기</span>
+      <a href="../?type=daycare">기존 화면</a>
+    </header>
+    <main>
+      <section id="panel" aria-label="기관 찾기">
+        <div class="hn-sidebar-controls">
+          <form class="hn-search" id="search">
+            <select id="province" aria-label="시도"></select>
+            <select id="city" aria-label="시군구"></select>
+            <input id="query" type="search" placeholder="기관명, 주소 등" aria-label="기관명, 주소, 기관기호">
+            <button type="submit">조회</button>
+            <button id="filter" type="button">필터</button>
+          </form>
+          <div class="hn-tools">
+            <strong>검색 결과 <span id="total">0</span>곳</strong>
+            <select id="sort" class="hn-discovery-select" aria-label="정렬">
+              <option value="score">평가점수순</option><option value="name">이름순</option>
+              <option value="size">정원순</option><option value="distance">거리순</option>
+            </select>
+          </div>
+          <div class="switches">
+            <button type="button" aria-pressed="false" id="vacant" disabled>남은자리</button>
+            <button type="button" aria-pressed="false" id="excellent">장기우수기관만</button>
+          </div>
+          <div id="chips" hidden><button id="reset" type="button">↻ 조건 초기화</button></div>
+        </div>
+        <div id="message" role="status">공단 기관 자료를 불러오고 있습니다.</div>
+        <div id="results" aria-label="검색 결과" tabindex="-1"></div>
+        <button id="more" hidden></button>
+        <nav id="collections" aria-label="내 목록">
+          <button id="favorite" data-icon="heart">즐겨찾기 <b>0</b></button>
+          <button id="compared" data-icon="compare">비교함 <b>0</b></button>
+          <button id="mode" data-icon="map">지도</button>
+        </nav>
+      </section>
+      <section id="mapArea" aria-label="네이버 지도">
+        <div id="map"></div>
+        <div id="mapStatus" role="status">지도를 불러오고 있습니다.</div>
+        <button id="here" data-icon="locate" aria-label="내 위치에서 찾기"></button>
+        <button id="research" hidden>이 지도 영역 검색</button>
+      </section>
+    </main>
+  </div>
+  <aside id="detail" hidden></aside>
+  <dialog id="grouped" aria-labelledby="groupTitle">
+    <header><h2 id="groupTitle">가까운 기관 선택</h2><button aria-label="닫기" data-icon="close"></button></header>
+    <div></div>
+  </dialog>
+  <dialog id="saved" aria-labelledby="savedTitle">
+    <header><h2 id="savedTitle"></h2><button aria-label="닫기" data-icon="close"></button></header>
+    <div id="savedList"></div>
+  </dialog>
+  <dialog id="consult" aria-labelledby="consultTitle">
+    <header><h2 id="consultTitle">기관 상담</h2><button aria-label="닫기" data-icon="close"></button></header>
+    <p></p>기존 기관 상세 화면에서 상담 내역을 확인하고 신청할 수 있습니다.
+    <a target="_blank" rel="noopener">기관 상세에서 상담하기</a>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
