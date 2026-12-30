@@ -20,6 +20,10 @@ test('entry pages invalidate pre-split data loader URLs',()=>{
   const html=readFileSync(file,'utf8');
   const refs=[...html.matchAll(/(?:nhis-static-data|advanced-search|data-status)\.js\?v=([^"\s]+)/g)];
   assert.ok(refs.length,file);
-  for(const [,version] of refs)assert.equal(version,'20261229-data-origin1',file);
+  for(const [url,version] of refs){
+   const expected=file==='index.html'&&url.startsWith('advanced-search.js')?'20261230-filter064':'20261229-data-origin1';
+   assert.equal(version,expected,file+' '+url);
+  }
+  if(file==='index.html')assert.ok(refs.some(([url])=>url.startsWith('advanced-search.js')));
  }
 });
