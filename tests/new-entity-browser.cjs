@@ -23,6 +23,8 @@ async function check(browser,width){
       return route.fulfill({path:file,...(file.endsWith('.mjs')?{contentType:'text/javascript'}:{})})
     }
     const json=value=>route.fulfill({json:value,headers:{'access-control-allow-origin':'*'}})
+    if(name==='/api/auth/session')return route.fulfill({status:401,json:{},headers:{
+      'access-control-allow-origin':origin,'access-control-allow-credentials':'true'}})
     if(name.endsWith('/care/manifest.json')||name.endsWith('/care-photos/manifest.json'))return json(manifest)
     if(name.endsWith('/care/daycare.json'))return json(rows)
     if(name.endsWith('/care-photos/daycare.json'))return json(Object.fromEntries(rows.map(r=>[r.i,{}])))
@@ -158,6 +160,6 @@ async function check(browser,width){
 }
 ;(async()=>{
   const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH})
-  try{for(const width of [320,390,740,1360])await check(browser,width)}
+  try{for(const width of [320,390,740,1360]){await check(browser,width);await require('./new-saved-browser.cjs')(browser,width)}}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

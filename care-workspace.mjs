@@ -96,3 +96,31 @@ export function mergeSnapshots(remote,local){
 export function clearWorkspace(){const s=store();if(!s)return;for(let i=s.length-1;i>=0;i--){const key=s.key(i);if(/^(careSavedState:|careCompare:|careCompareRemoved:|careCompareActive:|careConsultation:|careMember|careUnifiedConditions:|careMatch:|careAnalysisDraft:|careInstitutionDraft:|careOAuthProof$)/.test(key))s.removeItem(key);}globalThis.dispatchEvent?.(new CustomEvent('care:workspace-change'));}
 export function switchOwner(userId){const s=store();if(!s)return;const previous=s.getItem('careWorkspaceOwner');if(previous&&previous!==userId)clearWorkspace();if(userId){if(!previous)for(const type of TYPES)for(const prefix of ['careSavedState:v2:','careCompare:v1:','careCompareRemoved:v1:','careCompareActive:v1:']){const key=prefix+type,value=s.getItem(key);if(value!==null)s.setItem(key,value);}s.setItem('careWorkspaceOwner',userId);}else s.removeItem('careWorkspaceOwner');}
 /** SOFTM-MEMBERS END */
+
+// Read-only projection for /new/. savedStates() and the guest store's legacy
+// fallback both write on read. Never migrate, switch owner or apply a snapshot here.
+export function readSavedBaskets(owner, remote=null) {
+ const sameOwner=(sessionStorage.getItem('careWorkspaceOwner')||'')===owner;
+ function array(key) {
+  let raw=owner?null:localStorage.getItem(key);
+  if(raw===null&&sameOwner)raw=sessionStorage.getItem(key);
+  if(raw===null)return null;
+  const value=JSON.parse(raw);
+  if(!Array.isArray(value))throw Error('저장 목록 형식을 확인해 주세요.');
+  return value;
+ }
+ const local={savedStates:{},consultations:[]};
+ for(const type of TYPES){
+  const previous=array(stateKey(type))||[];
+  const legacy=array('careCompare:v1:'+type);
+  const ids=new Set(legacy?.map(String)??previous.filter(r=>r.isSaved===true).map(r=>String(r.institutionId)));
+  const removed=new Set((array('careCompareRemoved:v1:'+type)||[]).map(String));
+  const byId=new Map(previous.map(r=>[String(r.institutionId),r]));
+  local.savedStates[type]=[...new Set([...ids,...removed,...byId.keys()])].map(institutionId=>({
+   institutionId,isSaved:ids.has(institutionId)&&!removed.has(institutionId),
+   updatedAt:byId.get(institutionId)?.updatedAt??null
+  }));
+ }
+ const source=owner&&remote?{savedStates:remote.savedStates,baskets:remote.baskets}:null;
+ return mergeSnapshots(source,local).baskets;
+}

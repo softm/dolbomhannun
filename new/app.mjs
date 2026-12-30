@@ -1,3 +1,4 @@
+import {mountSavedImport,collectionStorage} from './saved.mjs?v=1'
 import {mountEntityResults,renderComparisonTable,mapIcon,navigationLinks,mountMapListHeader,distance,
   mountHannunFilter,mountSearchTools,createPlaceSearch,createMapShareUrl,readMapShareUrl,
   readSearchArea,writeSearchArea,readCollectionShareUrl,openMapReport,mountVisitPlanner} from './map-0.4.68.mjs'
@@ -22,7 +23,7 @@ let pendingArea=readSearchArea(params.get('area')),region={},isolated=null,priva
 const byKey=new Map(),cache=new Map(),pageSize=20
 let all=[],matches=[],limit=pageSize,origin,filters=readFilters(params,fields),sourceDate='',features=CareAdvancedSearch.createMatcher(null,type),covers={},vacancies,occupancy
 let indexData,facilityIndex,coverReady=false,sharedView=shared
-let priorSearch=null
+let priorSearch=null,savedSubset=false
 let area=null,operation=0,timer,started=false
 function notify(text){
   clearTimeout(timer)
@@ -31,14 +32,38 @@ function notify(text){
 }
 for(const el of document.querySelectorAll('[data-icon]'))el.prepend(mapIcon(document,el.dataset.icon))
 for(const modal of document.querySelectorAll('dialog'))modal.querySelector('button').onclick=()=>modal.close()
-const storageKey=kind=>'dolbom:new:v1:'+(type==='daycare'?'':type+':')+kind
-function restore(kind){
-  try{
-    const saved=JSON.parse(localStorage.getItem(storageKey(kind))||'[]')
-    return new Set(saved.filter(k=>typeof k==='string'&&k.startsWith(type+':')))
-  }catch{return new Set()}
+const favorite=new Set(),compared=new Set()
+function useSet(kind,values){
+  const target=kind==='favorite'?favorite:compared
+  target.clear()
+  for(const k of values)if(!started||byKey.has(k))target.add(k)
+  counts()
 }
-const favorite=restore('favorite'),compared=restore('compared')
+function persist(kind,ids){collectionStorage(savedAccess.owner,type,kind).write(ids)}
+const savedAccess=mountSavedImport({
+  notify,
+  onOwner(owner,previous){
+    if(previous!==undefined){
+      stateRevision++;states.clear()
+      if(!$('endRoute').hidden)$('endRoute').click()
+      for(const d of document.querySelectorAll('dialog[open]'))d.close()
+      for(const id of ['savedList','savedActions','savedNote','extraBody'])$(id).replaceChildren()
+      if(results.selected)results.close()
+      if(isolated&&savedSubset)$('unrestrict').click()
+    }
+    for(const kind of ['favorite','compared']){
+      useSet(kind,[])
+      if(owner===undefined)continue
+      try{useSet(kind,collectionStorage(owner,type,kind).read())}
+      catch{notify('새 화면의 저장 목록을 읽을 수 없습니다.')}
+    }
+    if(started)refreshModels()
+  },
+  onImported(category,kind,values){
+    if(category!==type)return
+    useSet(kind,values);refreshModels()
+  }
+})
 function counts(){
   $('favorite').querySelector('b').textContent=favorite.size
   $('compared').querySelector('b').textContent=compared.size
@@ -109,7 +134,7 @@ function syncPanel(){root.inert=mobile.matches&&!!results.selected}
 const positions=new Map()
 const results=mountEntityResults({
   list:$('results'),detail:$('detail'),history:true,favorite,compared,limit:3,
-  persist:(kind,ids)=>localStorage.setItem(storageKey(kind),JSON.stringify(ids)),
+  persist,
   onChange:counts,onError:notify,
   onSelection:m=>{syncPanel();locations.select(m)},
   loadDetail(m,signal,commit){
@@ -277,7 +302,8 @@ function setMapMode(on,fit=true){
 $('mode').onclick=()=>setMapMode(!root.classList.contains('map-mode'),!sharedView)
 mobile.addEventListener('change',syncPanel)
 
-function subset(keys,title,showMap=false){
+function subset(keys,title,showMap=false,fromSaved=false){
+  savedSubset=fromSaved
   if(!isolated&&matches.length)priorSearch={region,filters,area,limit,rows:matches,order:sort.value,
     switches:switches.map(active),scroll:$('results').scrollTop,map:root.classList.contains('map-mode')}
   if(!isolated&&!matches.length)priorSearch=null
@@ -303,7 +329,7 @@ function showSaved(kind){
   bar.replaceChildren()
   $('savedNote').textContent=items.length?label+' · 이 브라우저의 새 화면에만 저장됩니다.':''
   if(items.length){
-    command(bar,'지도 보기',()=>{dialog.close();subset(set,title,true)},'map')
+    command(bar,'지도 보기',()=>{dialog.close();subset(set,title,true,true)},'map')
     command(bar,'공유',()=>{
       try{shareRows(rows,compare?'comparison':'favorites')}catch(e){$('savedNote').textContent=e.message}
     },'share')
@@ -327,22 +353,26 @@ function showSaved(kind){
     onRemove:k=>{
       if(results.get(k))results.toggle(kind,k)
       else try{
-        localStorage.setItem(storageKey(kind),JSON.stringify([...set].filter(id=>id!==k)))
+        persist(kind,[...set].filter(id=>id!==k))
         set.delete(k);counts()
       }catch{$('savedNote').textContent='저장할 수 없습니다.';return}
       showSaved(kind)
     },
     onSelect:k=>{
       dialog.close()
-      if(!results.get(k))subset([k],title)
+      if(!results.get(k))subset([k],title,false,true)
       results.open(k)
     }})
+  bar.prepend(command(bar,'기존 담은 기관',savedAccess.open,'list'))
   if(!compare)host.querySelectorAll('.hn-comparison-remove').forEach((b,i)=>{
     b.setAttribute('aria-label',items[i].title+' 즐겨찾기에서 빼기')
   })
   if(!dialog.open)dialog.showModal()
 }
-for(const kind of ['favorite','compared'])$(kind).onclick=()=>showSaved(kind)
+for(const kind of ['favorite','compared'])$(kind).onclick=async()=>{
+  if(await savedAccess.verify()===undefined)return notify('먼저 로그인 상태를 확인해 주세요.')
+  if(!document.hidden&&!document.querySelector('dialog[open]'))showSaved(kind)
+}
 
 const lookup=mountSearchTools(document,{
   getMaps:()=>window.naver?.maps,
