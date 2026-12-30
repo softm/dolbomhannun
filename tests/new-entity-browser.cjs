@@ -30,8 +30,8 @@ async function check(browser,width){
     if(name.includes('/nhis/evaluation-history/'))return json({institutions:{}})
     if(name.endsWith('/nhis/vacancy-index.json.gz')){
       indexCalls++
-      return json({schemaVersion:1,vacant:{[rows[0].i+':B03']:2},occupancy:{
-        [rows[0].i+':B03']:[0,day],[rows[1].i+':B03']:[23,day],[rows[16].i+':B03']:[23,day]
+      return json({schemaVersion:1,vacant:{[rows[0].i+':B03']:25,[rows[1].i+':B03']:2},occupancy:{
+        [rows[0].i+':B03']:[0,day],[rows[1].i+':B03']:[23,day],[rows[16].i+':B03']:[25,'2026-10-31']
       }})
     }
     if(name.includes('/nhis/photos/'))return json({id:path.basename(name,'.json'),photos:[]})
@@ -78,6 +78,7 @@ async function check(browser,width){
   for(let i=0;i<3;i++)await cards.nth(i).locator('.he-plus').click()
   assert.deepEqual(requests,[])
   const chosen=cards.nth(16)
+  assert.equal(await chosen.locator('.he-value').last().innerText(),'25명')
   await chosen.locator('.he-open').click()
   const scroll=await page.locator('#results').evaluate(n=>n.scrollTop)
   assert(scroll>0)
@@ -97,13 +98,14 @@ async function check(browser,width){
   await chosen.locator('.he-plus').click()
   assert.deepEqual(await page.evaluate(()=>['careCompare:v1:daycare','dolbom:new:v1:favorite','dolbom:new:v1:compared'].map(k=>JSON.parse(localStorage.getItem(k)))),[['keep'],['daycare:B03:'+rows[16].i],[]])
   await page.click('#vacant')
-  assert.equal(await cards.count(),1)
+  // Opening a detail with a more recent count must not change the indexed filter.
+  assert.deepEqual(await cards.locator('.he-title').allTextContents(),rows.slice(0,2).map(r=>r.n))
   await page.click('#favorite')
   await page.locator('#savedList button').filter({hasText:rows[16].n}).first().click()
   await page.locator('.he-identity').waitFor()
   await page.click('.he-close:visible')
   await page.click('#unrestrict')
-  assert.equal(await cards.count(),1)
+  assert.deepEqual(await cards.locator('.he-title').allTextContents(),rows.slice(0,2).map(r=>r.n))
   assert.equal(await page.getAttribute('#vacant','aria-pressed'),'true')
   await page.click('#vacant')
   await page.click('#category')

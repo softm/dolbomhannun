@@ -22,6 +22,16 @@ export function remainingPlaces(r,sections,index){
   const value=index?.[r.i+':'+code(r)]
   return Number.isSafeInteger(value)&&value>0&&(!total||value<=total)?value:null
 }
+// When the two files were collected on different days, never pair a newer
+// headcount with an older vacancy. A single service cannot stand for a group.
+function snapshotPlaces(row,total,known,legacy){
+  if(known)return total?Math.max(0,total-known.value):null
+  return String(row.t).includes(',')?null:legacy
+}
+export function indexedPlaces(row,vacancies,occupancy){
+  const [total]=capacity(row)
+  return snapshotPlaces(row,total,verifiedOccupancy(row,occupancy),remainingPlaces(row,null,vacancies))
+}
 export function photoModel(p){
   const url=photoUrl({url:p?.url})||photoUrl(p)
   return url?{url,alt:p.alt||p.title||'공단 등록사진',category:p.category,source:p.detailUrl}:null
@@ -39,8 +49,7 @@ export function describe(r,{index,occupancy,cover,details={},point,originDistanc
   const [total]=capacity(r,combined?{}:s)
   const known=residential?verifiedOccupancy(r,occupancy,details):null
   const count=known?.value??null
-  // A first-service vacancy would be misleading next to a combined headcount.
-  if(combined)vacancy=known&&total?Math.max(0,total-count):null
+  vacancy=snapshotPlaces(r,total,known,vacancy)
   const collected=known?'현원 기준 · '+known.day.replaceAll('-','.')+' 수집':''
   const grade=r.g?r.g+'등급':r.d>='2023-06-10'?'신설·미평가':'평가 미확인'
   const metric=(id,label,value)=>({id,label,display:value||'미확인'})
