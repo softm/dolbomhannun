@@ -45,6 +45,7 @@ const savedAccess=mountSavedImport({
   onOwner(owner,previous){
     if(previous!==undefined){
       stateRevision++;states.clear()
+      if(!$('endRoute').hidden)$('endRoute').click()
       for(const d of document.querySelectorAll('dialog[open]'))d.close()
       for(const id of ['savedList','savedActions','savedNote','extraBody'])$(id).replaceChildren()
       if(results.selected)results.close()
@@ -370,7 +371,10 @@ function showSaved(kind){
   })
   if(!dialog.open)dialog.showModal()
 }
-for(const kind of ['favorite','compared'])$(kind).onclick=()=>showSaved(kind)
+for(const kind of ['favorite','compared'])$(kind).onclick=async()=>{
+  if(await savedAccess.verify()===undefined)return notify('먼저 로그인 상태를 확인해 주세요.')
+  if(!document.hidden&&!document.querySelector('dialog[open]'))showSaved(kind)
+}
 
 const lookup=mountSearchTools(document,{
   getMaps:()=>window.naver?.maps,

@@ -103,6 +103,15 @@ module.exports=async function checkSaved(browser,width){
   assert(!await page.isVisible('#saved'))
   assert.equal(await page.textContent('#savedList'),'')
   assert.equal(await page.innerText('#favorite b'),'0')
+  account='a'
+  await page.click('#favorite')
+  await page.locator('#savedList').getByText(rows[5].n).waitFor()
+  await page.keyboard.press('Escape')
+  account='b'
+  await page.click('#favorite')
+  await page.locator('#savedList').getByText('아직 저장한 기관이 없습니다.').waitFor()
+  assert(!(await page.innerText('#savedList')).includes(rows[5].n))
+  await page.keyboard.press('Escape')
   await open()
   assert.deepEqual(await keys(),[key(6)])
   await boxes.first().check()

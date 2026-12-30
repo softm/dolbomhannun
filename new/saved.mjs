@@ -167,5 +167,5 @@ export function mountSavedImport({onOwner,onImported,notify}){
     finally{list.inert=false;if(ticket===request){loading=false;controls()}}
   }
   document.getElementById('openImport').onclick=open
-  return {open,get owner(){return owner}}
+  return {open,verify,get owner(){return owner}}
 }
