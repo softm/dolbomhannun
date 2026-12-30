@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {capacity,key,describe,photoModel,readDetails} from '../new/model.mjs'
+import {capacity,remainingPlaces,key,describe,photoModel,readDetails} from '../new/model.mjs'
 
 const row={i:'30000000001',t:'B03',n:'예시 센터',a:'예시 주소',g:'A',ey:2023,es:96,z:20}
 const snapshot=(male,female)=>({capacity:{capacity:18,current:{male,female}}})
@@ -85,4 +85,20 @@ test('catalog and shared search preserve only supported conditions',async()=>{
   assert(!allowed({...row,es:null}))
   assert(!allowed({...row,g:'C'}))
   assert(!allowed({...row,es:89.9}))
+})
+
+test('vacancy index is service-specific, incomplete counts stay unknown, detail wins',t=>{
+  const index={[row.i+':B03']:3}
+  assert.equal(remainingPlaces(row,null,index),3)
+  assert.equal(remainingPlaces({...row,t:'B01'},null,index),null)
+  assert.equal(remainingPlaces(row,snapshot(0,null),{}),null)
+  assert.equal(remainingPlaces(row,snapshot(15,8),index),0)
+  assert.equal(remainingPlaces(row,snapshot(0,0),index),20)
+  for(const v of [0,-1,1.5,'1',21,true])assert.equal(remainingPlaces(row,{}, {[row.i+':B03']:v}),null)
+  globalThis.CareFiveA={count:()=>5}
+  t.after(()=>delete globalThis.CareFiveA)
+  const m=describe(row,{vacancy:remainingPlaces(row,null,index),actions:()=>[]})
+  assert.equal(m.metrics.length,3)
+  assert.equal(m.sections[0].rows.find(r=>r.label==='계산상 남은자리').value,'3명')
+  assert.deepEqual(m.badges.map(b=>b.label),['계산상 3자리','장기우수'])
 })

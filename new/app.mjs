@@ -2,8 +2,8 @@ import {mountEntityResults,renderComparisonTable,mapIcon,navigationLinks,mountMa
   mountHannunFilter,mountSearchTools,createPlaceSearch,createMapShareUrl,readMapShareUrl,
   readSearchArea,writeSearchArea,readCollectionShareUrl,openMapReport,mountVisitPlanner} from './map-0.4.68.mjs'
 import {filterFields,readFilters,advancedState,matchesCare,types,label,hospital,residential,canCompareStaff} from './profile.mjs?v=0.4.68'
-import {command,showTool,sendLink,shareRows,detailTools,comparisonFields,excel} from './tools.mjs?v=0.4.68'
-import {type,code,key,describe,readCovers,readDetails} from './model.mjs?v=0.4.68'
+import {command,showTool,sendLink,shareRows,detailTools,comparisonFields,excel} from './tools.mjs?v=0.4.68-places1'
+import {type,code,key,describe,remainingPlaces,readCovers,readDetails} from './model.mjs?v=0.4.68-places1'
 import {mountLocations} from './locations.mjs?v=0.4.68'
 
 // A previously installed root worker may fall back to the old home page on offline navigation.
@@ -97,12 +97,15 @@ function showPoint(r){
   setMapMode(true,false)
   requestAnimationFrame(()=>locations.center(p))
 }
+function available(r){
+  return residential?remainingPlaces(r,cache.get(key(r))?.detail?.sections,vacancies):null
+}
 function model(r){
   const d=km(r)
   const details=cache.get(key(r)),consultation=states.get(type+':'+r.i)
   const tools=detailTools(r,{details,notify,position:positions.get(r.i)??-1,total:matches.length,
     navigate:delta=>navigate(r,delta),showPoint:()=>showPoint(r),sourceDate})
-  return describe(r,{...tools,consultation,vacancy:vacancies?.[r.i+':'+code(r)],index:features,cover:covers[r.i],details:cache.get(key(r)),point:locations.point(r),
+  return describe(r,{...tools,consultation,vacancy:available(r),index:features,cover:covers[r.i],details:cache.get(key(r)),point:locations.point(r),
     originDistance:Number.isFinite(d)?(d>=1?d.toFixed(1)+'km':Math.round(d*1000)+'m'):'',sourceDate,actions})
 }
 function syncPanel(){root.inert=mobile.matches&&!!results.selected}
@@ -160,7 +163,8 @@ function filtered(){
     if(isolated&&!isolated.has(key(r)))return false
     if(region.p&&r.p!==region.p||region.c&&r.c!==region.c)return false
     if(active($('excellent'))&&CareFiveA.count(r)<5)return false
-    if(active($('vacant'))&&!(vacancies?.[r.i+':'+code(r)]>0))return false
+    // Keep the same search population regardless of which details were opened.
+    if(active($('vacant'))&&!(remainingPlaces(r,null,vacancies)>0))return false
     if(active($('hasPhoto'))&&!(covers[r.i]?.count>0))return false
     if(!matchesCare(r,filters,advanced,features))return false
     if(!terms.length)return true
