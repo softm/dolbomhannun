@@ -8,11 +8,11 @@ const row={i:'30000000001',t:'B03',n:'예시 센터',a:'예시 주소',g:'A',ey:
 const snapshot=(male,female)=>({capacity:{capacity:18,current:{male,female}}})
 const details={document:{institutionId:row.i},detail:{serviceCode:'B03',collectedAt:'2026-11-01T03:00:00Z',sections:snapshot(0,5)}}
 const read=name=>readFileSync(new URL('../new/'+name,import.meta.url))
-test('new route pins its two opt-in assets and stays outside the member shell',()=>{
+test('new route pins its opt-in assets and stays outside the member shell',()=>{
   const lock=JSON.parse(read('map.lock.json'))
   assert.equal(lock.repo,'softm/hannun-map-web')
   assert.match(lock.commit,/^[a-f0-9]{40}$/)
-  for(const name of ['map-'+lock.version+'.mjs','entity-'+lock.version+'.css']){
+  for(const name of ['map-'+lock.version+'.mjs','entity-'+lock.version+'.css','geocoder-'+lock.version+'.mjs']){
     assert.equal(createHash('sha256').update(read(name)).digest('hex'),lock.outputs[name])
   }
   assert(read('index.html').toString().includes('entity-'+lock.version+'.css'))

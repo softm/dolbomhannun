@@ -1,8 +1,9 @@
 import {createNaverAdapter,createViewportResearch,loadNaverSdk,contains,planMarkers,diffMarkers,gridCluster,box,createNaverVisitOverlay} from './map-0.4.68.mjs'
+import {createGeocoder,normalizeAddressKey} from './geocoder-0.4.68.mjs'
 import {resolveCoordinates} from '../care-analysis-data.js'
 import {key} from './model.mjs?v=20261231'
 
-export function mountLocations({host,status,here,research,choose,onArea,onOrigin,notify,onPoints,initialView,onReady}){
+export function mountLocations({host,status,here,research,choose,onArea,onOrigin,notify,onPoints,initialView,deferLocations=()=>false,onReady}){
   let adapter,maps,generation=0,items=[],selected=null,prior=new Map(),ready=false
   const points=new Map(),cluster=gridCluster(48,17)
   const grouped=document.getElementById('grouped')
@@ -21,7 +22,7 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
     grouped.showModal()
   }
   const layers=document.getElementById('layers'),fitButton=document.getElementById('fit'),clear=document.getElementById('endRoute')
-  let overlay,authFailed=false
+  let overlay,geocoder,paintFrame,attempt=0,requestedFit=true,waitingForRows=true
   function endRoute(){
     if(clear.hidden)return
     overlay?.clear();clear.hidden=true;paint()
@@ -48,12 +49,16 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
     const box=MapViewportSearch.regionBounds(p.value||'',c.value||'')
     return box?{lat:(box[1]+box[3])/2,lng:(box[0]+box[2])/2}:{lat:37.5663,lng:126.9779}
   }
+  // Retain both the legacy institution caches and the original address key.
+  const addressKey=r=>r.a?'naverGeocoder:v1:address:'+normalizeAddressKey(r.a):null
+  const inKorea=p=>Number.isFinite(p?.lat)&&Number.isFinite(p.lng)&&p.lat>=33&&p.lat<=39&&p.lng>=124&&p.lng<=132
   function point(r){
     if(points.has(r.i))return points.get(r.i)
-    for(const prefix of ['daycareCoord:','careCoord:']){
+    for(const id of ['daycareCoord:'+r.i,'careCoord:'+r.i,addressKey(r)]){
+      if(!id)continue
       try{
-        const p=JSON.parse(localStorage.getItem(prefix+r.i))
-        if(Number.isFinite(p?.lat)&&Number.isFinite(p.lng)&&p.lat>=33&&p.lat<=39&&p.lng>=124&&p.lng<=132){
+        const p=JSON.parse(localStorage.getItem(id))
+        if(inKorea(p)){
           points.set(r.i,p);return p
         }
       }catch{}
@@ -77,6 +82,8 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
     return {content:pin.outerHTML,anchor:new maps.Point(15,15)}
   }
   function paint(){
+    cancelAnimationFrame(paintFrame)
+    paintFrame=null
     if(!ready)return
     const visible=clear.hidden?items.filter(r=>point(r)).map(r=>({id:key(r),name:r.n,point:point(r),grade:r.g,excellent:CareFiveA.count(r)>=5})):[]
     const view=adapter.view(),project=p=>adapter.project(p)
@@ -102,36 +109,72 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
     if(found.length===1)adapter.setView({center:found[0],zoom:16})
     else adapter.fitBounds(found)
   }
-  async function resolveRows(rows){
-    return resolveCoordinates(rows,{cachedCoord:point,geocode:r=>NaverGeocoder.geocodeAddress(r.a),
-      saveCoord:(r,p)=>points.set(r.i,p)})
+  function message(text,retry){
+    status.removeAttribute('data-ready')
+    status.textContent=text
+    if(!retry)return
+    const button=document.createElement('button')
+    button.type='button'
+    button.textContent='다시 시도'
+    button.onclick=()=>{button.disabled=true;retry()}
+    status.append(button)
+  }
+  function resolveRows(rows,options={}){
+    // A missing SDK callback must release its queue slot. Stop scheduling
+    // further misses in this batch after a timeout, retaining successful rows.
+    let timedOut=false
+    return resolveCoordinates(rows,{...options,cachedCoord:point,
+      geocode:async r=>{
+        if(timedOut||!r.a)return null
+        try{
+          const p=await geocoder.geocodeAddress(r.a)
+          return inKorea(p)?p:null
+        }catch(error){
+          if(error.message==='GEOCODER_TIMEOUT')timedOut=true
+          return null
+        }
+      },
+      saveCoord:(r,p)=>{
+        points.set(r.i,p)
+        try{localStorage.setItem(addressKey(r),JSON.stringify(p))}catch{}
+      }})
   }
   async function locate(rows,fit=true){
     endRoute()
     items=rows
+    requestedFit=fit
+    waitingForRows=false
     const run=++generation
-    if(!ready)return
-    paint()
+    if(!geocoder||(!ready&&deferLocations()))return
     const current=()=>generation===run
-    status.removeAttribute('data-ready')
-    status.textContent=rows.length?'기관 위치 확인 중':'표시할 기관이 없습니다.'
+    const tiles=adapter.ready
+    const retry=()=>{if(current())void locate(rows,requestedFit)}
+    if(ready){
+      paint()
+      message(rows.length?'기관 위치 확인 중':'표시할 기관이 없습니다.')
+    }
     if(!rows.length)return
     try{
-      const coords=await resolveCoordinates(rows,{cachedCoord:point,geocode:r=>NaverGeocoder.geocodeAddress(r.a),
-        saveCoord:(r,p)=>points.set(r.i,p),isCurrent:current,
-        onProgress:({done,total})=>{
-          status.textContent='기관 위치 확인 중 · '+done+' / '+total
-          if(done===1||done%4===0)paint()
+      const coords=await resolveRows(rows,{isCurrent:current,
+        onProgress:({done,total,failed})=>{
+          if(!ready)return
+          message('기관 위치 확인 중 · '+done+' / '+total)
+          if(done>failed&&done<total&&paintFrame==null)paintFrame=requestAnimationFrame(paint)
         }})
-      if(!current())return
+      // Map events and data can arrive in either order. A newer search, area
+      // request or bootstrap invalidates both the data and the pending fit.
+      await tiles
+      if(!current()||!ready)return
       const found=[...coords.values()].filter(Boolean)
       paint()
-      status.textContent='목록 '+rows.length+'곳 중 위치 확인 '+found.length+'곳'
-      status.toggleAttribute('data-ready',found.length===rows.length)
-      if(fit)fitPoints(found)
+      const complete=found.length===rows.length
+      message(complete?'목록 '+rows.length+'곳 중 위치 확인 '+found.length+'곳':
+        '위치 확인 '+found.length+' / '+rows.length+'곳',complete?null:retry)
+      status.toggleAttribute('data-ready',complete)
+      if(requestedFit)fitPoints(found)
       onPoints()
     }catch(error){
-      if(current()&&error.name!=='AbortError')status.textContent='위치를 확인할 수 없습니다.'
+      if(current()&&ready&&error.name!=='AbortError')message('위치 확인 실패',retry)
     }
   }
   async function inBounds(rows,limits){
@@ -143,14 +186,12 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
     const run=++generation
     status.textContent='지도 영역 안의 기관을 확인하고 있습니다.'
     try{
-      await resolveCoordinates(candidates,{cachedCoord:point,geocode:r=>NaverGeocoder.geocodeAddress(r.a),
-        saveCoord:(r,p)=>points.set(r.i,p),isCurrent:()=>generation===run})
+      await resolveRows(candidates,{isCurrent:()=>generation===run})
       if(run!==generation)return null
-      const visible=candidates.filter(r=>point(r)&&contains(limits,point(r)))
-      if(!visible.length&&candidates.length&&candidates.every(r=>!point(r))){
-        status.textContent='위치 확인에 실패했습니다. 기존 결과를 유지합니다.';return null
+      if(candidates.length&&candidates.every(r=>!point(r))){
+        message('위치 확인 실패 · 기존 결과 유지',()=>onArea(limits));return null
       }
-      return visible
+      return candidates.filter(r=>point(r)&&contains(limits,point(r)))
     }catch(error){if(error.name!=='AbortError')notify('영역 검색 실패');return null}
   }
   function select(m){
@@ -163,25 +204,48 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
     const width=host.clientWidth-(innerWidth>880?document.querySelector('#detail').clientWidth:0)
     if(width>70)adapter.focusPoint(p,{left:15,right:width-15,top:20,bottom:host.clientHeight-20,width:width-30,height:host.clientHeight-40})
   }
-  const fail=()=>{
-    ready=false;generation++
-    status.removeAttribute('data-ready')
-    status.textContent='네이버 지도를 불러오지 못했습니다. 목록 검색은 이용할 수 있습니다.'
+  const viewport=createViewportResearch({enabled:()=>ready&&!selected&&clear.hidden,prepare:()=>{},search:()=>onArea()})
+  function resetMap(){
+    ready=false;generation++;attempt++
+    viewport.cancel()
+    overlay?.clear();overlay=null;clear.hidden=true
+    adapter?.destroy();adapter=null;geocoder=null;prior.clear()
     here.disabled=layers.disabled=fitButton.disabled=true;research.hidden=true
   }
-  const viewport=createViewportResearch({enabled:()=>ready&&!selected&&clear.hidden,prepare:()=>{},search:onArea})
   async function boot(){
-    here.disabled=true
-    window.navermap_authFailure=()=>{authFailed=true;fail()}
+    resetMap()
+    const run=attempt
+    let delay
+    const fail=()=>{
+      if(run!==attempt)return
+      clearTimeout(delay)
+      resetMap()
+      message('지도 로드 실패 · 목록 검색 가능',boot)
+    }
+    message('지도를 불러오고 있습니다.')
+    window.navermap_authFailure=fail
     try{
-      maps=await loadNaverSdk({key:'etfcybk8vf'})
+      const sdk=await loadNaverSdk({key:'etfcybk8vf',loadTimeout:15000,serviceTimeout:10000})
+      if(run!==attempt)return
+      maps=sdk
+      // Only persist validated domestic coordinates. Share in-flight lookups.
+      geocoder=createGeocoder(maps,{concurrency:4,timeout:10000,maxEntries:0})
       adapter=createNaverAdapter({maps,host,icon,center:regionCenter(),tileTimeoutMs:45000,zoom:12,options:{zoomControl:true,
         zoomControlOptions:{position:maps.Position.RIGHT_BOTTOM,style:maps.ZoomControlStyle.SMALL}}})
       adapter.on('marker',pick)
       adapter.on('idle',paint)
-      for(const event of ['drag','gesture','zoom','idle'])adapter.on(event,()=>viewport[event]())
+      for(const event of ['drag','gesture','zoom','idle'])adapter.on(event,()=>{
+        if(event==='drag'||event==='gesture')requestedFit=false
+        viewport[event]()
+      })
+      // Resolve the current list while the SDK loads tiles, not after them.
+      if(!waitingForRows)void locate(items,requestedFit)
+      delay=setTimeout(()=>{
+        if(run===attempt&&!ready)message('지도 로딩 지연 · 목록 검색 가능',boot)
+      },10000)
       const activate=()=>{
-        if(ready||authFailed)return
+        if(ready||run!==attempt)return
+        clearTimeout(delay)
         ready=true;research.hidden=false;here.disabled=false
         research.onclick=()=>viewport.research()
         here.onclick=()=>{
@@ -201,7 +265,9 @@ export function mountLocations({host,status,here,research,choose,onArea,onOrigin
         fitButton.onclick=()=>fitPoints(items.map(point).filter(Boolean))
         if(initialView?.mapType)layer(initialView.mapType)
         if(initialView?.center)adapter.setView(initialView)
-        if(!onReady())void locate(items,!initialView?.center)
+        if(onReady())return
+        message(waitingForRows?'기관 자료 확인 중':items.length?'기관 위치 확인 중':'표시할 기관이 없습니다.')
+        paint()
       }
       adapter.on('tiles',activate)
       await adapter.ready
