@@ -1,0 +1,39 @@
+name: Published SEO HTTP verification
+on:
+  workflow_run:
+    workflows: ['pages build and deployment']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  published:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check out pinned SEO validator
+        uses: actions/checkout@v4
+        with:
+          repository: softm/hannun-seo-geo
+          ref: 49e79fe87d864fcc40a6b7ca6d40f3c1a292f3ea
+          path: .seo-geo
+          persist-credentials: false
+      - name: Verify published sitemap HTTP indexability
+        run: npm run verify:seo:http
+      - name: Keep published SEO audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seo-http-${{ github.run_id }}-${{ github.run_attempt }}
+          path: verification/seo/http.json
+          retention-days: 7
+          if-no-files-found: error
