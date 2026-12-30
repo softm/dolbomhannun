@@ -52,6 +52,14 @@ async function check(browser,width){
   const cards=page.locator('.he-card')
   await cards.first().waitFor()
   await page.waitForFunction(()=>document.querySelector('#mapStatus').textContent.includes('목록 검색'))
+  assert.equal(await page.locator('#menuPanel #hannun-pwa-install').count(),1)
+  assert(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1))
+  const profile=page.locator('#hcCommonAccountSlot #profile')
+  await profile.waitFor({state:'visible'})
+  assert(await profile.evaluate(el=>{
+    const box=el.getBoundingClientRect()
+    return box.left>=0&&box.right<=innerWidth&&box.width>=40&&box.height>=40
+  }))
   assert.equal(await cards.count(),20)
   await page.click('#more')
   assert.equal(await cards.count(),24)
