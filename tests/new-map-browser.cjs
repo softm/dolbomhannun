@@ -59,7 +59,7 @@ function installSdk(){
 // The browser should fetch the hints now, then reuse them when the real imports run.
 async function checkEarlyFetch(page,url){
   const app='**/new/app.mjs*',sdk='https://oapi.map.naver.com/openapi/v3/maps.js*'
-  const paths=['/openapi/v3/maps.js','/care-consultation-model.mjs',
+  const paths=['/care-consultation-model.mjs',
     '/care-service-facts-model.mjs','/care-detail-content.mjs']
   const requests=[]
   const record=request=>requests.push(new URL(request.url()).pathname)
@@ -73,11 +73,11 @@ async function checkEarlyFetch(page,url){
   try{
     const early=paths.map(path=>page.waitForRequest(req=>new URL(req.url()).pathname===path))
     await Promise.all([...early,page.goto(url,{waitUntil:'commit'})])
-    assert.equal(await page.evaluate(()=>!!window.mapProbe),false)
+    assert(!requests.includes('/openapi/v3/maps.js'))
     release()
     await page.waitForFunction(()=>window.mapProbe?.calls.length===4)
     assert.equal(await page.locator('script[src*="/openapi/v3/maps.js"]').count(),1)
-    for(const path of paths)assert.equal(requests.filter(value=>value===path).length,1,path)
+    for(const path of [...paths,'/openapi/v3/maps.js'])assert.equal(requests.filter(value=>value===path).length,1,path)
     await page.evaluate(()=>{mapProbe.maps[0].tiles();mapProbe.calls[0].ok()})
     await page.locator('#map .pin').first().waitFor()
   }finally{
