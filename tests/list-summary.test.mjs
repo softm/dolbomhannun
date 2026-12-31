@@ -6,14 +6,15 @@ import '../care-decision-summary.js';
 
 test('list and detail use identical service-specific summary, including zero vacancies', () => {
   const row = { i: '24119001185', n: '기관', t: 'B03', g: 'A', es: 97.35, ey: 2023 };
-  const payload = { document: { institutionTypeCode: 'B03', serviceDetails: {
-    B03: { sections: { capacity: { capacity: 24, current: { male: 10, female: 16 } }, staff: { careWorker: 6 } } },
-    H31: { sections: { capacity: { capacity: 12, current: { male: 2, female: 3 } }, staff: { careWorker: 3 } } }
+  const payload = { document: { institutionId: row.i, institutionTypeCode: 'B03', serviceDetails: {
+    B03: { serviceCode: 'B03', collectedAt: '2026-12-30T00:00:00Z', sections: { capacity: { capacity: 24, current: { male: 10, female: 16 } }, staff: { careWorker: 6 } } },
+    H31: { serviceCode: 'H31', collectedAt: '2026-12-30T00:00:00Z', sections: { capacity: { capacity: 12, current: { male: 2, female: 3 } }, staff: { careWorker: 3 } } }
   } } };
   const html = listSummaryHtml(row, 'daycare', payload, 'B03');
-  assert.equal(html, facilityDetailHtml(row, payload, { type: 'daycare', serviceCode: 'B03', aggregatePeople: true }).capacityTop);
+  assert.equal(html, facilityDetailHtml(row, payload, { type: 'daycare', serviceCode: 'B03' }).capacityTop);
   assert.match(html, /남은자리<\/span><strong>0/);
-  assert.match(listSummaryHtml(row, 'daycare', payload, 'H31'), /남은자리<\/span><strong>7/);
+  assert.match(listSummaryHtml(row, 'daycare', payload, 'H31'), /남은자리<\/span><strong>0/);
+  assert.match(listSummaryHtml({ ...row, t: 'H31' }, 'dementia', payload, 'H31'), /남은자리<\/span><strong>7/);
   delete payload.document.serviceDetails.B03.sections.capacity.current.female;
   assert.doesNotMatch(listSummaryHtml(row, 'daycare', payload, 'B03'), /남은자리<\/span><strong>0/);
 });

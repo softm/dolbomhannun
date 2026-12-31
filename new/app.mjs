@@ -6,8 +6,8 @@ import {mountEntityResults,renderComparisonTable,mapIcon,navigationLinks,mountMa
   mountHannunFilter,mountSearchTools,createPlaceSearch,createMapShareUrl,readMapShareUrl,
   readSearchArea,writeSearchArea,readCollectionShareUrl,openMapReport,mountVisitPlanner} from './map-0.4.68.mjs'
 import {importSearch,filterFields,readFilters,advancedState,matchesCare,types,label,hospital,residential,canCompareStaff} from './profile.mjs?v=20261231'
-import {command,showTool,sendLink,shareRows,detailTools,comparisonFields,excel} from './tools.mjs?v=20261231'
-import {type,code,key,describe,remainingPlaces,indexedPlaces,readCovers,readDetails} from './model.mjs?v=20261231'
+import {command,showTool,sendLink,shareRows,detailTools,comparisonFields,excel} from './tools.mjs?v=20261231-scope1'
+import {type,code,key,describe,indexedPlaces,readCovers,readDetails} from './model.mjs?v=20261231-scope1'
 import {mountLocations} from './locations.mjs?v=20261231-map1'
 
 // A previously installed root worker may fall back to the old home page on offline navigation.
@@ -135,7 +135,7 @@ function model(r){
   const details=cache.get(key(r)),consultation=states.get(type+':'+r.i)
   const tools=detailTools(r,{details,notify,position:positions.get(r.i)??-1,total:matches.length,
     navigate:delta=>navigate(r,delta),showPoint:()=>showPoint(r),sourceDate})
-  return describe(r,{...tools,consultation,occupancy,vacancy:remainingPlaces(r,null,vacancies),index:features,cover:covers[r.i],details,point:locations.point(r),
+  return describe(r,{...tools,consultation,occupancy,vacancies,index:features,cover:covers[r.i],details,point:locations.point(r),
     originDistance:Number.isFinite(d)?(d>=1?d.toFixed(1)+'km':Math.round(d*1000)+'m'):'',sourceDate,actions})
 }
 function syncPanel(){root.inert=mobile.matches&&!!results.selected}
@@ -226,9 +226,19 @@ function chips(){
   host.hidden=host.childElementCount===1
   $('scope').hidden=!isolated
 }
+// Visible groups can contain a zero-capacity service even if another count
+// is missing. Only read the breakdown for the current page, never the catalogue.
+async function readGroup(r){
+  const {document}=await NhisStaticData.detail(r.i,code(r))
+  if(String(document?.institutionId||document?.id)!==String(r.i))return
+  cache.set(key(r),{...cache.get(key(r)),document})
+  if(results.get(key(r)))results.update(key(r),model(r))
+}
+const needsGroup=r=>residential&&String(r.t).includes(',')&&!cache.get(key(r))?.document
 function display(reset,fit){
   const rows=matches.slice(0,limit)
   results.setItems(rows.map(model),{reset})
+  for(const r of rows.filter(needsGroup))void readGroup(r).catch(()=>{})
   $('total').textContent=matches.length.toLocaleString('ko-KR')
   $('more').hidden=matches.length<=rows.length
   $('more').textContent='더 보기 · '+rows.length+' / '+matches.length
@@ -347,13 +357,25 @@ const planner=mountVisitPlanner(document,{getOrigin:()=>origin,limit:3,onDraw:pl
   $('saved').close();setMapMode(true,false)
   requestAnimationFrame(()=>locations.route(plan))
 }})
-function showSaved(kind){
+// Fetch raw breakdowns only for saved groups. The NHIS loader deduplicates
+// requests shared with open details. Ignore a late response after a tab switch.
+let savedRun=0
+async function showSaved(kind){
+  const run=++savedRun
   const dialog=$('saved'),host=$('savedList'),compare=kind==='compared',bar=$('savedActions')
   const title=compare?'비교함':'즐겨찾기'
   dialog.dataset.kind=kind
   $('savedTitle').textContent=title
   const set=compare?compared:favorite
   const rows=[...set].map(k=>byKey.get(k)).filter(Boolean)
+  const groups=rows.filter(needsGroup)
+  if(groups.length){
+    bar.replaceChildren()
+    host.textContent='급여별 공개자료 확인 중'
+    if(!dialog.open)dialog.showModal()
+    await Promise.allSettled(groups.map(readGroup))
+    if(run!==savedRun||!dialog.open)return
+  }
   const items=rows.map(r=>({...model(r),name:r.n,id:key(r)}))
   const fields=comparisonFields(items)
   bar.replaceChildren()

@@ -54,17 +54,20 @@ test('combined catalog rows need every service on one day and share values with 
   t.after(()=>delete globalThis.CareFiveA)
   const multi={...row,t:'C03,H31'}
   const both={...index(10),[row.i+':H31']:[7,'2026-12-29']}
-  assert.equal(indexedPlaces(multi,{},both),13)
+  const vacancies={[row.i+':C03']:8,[row.i+':H31']:5}
+  assert.equal(indexedPlaces(multi,{},both),null)
+  assert.equal(indexedPlaces(multi,vacancies,both),13)
   assert.equal(indexedPlaces(multi,{[row.i+':C03']:1},index(10)),null)
   assert.equal(indexedPlaces(multi,{[row.i+':C03']:1},{...both,...index(23)}),0)
   assert.equal(verifiedOccupancy(multi,index(10),detail(4,2)),undefined)
   assert.equal(verifiedOccupancy(multi,{...both,...index(8,'2026-12-28')}),undefined)
-  const items=[both,index(10)].map(occupancy=>describe(multi,{occupancy,vacancy:1,actions:()=>[]}))
+  const items=[both,index(10)].map(occupancy=>describe(multi,{occupancy,vacancies,vacancy:1,actions:()=>[]}))
   const read=label=>items.map(comparisonFields(items).find(f=>f.label===label).value)
   assert.deepEqual(read('현원'),['17명','미확인'])
   assert.deepEqual(read('현원 수집일'),['2026-12-29','미확인'])
   assert.deepEqual(read('계산상 남은자리'),['13명','미확인'])
   assert.deepEqual(verifiedOccupancy(multi,both,{document:{institutionId:row.i,serviceDetails:{
-    C03:detail(10,0).detail,H31:{...detail(2,1).detail,serviceCode:'H31'}
+    C03:{...detail(10,0).detail,sections:{capacity:{capacity:18,current:{male:10,female:0}}}},
+    H31:{...detail(2,1).detail,serviceCode:'H31',sections:{capacity:{capacity:12,current:{male:2,female:1}}}}
   }}}),{value:13,day:'2026-12-30'})
 })

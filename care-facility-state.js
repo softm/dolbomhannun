@@ -18,7 +18,9 @@
     }
     function selectedService(row, requested) {
         const choices = serviceChoices(row);
-        return choices.some(item => item.code === requested) ? requested : (choices[0]?.code || '');
+        const primary = clean(row.t).split(',')[0];
+        return choices.some(item => item.code === requested) ? requested :
+            choices.find(item => item.code === primary)?.code || choices[0]?.code || '';
     }
     function read(input = location.href) {
         const url = input instanceof URL ? new URL(input) : new URL(input, location.href);

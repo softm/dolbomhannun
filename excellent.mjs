@@ -1,3 +1,4 @@
+import {indexedPlaces} from './care-occupancy.mjs'
 import {attachFilterShell} from './required-filter-0.4.64.js';
 import {openLinkActions} from './shared/link-actions.mjs';
 import './care-shell.mjs';
@@ -260,7 +261,7 @@ async function setVacancy(checked){
     if(checked&&!vacant){
       const data=await NhisStaticData.vacancies();
       if(data?.schemaVersion!==1||!data.vacant)throw Error();
-      vacant=data.vacant;
+      vacant=data;
     }
   }catch{
     input.checked=false;
@@ -310,7 +311,7 @@ function search() {
     (!grades.size||grades.has(r.g||(r.d>='2023-06-10'?'new':'unknown')))&&
     (!scores.size||scores.has(!Number.isFinite(r.es)?'unknown':r.es>=90?'high':r.es>=80?'mid':r.es>=70?'low':'lowest'))&&
     (!confidence.size||confidence.has(r.g?'high':r.d>='2023-06-10'?'medium':'low'))&&(!advanced||advanced.matches(r))&&
-    (!$('vacancyOnly').checked||Number(vacant?.[r.i+':'+String(r.t||'').split(',')[0].toUpperCase()])>0)&&
+    (!$('vacancyOnly').checked||indexedPlaces(r,vacant?.vacant,vacant?.occupancy)>0)&&
     CareFiveA.matches(r,filters,r.g)&&q.every(word=>r.search.includes(word)));
   const order=orders[$('sort').value];
   result.sort((a,b)=>order(b)-order(a));
