@@ -183,6 +183,7 @@ async function check(browser,width){
   await page.locator('#careMatchDialog iframe').waitFor()
   assert.equal(await page.locator('#careMatchDialog iframe').evaluate(el=>new URL(el.src).pathname),'/new/care-analysis.html')
   await page.click('[data-match-close]')
+  await require('./new-map-browser.cjs')(page,width,rows)
   assert.deepEqual(writes,[])
   assert.deepEqual(errors,[])
   console.log('new route OK',width)

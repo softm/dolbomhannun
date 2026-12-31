@@ -5,6 +5,7 @@
   "manifestHash": "f5d26fcce1cc421a6963d3383ce48eb3751a5fdba8697daaf9aa6586eb3f3249",
   "outputs": {
     "map-0.4.68.mjs": "65e10b952d0063a378682f9db359b5282f20bf876eef7bfb3cb1ddb41b01f6ff",
+    "geocoder-0.4.68.mjs": "ef0833d5e7230430bd94fb6572e4f4d8870352a8f118cfa8c1b45eed0d61d70a",
     "entity-0.4.68.css": "370d93940ac54fc66705b0aea54f5531fe4d27df18ef053cc1b530e8319b6f73"
   }
 }

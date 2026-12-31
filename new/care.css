@@ -51,6 +51,8 @@ main{display:grid;grid-template-columns:clamp(405px,32vw,458px) 1fr;min-height:0
 #mapStatus{top:14px;left:12px;padding:9px 12px;color:#394965;font-size:13px;max-width:calc(100% - 80px)}
 #mapStatus:empty{display:none}
 #mapStatus{pointer-events:none}
+#mapStatus:has(button){display:flex;align-items:center;gap:8px;padding:2px 4px 2px 10px;word-break:keep-all}
+#mapStatus button{pointer-events:auto;color:var(--blue);font-weight:700;white-space:nowrap;padding-inline:8px}
 #mapStatus[data-ready]{animation:hide-map-status .25s 4s forwards}
 @keyframes hide-map-status{to{opacity:0}}
 #here{right:12px;top:14px;width:44px;color:var(--blue)}

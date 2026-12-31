@@ -8,7 +8,7 @@ import {mountEntityResults,renderComparisonTable,mapIcon,navigationLinks,mountMa
 import {importSearch,filterFields,readFilters,advancedState,matchesCare,types,label,hospital,residential,canCompareStaff} from './profile.mjs?v=20261231'
 import {command,showTool,sendLink,shareRows,detailTools,comparisonFields,excel} from './tools.mjs?v=20261231'
 import {type,code,key,describe,remainingPlaces,indexedPlaces,readCovers,readDetails} from './model.mjs?v=20261231'
-import {mountLocations} from './locations.mjs?v=20261231'
+import {mountLocations} from './locations.mjs?v=20261231-map1'
 
 // A previously installed root worker may fall back to the old home page on offline navigation.
 // Keep the preview shell under its own path, without search terms, coordinates or member data.
@@ -154,8 +154,8 @@ const results=mountEntityResults({
   }
 })
 const locations=mountLocations({host:$('map'),here:$('here'),research:$('research'),status:$('mapStatus'),notify,
-  initialView:shared,onReady:()=>restoreArea()||showNearby(),
-  choose:k=>{results.open(k)},onArea:()=>searchArea(),onOrigin:p=>{
+  initialView:shared,deferLocations:()=>!!(pendingArea||nearby),onReady:()=>restoreArea()||showNearby(),
+  choose:k=>{results.open(k)},onArea:bounds=>searchArea(bounds),onOrigin:p=>{
     privateOrigin=true;isolated=null;region={}
     origin=p;sort.value='distance';province.value='';cities();query.value='';void searchArea()
   },onPoints:()=>{refreshModels();if(results.selected)locations.select(results.get(results.selected))}})

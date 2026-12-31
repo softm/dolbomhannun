@@ -39,8 +39,13 @@ const input=[
   "export {createViewportResearch} from './src/controller.mjs'",
   "export {mountMapListHeader} from './src/map-list-header.mjs'"
 ].join('\n')
-const bundle=execFileSync(esbuild,['--bundle','--format=esm','--minify','--target=es2021','--charset=utf8'],{cwd:root,input})
-const assets={['map-'+version+'.mjs']:bundle,['entity-'+version+'.css']:read('src/entity.css')}
+const bundle=source=>execFileSync(esbuild,['--bundle','--format=esm','--minify','--target=es2021','--charset=utf8'],{cwd:root,input:source})
+// Keep the existing map bundle byte-identical for clients with the previous shell.
+const assets={
+  ['map-'+version+'.mjs']:bundle(input),
+  ['geocoder-'+version+'.mjs']:bundle("export {createGeocoder,normalizeAddressKey} from './src/geocoder.mjs'"),
+  ['entity-'+version+'.css']:read('src/entity.css')
+}
 const outputs={}
 for(const [file,content] of Object.entries(assets)){
   outputs[file]=sha(content)
