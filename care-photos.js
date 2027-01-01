@@ -115,7 +115,7 @@ function renderGallery() {
     const state = gallery.snapshot(), host = $('photoResults');
     for (const { row, photo, key } of state.items.slice(host.children.length)) {
         const card = document.createElement('article'); card.className = 'care-photo-card care-photo-tile'; card.dataset.photoKey = key;
-        const figure = thumbnail(photo, { viewer: true });
+        const figure = thumbnail(photo, { viewer: true, large: mode === 'large' });
         const trigger = figure.querySelector('button'); trigger.dataset.photoInstitution = row.n;
         /** SOFTM-PHOTO-WALL START 날짜:20260911 : 지연 이미지가 오기 전에도 높이를 예약해 전체 사진 동시 요청을 방지 */
         const image = figure.querySelector('img'); image.style.aspectRatio = '4 / 3';
@@ -153,7 +153,7 @@ function search() {
     if (!basket) return;
     gallery?.cancel(); galleryBusy = false;
     limit = 24; matches = filterRows(searchRows(), summaries, controls());
-    gallery = createGallery(matches, id => window.NhisStaticData.photos(id));
+    gallery = createGallery(matches, (id,codes) => window.NhisStaticData.photos(id,codes));
     writeUrl(); render(); updateMode();
     if (mode !== 'institutions') { $('photoResults').replaceChildren(); renderGallery(); void morePhotos(); }
     else { $('photoMore').textContent = '24곳 더 보기'; $('photoMore').disabled = false; }
@@ -167,7 +167,7 @@ $('photoModes').onclick = event => {
     if (!basket) return;
     writeUrl();
     if (mode === 'institutions') { render(); $('photoMore').textContent = '24곳 더 보기'; $('photoMore').disabled = false; $('photoResults').setAttribute('aria-busy', 'false'); }
-    else { if (previous === 'institutions') $('photoResults').replaceChildren(); renderGallery(); if (!gallery.snapshot().items.length) void morePhotos(); }
+    else { if (previous === 'institutions' || previous === 'large' || mode === 'large') $('photoResults').replaceChildren(); renderGallery(); if (!gallery.snapshot().items.length) void morePhotos(); }
 };
 /** SOFTM-PHOTO-AUTOLOAD START 날짜:20260911 : 목록 끝 근처에서만 다음 묶음을 읽고 중복·오류·확대창 뒤 자동 요청을 방지 */
 let autoPhotoFrame = 0;

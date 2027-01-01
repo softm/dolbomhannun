@@ -36,12 +36,15 @@ export async function readJson(url) {
         : new TextDecoder().decode(bytes);
     return JSON.parse(value);
 }
-export function thumbnail(photo, { viewer = false } = {}) {
+export function thumbnail(photo, { viewer = false, large = false } = {}) {
     const figure = document.createElement('figure');
     figure.className = 'care-photo-figure';
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'care-photo-image';
-    if (viewer) button.dataset.photoViewer = '';
+    if (viewer) {
+        button.dataset.photoViewer = '';
+        button.dataset.photoSrc = photoUrl({url:photo?.url}) || photoUrl(photo);
+    }
     else button.tabIndex = -1;
     const img = document.createElement('img');
     img.alt = photo?.title || '공단 등록사진'; img.loading = 'lazy'; img.decoding = 'async';
@@ -51,7 +54,7 @@ export function thumbnail(photo, { viewer = false } = {}) {
     error.innerHTML = '<span>사진 파일을 불러오지 못했습니다.</span><button type="button">다시 시도</button>';
     const retry = error.querySelector('button');
     const load = () => {
-        const url = photoUrl(photo);
+        const url = large && button.dataset.photoSrc || photoUrl(photo);
         error.hidden = true; button.hidden = false;
         if (!url) { fail(); return; }
         img.src = url;
@@ -108,7 +111,7 @@ export function openComparison({ rows, type, opener, onList, title = '담은 기
         entry.state = 'loading'; render(entry);
         if (type === 'nursing-hospital') return;
         try {
-            const data = await window.NhisStaticData.photos(entry.row.i);
+            const data = await window.NhisStaticData.photos(entry.row.i,entry.row.t);
             if (!dialog.open || token !== compareToken) return;
             if (!Array.isArray(data.photos)) throw new Error('사진 자료 형식 오류');
             entry.photos = data.photos; entry.state = 'ready';

@@ -39,7 +39,8 @@ async function checkSwitches(page,host){
     const file=path.basename(url.pathname,'.json');
     return json(file==='manifest'?manifest:data[file]);
    }
-   if(url.pathname.includes('/nhis/photos/'))return json({photos:[{title:'기관 사진',url:'https://www.longtermcare.or.kr/sample.png'}]});
+   // SOFTM-PHOTO-ORIGINAL 날짜:20270101 : 실제 응답과 같이 요청 기관과 급여를 포함
+   if(url.pathname.includes('/nhis/photos/'))return json({id:path.basename(url.pathname,'.json'),serviceCode:'A03',institutionTypeCode:'A03',photos:[{title:'기관 사진',url:'https://www.longtermcare.or.kr/sample.png'}]});
    if(url.pathname==='/sample.png')return route.fulfill({path:path.join(root,'assets/brand/dolbom-hannun-icon-20261122-tight.png')});
    return route.abort();
   });

@@ -4,12 +4,12 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 export async function loadReportParts(row,{type,serviceCode,sourceDate,source}={},api=globalThis.NhisStaticData){
  if(source!=='nhis')return null;
  if(!api)throw Error('기관 자료 조회 기능을 사용할 수 없습니다.');
- const [payload,evaluations,photoData]=await Promise.all([api.detail(row.i,serviceCode),api.evaluations(row.i),api.photos?api.photos(row.i).catch(()=>null):null]);
+ const [payload,evaluations,photoData]=await Promise.all([api.detail(row.i,serviceCode),api.evaluations(row.i),api.photos?api.photos(row.i,serviceCode||row.t).catch(()=>null):null]);
  return {...facilityDetailHtml(row,{...payload,evaluations},{type,serviceCode,sourceDate}),evaluation:evaluationsFor(row,type,evaluations)[0],photos:sortDetailPhotos(photoData?.photos||[])};
 }
 function photoHtml(photos=[],hero=false){
- const valid=photos.filter(p=>/^https:\/\//i.test(p.thumbnailUrl||p.url||'')).slice(0,hero?1:6);
- return valid.length?'<div style="display:grid;grid-template-columns:repeat('+(hero?1:2)+',minmax(0,1fr));gap:12px">'+valid.map(p=>'<figure style="margin:0"><img style="width:100%;height:'+(hero?220:180)+'px;object-fit:cover" src="'+esc(p.thumbnailUrl||p.url)+'" alt="'+esc(p.title||'기관 사진')+'"><figcaption>'+esc(p.title||'기관 사진')+'</figcaption></figure>').join('')+'</div>':'';
+ const valid=photos.filter(p=>/^https:\/\//i.test(p.url||p.thumbnailUrl||'')).slice(0,hero?1:6);
+ return valid.length?'<div style="display:grid;grid-template-columns:repeat('+(hero?1:2)+',minmax(0,1fr));gap:12px">'+valid.map(p=>'<figure style="margin:0"><img referrerpolicy="no-referrer" style="width:100%;height:'+(hero?220:180)+'px;object-fit:cover" src="'+esc(p.url||p.thumbnailUrl)+'" alt="'+esc(p.title||'기관 사진')+'"><figcaption>'+esc(p.title||'기관 사진')+'</figcaption></figure>').join('')+'</div>':'';
 }
 export function reportHtml(row,parts,{sourceDate,source}={}){
  const section=(title,body)=>body?'<section class="hc-family-section"><div class="hc-family-section-title"><h2>'+esc(title)+'</h2></div>'+body+'</section>':'';

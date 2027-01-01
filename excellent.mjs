@@ -49,11 +49,11 @@ const preview = new IntersectionObserver(entries=>{
 },{rootMargin:'120px'});
 
 async function loadPhoto(host){
-  const {id,type}=host.closest('.row').dataset;
+  const {id,type,services}=host.closest('.row').dataset;
   try {
     const cover=await institutionCover(id,type).catch(()=>null);
     if(!host.isConnected)return;
-    const photo=cover || sortDetailPhotos((await NhisStaticData.photos(id)).photos||[])[0];
+    const photo=cover || sortDetailPhotos((await NhisStaticData.photos(id,services)).photos||[])[0];
     if(!photo){host.textContent='등록사진 없음';return;}
     const url=new URL(photo.thumbnailUrl||photo.url);
     if(url.protocol!=='https:')throw Error();
@@ -93,6 +93,7 @@ function card(r,rank){
   item.className='row care-list-photo-card';
   item.dataset.id=r.i;
   item.dataset.type=r.type;
+  item.dataset.services=r.t;
   const photo=text('span','사진 확인 중');
   photo.className='care-result-photo';
   const heading=document.createElement('div');
