@@ -99,7 +99,10 @@ function isExteriorPhoto(photo){
  const text=String(photo.title||photo.alt||'').replace(/\s+/g,'');
  return /외관|외부|건물전경|건물정면|외벽|시설전경|센터전경|건물전체|^건물$/.test(text)&&!/내부|실내/.test(text);
 }
-export function sortDetailPhotos(photos=[]){return [...photos].sort((a,b)=>{const x=photoCategory(a),y=photoCategory(b);return x===y?(x==='시설구조·전경'?Number(isExteriorPhoto(b))-Number(isExteriorPhoto(a)):0):x==='시설구조·전경'?-1:y==='시설구조·전경'?1:x.localeCompare(y,'ko');});}
+export function sortDetailPhotos(photos=[]){return [...photos].sort((a,b)=>{
+ const cover=p=>Number(Boolean(p.isInstitutionCover));
+ if(cover(a)!==cover(b))return cover(b)-cover(a);
+ const x=photoCategory(a),y=photoCategory(b);return x===y?(x==='시설구조·전경'?Number(isExteriorPhoto(b))-Number(isExteriorPhoto(a)):0):x==='시설구조·전경'?-1:y==='시설구조·전경'?1:x.localeCompare(y,'ko');});}
 export function combineDetailPhotos(official=[],direct=[]){
  const order=direct.some(photo=>photo.isInstitutionCover)?[...direct,...official]:[...official,...direct],seen=new Set();
  return order.filter(photo=>{const url=safePhotoUrl(photo.url||photo.thumbnailUrl);if(!url||seen.has(url))return false;seen.add(url);return true;});

@@ -1,4 +1,5 @@
 import {verifiedOccupancy,collectionDay} from './occupancy.mjs?v=1'
+import {sortDetailPhotos} from '../care-detail-content.mjs'
 import {photoUrl,readJson} from '../care-photos-common.js'
 import {evaluationsFor} from '../care-evaluation-history.mjs'
 
@@ -89,7 +90,9 @@ export function describe(r,{index,occupancy,cover,details={},point,originDistanc
   if(aCount)evaluations.push(line('누적 A등급',aCount+'회','saved'))
   const tel=String(s.general?.phone||'').replace(/[^0-9]/g,'')
   const phone=/^0\d{8,10}$/.test(tel)?s.general.phone:null
-  const photos=(details.photos??[cover?.representative]).map(photoModel).filter(Boolean)
+  // SOFTM-PHOTO-ORIGINAL 날짜:20270101 : 작은 목록은 요약 축소판을 쓰고 상세는 같은 대표의 원본을 연다.
+  const representative=cover?.representative
+  const photos=(details.photos??[representative&&{...representative,url:photoUrl(representative)}]).map(photoModel).filter(Boolean)
   let metrics=[
     {id:'grade',label:'공단 평가',raw:r.g||null,unit:'등급',display:grade,state:r.g?'known':'unknown',basis:r.ey?r.ey+'년 평가':''},
     {id:'capacity',label:'정원',raw:total,unit:'명',display:people(total),state:total?'known':'unknown',basis:'공단 공개 정원'},
@@ -141,8 +144,8 @@ export async function readDetails(row,signal,write){
       return {detail,document}
     }],
     ['photos','사진',async()=>{
-      const data=await NhisStaticData.photos(row.i)
-      return codeMatches(data)?data.photos||[]:[]
+      const data=await NhisStaticData.photos(row.i,row.t)
+      return codeMatches(data)?sortDetailPhotos(data.photos||[]):[]
     }],
     ['history','평가 이력',()=>NhisStaticData.evaluations(row.i)]
   ]

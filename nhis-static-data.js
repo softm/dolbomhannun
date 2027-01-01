@@ -37,12 +37,37 @@
   return code?(details[code]||null):(details[Object.keys(details)[0]]||null)
  }
  async function collected(kind,key,label){const manifest=await fetchJson('manifest.json','공단 데이터 수집 현황');const ids=manifest?.[`${kind}Ids`];if(Array.isArray(ids)&&!ids.includes(key))throw new Error(`${label}가 아직 정적 데이터에 수집되지 않았습니다.`)}
+ // SOFTM-PHOTO-ORIGINAL 날짜:20270101 : 일시적인 원본 오류는 같은 키의 축소판으로 한 번만 대체
+ if(typeof document!=='undefined')document.addEventListener('error',event=>{
+  const image=event.target;
+  if(image?.tagName!=='IMG'||!image.src.startsWith('https://www.longtermcare.or.kr/npbs/attachfile/sendFile.web?'))return;
+  const key=new URL(image.src).searchParams.get('keyValue');
+  if(!key||!/^[-_a-zA-Z0-9]+$/.test(key))return;
+  event.stopImmediatePropagation();
+  image.src='https://www.longtermcare.or.kr/npbs/attachfile/sendFileThumbnailTop.web?keyValue='+key;
+ },true);
  window.NhisStaticData=Object.freeze({
   baseUrl:BASE.href,
   detail(id,serviceCode=''){const key=institutionId(id);return collected('detail',key,'공단 상세정보').then(()=>fetchGzipJson(`details/${key.slice(0,2)}/${key}.json.gz`,'공단 상세정보')).then(document=>({document,detail:serviceDetail(document,serviceCode)}))}, // SOFTM-NHIS-GZIP 날짜:20260903 : 상세 팝업이 기관별 압축 파일만 요청하도록 경로 전환
   evaluations(id){const key=institutionId(id);return fetchGzipJson(`evaluation-history/${key.slice(0,2)}.json.gz`,'공단 평가이력').then(document=>document?.institutions?.[key]||[])}, // SOFTM-EVALUATION-HISTORY 날짜:20261205 : 전체 평가 파일 대신 선택 기관이 속한 압축 묶음에서 연도별 평가를 제공
   vacancies(){return fetchGzipJson('vacancy-index.json.gz','공단 남은자리 검색자료')}, // SOFTM-VACANCY-FILTER 날짜:20261205 : 정원·남녀 현원이 모두 확인된 서비스의 계산상 남은자리만 검색조건으로 제공
-  photos(id){const key=institutionId(id);return fetchJson(`photos/${key.slice(0,2)}/${key}.json`,'공단 등록사진')}, // SOFTM-PHOTO-COLLECTED 날짜:20260904 : 전체 수집된 사진은 기관별 JSON을 바로 읽어 이전 수집목록 캐시가 표시를 막지 않도록 처리
+  /** SOFTM-PHOTO-ORIGINAL START 날짜:20270101 : 같은 기관이어도 원문이 확인된 급여의 사진만 전달 */
+  async photos(id,services=''){
+   const key=institutionId(id);
+   const data=await fetchJson(`photos/${key.slice(0,2)}/${key}.json`,'공단 등록사진');
+   const matches=doc=>doc&&String(doc.id||doc.institutionId)===key&&(!doc.institutionId||String(doc.institutionId)===key);
+   if(!matches(data))throw Error('사진 기관기호 불일치');
+   if(!services)return data;
+   for(const code of String(services).split(',')){
+    if(!code)continue;
+    if((data.serviceCode||data.institutionTypeCode)===code&&(!data.institutionTypeCode||data.institutionTypeCode===code))return data;
+    if(Array.isArray(data.verifiedServiceCodes)&&data.verifiedServiceCodes.includes(code))return {...data,serviceCode:code,institutionTypeCode:code};
+    const board=data.byService?.[code];
+    if(matches(board)&&board.serviceCode===code&&board.institutionTypeCode===code)return board;
+   }
+   return {id:key,count:null,photos:[],unverified:true};
+  },
+  /** SOFTM-PHOTO-ORIGINAL END */
   manifest(){return fetchJson('manifest.json','공단 데이터 수집 현황')},
   clear(){memory.clear();tasks.clear()}
  })

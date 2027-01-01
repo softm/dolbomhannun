@@ -9,7 +9,7 @@ export function createGallery(rows, fetchPhotos, { batchSize = 6, concurrency = 
             while (active && next < batch.length) {
                 const index = next++, row = batch[index];
                 try {
-                    const data = await fetchPhotos(row.i);
+                    const data = await fetchPhotos(row.i,row.t);
                     if (!Array.isArray(data?.photos)) throw new Error('사진 자료 형식 오류');
                     results[index] = data.photos.map((photo, ordinal) => ({ row, photo, key: `${row.i}:${ordinal}` }));
                     if (active) { failures.delete(row.i); if (!data.photos.length) empty.add(row.i); }

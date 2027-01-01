@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 test('real NHIS loaders never request the retired web /data paths reported by Googlebot',async()=>{
  const requests=[];
  const context=vm.createContext({URL,Blob,Response,TextDecoder,Uint8Array,DecompressionStream,
-  fetch:async url=>{requests.push(String(url));return new Response('{}',{status:200})}});
+  fetch:async url=>{requests.push(String(url));return new Response(JSON.stringify({id:'14413000271',photos:[]}),{status:200})}});
  context.window=context;
  vm.runInContext(readFileSync('care-web-config.js','utf8'),context);
  vm.runInContext(readFileSync('nhis-static-data.js','utf8'),context);

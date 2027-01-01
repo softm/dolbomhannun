@@ -153,7 +153,7 @@ function search() {
     if (!basket) return;
     gallery?.cancel(); galleryBusy = false;
     limit = 24; matches = filterRows(searchRows(), summaries, controls());
-    gallery = createGallery(matches, id => window.NhisStaticData.photos(id));
+    gallery = createGallery(matches, (id,codes) => window.NhisStaticData.photos(id,codes));
     writeUrl(); render(); updateMode();
     if (mode !== 'institutions') { $('photoResults').replaceChildren(); renderGallery(); void morePhotos(); }
     else { $('photoMore').textContent = '24곳 더 보기'; $('photoMore').disabled = false; }
