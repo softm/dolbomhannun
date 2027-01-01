@@ -4,7 +4,7 @@ const capacityTypes = new Set(['facility', 'daycare', 'short-stay', 'dementia'])
 export function listSummaryHtml(row, type, payload, serviceCode) {
   if (!capacityTypes.has(type)) return null;
   // Use exactly the same calculations and cost context as both detail views.
-  return facilityDetailHtml(row, payload, { type, serviceCode, aggregatePeople: true }).capacityTop;
+  return facilityDetailHtml(row, payload, { type, serviceCode }).capacityTop;
 }
 
 // Only the list presentation changes; values still come from the shared detail/cost renderers.
@@ -207,7 +207,7 @@ function compactMetrics(host) {
     const summary = details.querySelector('summary');
     summary.replaceChildren(label, value);
     if (context && cell.classList.contains('care-summary-staff-ratio')) cell.append(context);
-    if (context && !cell.classList.contains('care-summary-staff-ratio')) { const paragraph = document.createElement('p'); paragraph.textContent = context.textContent; details.append(paragraph); context.remove(); }
+    if (context && !cell.classList.contains('care-summary-staff-ratio')) { const paragraph = document.createElement('p'); paragraph.append(...context.childNodes); details.append(paragraph); context.remove(); }
   }
   // The shared cost module replaces this cell after food costs or guest conditions change.
   for (const cell of host.querySelectorAll('.care-list-cost:not([data-list-compact])')) {
@@ -264,7 +264,7 @@ async function hydrate(host) {
   const current = () => host.isConnected && host.dataset.listSummary === snapshot;
   await prepare();
   if (!current()) return;
-  const serviceCode = globalThis.CareFacilityState.selectedService(row);
+  const serviceCode = String(row.t||'').split(',')[0]||globalThis.CareFacilityState.selectedService(row);
   const badgeHost = host.querySelector('[data-list-badges]');
   const badges = globalThis.CareFacilityBadges.mount({ host: badgeHost, row, type, serviceCode }).then(() => {
     const strip = badgeHost.querySelector('.hc-facility-badges');
