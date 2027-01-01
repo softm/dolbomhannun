@@ -1657,7 +1657,7 @@ function markOfficialPhotoFailure(image){const grid=image.closest('.official-pho
 function officialPhotosHtml(data){
  const images=Array.isArray(data?.images)?data.images:[];
  const cards=images.map((item,index)=>{
-  const src=safeExternalUrl(item.url||''),label=item.alt||`기관 사진 ${index+1}`;
+  const src=safeExternalUrl(item.url||item.thumbnailUrl||''),label=item.alt||`기관 사진 ${index+1}`;
   return src==='#'?'':`<figure class="official-photo"><button type="button" data-photo-viewer aria-haspopup="dialog" aria-label="${esc(label)} 크게 보기"><img src="${esc(src)}" alt="${esc(label)}" loading="lazy" referrerpolicy="no-referrer" onerror="markOfficialPhotoFailure(this)"></button><figcaption>${esc(label)}</figcaption></figure>`
  }).filter(Boolean);
  if(images.length&&!cards.length)return'<div class="official-empty">사진 주소 확인 실패</div>';
