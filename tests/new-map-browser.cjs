@@ -55,6 +55,39 @@ function installSdk(){
     Point:class{},Position:{},ZoomControlStyle:{}}}
 }
 
+// Hold the entry module instead of asserting machine-dependent millisecond limits.
+// The browser should fetch the hints now, then reuse them when the real imports run.
+async function checkEarlyFetch(page,url){
+  const app='**/new/app.mjs*',sdk='https://oapi.map.naver.com/openapi/v3/maps.js*'
+  const paths=['/care-consultation-model.mjs',
+    '/care-service-facts-model.mjs','/care-detail-content.mjs']
+  const requests=[]
+  const record=request=>requests.push(new URL(request.url()).pathname)
+  let release
+  const gate=new Promise(resolve=>{release=resolve})
+  const hold=async route=>{await gate;return route.fallback()}
+  const respond=route=>route.fulfill({contentType:'text/javascript',body:'('+installSdk.toString()+')()'})
+  await page.route(app,hold)
+  await page.route(sdk,respond)
+  page.on('request',record)
+  try{
+    const early=paths.map(path=>page.waitForRequest(req=>new URL(req.url()).pathname===path))
+    await Promise.all([...early,page.goto(url,{waitUntil:'commit'})])
+    assert(!requests.includes('/openapi/v3/maps.js'))
+    release()
+    await page.waitForFunction(()=>window.mapProbe?.calls.length===4)
+    assert.equal(await page.locator('script[src*="/openapi/v3/maps.js"]').count(),1)
+    for(const path of [...paths,'/openapi/v3/maps.js'])assert.equal(requests.filter(value=>value===path).length,1,path)
+    await page.evaluate(()=>{mapProbe.maps[0].tiles();mapProbe.calls[0].ok()})
+    await page.locator('#map .pin').first().waitFor()
+  }finally{
+    release()
+    page.off('request',record)
+    await page.unroute(app,hold)
+    await page.unroute(sdk,respond)
+  }
+}
+
 module.exports=async function checkMap(page,width,rows){
   await page.setViewportSize({width,height:({320:640,390:844,740:360,1360:890})[width]})
   const url=new URL('/new/?mode=map',page.url()).href
@@ -155,5 +188,9 @@ module.exports=async function checkMap(page,width,rows){
   assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).lng,cacheKey),127)
   assert.equal(await page.evaluate(()=>mapProbe.calls.length),19+4)
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  await page.evaluate(()=>{
+    for(const k of Object.keys(localStorage))if(k.startsWith('naverGeocoder:v1:address:'))localStorage.removeItem(k)
+  })
+  await checkEarlyFetch(page,url)
   console.log('map: overlap, list/detail, SDK + tile retry, timeout, partial/warm cache, late responses OK',width)
 }
